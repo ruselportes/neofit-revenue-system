@@ -1,27 +1,40 @@
 <!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="m.css">
 <style>
-.lbl{font-size:11px;color:#64748B;font-weight:700;text-transform:uppercase;letter-spacing:.9px}
-.pay{display:flex;align-items:center;padding:13px 16px;border-bottom:1px solid rgba(255,255,255,.06)}
-.pay .d{font-size:15px;font-weight:700}.pay .m{font-size:11px;color:#64748B;margin-top:3px}
-.amt{background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.3);border-radius:12px;padding:4px 11px;color:#4ADE80;font-weight:800;font-size:15px;margin-left:auto}
+.grp{display:flex;justify-content:space-between;align-items:baseline;margin:4px 20px 8px;font-size:13px}
+.grp b{font-size:15px;font-weight:900}
+.pay{display:flex;align-items:center;gap:12px;margin:0 16px 10px;padding:12px}
+.tile{width:52px;height:56px;border-radius:12px;background:#1E293B;color:#00E5A0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.tile .d{font-size:20px;font-weight:900;line-height:1.1}.tile .m{font-size:10px;font-weight:900;letter-spacing:1px}
+.tile.cur{background:#00E5A0;color:#0A0E1A}
+.amt{font-size:18px;font-weight:900}
+.tag{background:#00E5A0;color:#0A0E1A;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:900}
+.per{font-size:13px;margin-top:1px}.rc{font-size:12px;color:#94A3B8;margin-top:1px}
+.chev{color:#64748B;font-size:20px}
 </style></head>
 <body>
 <!--STATUS-->
 <div style="padding:56px 24px 14px">
   <div style="font-size:26px;font-weight:800">My Payments</div>
-  <div class="muted" style="font-size:13px;margin-top:2px">Payments recorded on your membership</div>
+  <div class="muted" style="font-size:13px;margin-top:2px">3 payments in 2026</div>
 </div>
-<div class="card" style="margin:0 16px 14px;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(135deg,#0F2A24,#111827)">
-  <div><div class="lbl">This year</div><div style="font-size:28px;font-weight:800;color:#00E5A0;margin-top:3px">₱4,050</div></div>
-  <div style="text-align:right"><div style="font-size:22px;font-weight:800">9</div><div class="muted" style="font-size:12px">payments</div></div>
+<div class="card" style="margin:0 16px 14px;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;background:rgba(0,229,160,.12);border-color:transparent">
+  <div style="font-size:15px;font-weight:800">Paid this year</div>
+  <div style="font-size:24px;font-weight:900;color:#00E5A0">₱1,350.00</div>
 </div>
-<div class="card" style="margin:0 16px;overflow:hidden">
-  <div class="pay"><div><div class="d">Sep 15, 2026</div><div class="m">Sep 15 – Sep 30 · Receipt 2026-0915-02</div></div><span class="amt">₱450</span><span style="color:#475569;margin-left:10px">›</span></div>
-  <div class="pay"><div><div class="d">Aug 31, 2026</div><div class="m">Aug 31 – Sep 14 · Receipt 2026-0831-05</div></div><span class="amt">₱450</span><span style="color:#475569;margin-left:10px">›</span></div>
-  <div class="pay"><div><div class="d">Aug 16, 2026</div><div class="m">Aug 16 – Aug 30 · Receipt 2026-0816-03</div></div><span class="amt">₱450</span><span style="color:#475569;margin-left:10px">›</span></div>
-  <div class="pay"><div><div class="d">Aug 1, 2026</div><div class="m">Aug 1 – Aug 15 · Receipt 2026-0801-01</div></div><span class="amt">₱450</span><span style="color:#475569;margin-left:10px">›</span></div>
-  <div class="pay" style="border-bottom:none"><div><div class="d">Jul 17, 2026</div><div class="m">Jul 17 – Jul 31 · Receipt 2026-0717-04</div></div><span class="amt">₱450</span><span style="color:#475569;margin-left:10px">›</span></div>
-</div>
-<div style="text-align:center;font-size:12px;color:#64748B;margin:14px 28px 0;line-height:18px">Only payments recorded on your member record appear here. Pay at the NeoFit front desk.</div>
+
+<div class="grp"><div><b>2026</b> <span class="muted">· 3 payments</span></div><b style="color:#00E5A0">₱1,350.00</b></div>
+<div class="card pay"><div class="tile cur"><div class="d">15</div><div class="m">SEP</div></div>
+  <div style="flex:1"><div style="display:flex;align-items:center;gap:8px"><span class="amt">₱450.00</span><span class="tag">Current</span></div><div class="per">Sep 15, 2026 – Sep 30, 2026</div><div class="rc">Receipt 2026-0915-02</div></div><span class="chev">›</span></div>
+<div class="card pay"><div class="tile"><div class="d">31</div><div class="m">AUG</div></div>
+  <div style="flex:1"><div class="amt">₱450.00</div><div class="per">Aug 31, 2026 – Sep 14, 2026</div><div class="rc">Receipt 2026-0831-05</div></div><span class="chev">›</span></div>
+<div class="card pay"><div class="tile"><div class="d">16</div><div class="m">AUG</div></div>
+  <div style="flex:1"><div class="amt">₱450.00</div><div class="per">Aug 16, 2026 – Aug 30, 2026</div><div class="rc">Receipt 2026-0816-03</div></div><span class="chev">›</span></div>
+
+<div class="grp" style="margin-top:12px"><div><b>2025</b> <span class="muted">· 2 payments</span></div><b style="color:#00E5A0">₱900.00</b></div>
+<div class="card pay"><div class="tile"><div class="d">16</div><div class="m">DEC</div></div>
+  <div style="flex:1"><div class="amt">₱450.00</div><div class="per">Dec 16, 2025 – Dec 31, 2025</div><div class="rc">Receipt 2025-1216-01</div></div><span class="chev">›</span></div>
+<div class="card pay"><div class="tile"><div class="d">1</div><div class="m">DEC</div></div>
+  <div style="flex:1"><div class="amt">₱450.00</div><div class="per">Dec 1, 2025 – Dec 15, 2025</div><div class="rc">Receipt 2025-1201-04</div></div><span class="chev">›</span></div>
+
 <div class="tabbar"><div class="tab"><div class="ic">🏠</div>Home</div><div class="tab on"><div class="ic">🧾</div>Payments</div><div class="tab"><div class="ic">🏷️</div>Rates</div><div class="tab"><div class="ic">👤</div>Account</div></div>
 </body></html>

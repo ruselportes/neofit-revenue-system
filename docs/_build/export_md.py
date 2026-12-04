@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Regenerates the Markdown copies docs/SPMP.md and docs/SRS.md from the content files, and refreshes
-docs/assets/srs/. (docs/SDD.md is written by sdd/build_sdd.py.) Run: python export_md.py"""
+"""Regenerates the Markdown copies docs/SPMP.md, docs/SRS.md and docs/STD.md from the content files, and refreshes
+docs/assets/srs/ and docs/assets/std/. (docs/SDD.md is written by sdd/build_sdd.py.) Run: python export_md.py"""
 import importlib.util, shutil, sys
 from pathlib import Path
 
@@ -51,3 +51,15 @@ res_alloc = ("The development team has a fixed amount of time available for the 
 blocks = [(k, res_alloc if (k == "p" and v == "RESOURCE_ALLOCATION") else v) for k, v in P.DOC]
 (DOCS / "SPMP.md").write_text(to_markdown("Software Project Management Plan", P.SYSTEM, [], blocks, tables, figures, fig_prefix="assets/spmp/"), encoding="utf-8")
 print("SPMP.md written")
+
+
+# ---------------- STD ----------------
+T = load(HERE / "std" / "content_std.py", "content_std")
+(DOCS / "STD.md").write_text(to_markdown(T.DOC_TITLE, T.SYSTEM, [], T.DOC, T.TABLES, T.FIGURES, fig_prefix="assets/std/"), encoding="utf-8")
+assets = DOCS / "assets" / "std"
+assets.mkdir(parents=True, exist_ok=True)
+for old in assets.glob("*.png"):
+    old.unlink()
+for f in T.FIGURES.values():
+    shutil.copy(HERE / "std" / f["path"], assets / Path(f["path"]).name)
+print("STD.md and assets/std written")

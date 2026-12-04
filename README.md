@@ -29,9 +29,8 @@ Capstone project (IT 428), College of Computer Studies, Trinidad Municipal Colle
 | Presentation script | Done | `docs/presentation/option-b/Presentation-Script-Option-B.docx` |
 | Software Project Management Plan (SPMP) | Updated to the approved title and member access | `docs/SPMP.docx` (Markdown copy: `docs/SPMP.md`) |
 | Software Requirements Specification (SRS) | Updated to the approved title and member access | `docs/SRS.docx` (Markdown copy: `docs/SRS.md`) |
-| Software Design Description (SDD) | Updated to the approved title and member access | `docs/SDD.docx` (Markdown copy: `docs/SDD.md`) |
-| SDD without Section 5 (Human Interface Design) | Same SDD, for submission while the system is not built yet | `docs/SDD-without-Interface-Design.docx` (Markdown copy: `docs/SDD-without-Interface-Design.md`) |
-| Software Test Document (STD) | Next | `docs/` |
+| Software Design Description (SDD) | Updated to the approved title and member access; includes Section 5 (Human Interface Design) | `docs/SDD.docx` (Markdown copy: `docs/SDD.md`) |
+| Software Test Document (STD) | First draft (test cases TC-01 to TC-60) | `docs/STD.docx` (Markdown copy: `docs/STD.md`) |
 | Source code | Later | Development starts after the documents are approved; the code will live in this repository |
 
 The approved scope has no attendance module and no online payment. The desktop app covers members, payments, rates, announcements, revenue and the logbook. Invited members get their own screens in the mobile app (membership, payments and receipts, rates and announcements, renewal reminders); the adviser approved this on 2026-10-24.
@@ -43,7 +42,7 @@ docs/
   SPMP.docx, SPMP.md                     Software Project Management Plan (school template, Tahoma)
   SRS.docx, SRS.md                       Software Requirements Specification (14 use cases)
   SDD.docx, SDD.md                       Software Design Description (architecture, class diagrams, ERDs, sequence diagrams, screens)
-  SDD-without-Interface-Design.docx/.md  the same SDD without Section 5 (Human Interface Design)
+  STD.docx, STD.md                       Software Test Document (test cases traced to the requirements)
   assets/spmp/, assets/srs/, assets/sdd/ figures used in the documents
   _build/                                scripts that generate the documents (see below)
   presentation/
@@ -102,7 +101,7 @@ python figures_sdd.py
 python build_sdd.py
 ```
 
-`figures_sdd.py` redraws all figures (it needs Microsoft Edge). Pass names to redraw only some, for example `python figures_sdd.py cd-ocr sd-save`. `build_sdd.py` builds the document in two passes for the page numbers and writes `docs/SDD.docx`, `docs/SDD.md` and `docs/assets/sdd/`. `python build_sdd.py --no-interface` builds the version without Section 5 (Human Interface Design) as `docs/SDD-without-Interface-Design.docx` and `.md`; it also adjusts the three sentences in Section 1 that mention the screens.
+`figures_sdd.py` redraws all figures (it needs Microsoft Edge). Pass names to redraw only some, for example `python figures_sdd.py cd-ocr sd-save`. `build_sdd.py` builds the document in two passes for the page numbers and writes `docs/SDD.docx`, `docs/SDD.md` and `docs/assets/sdd/`. The SDD is submitted with Section 5 (Human Interface Design).
 
 ## Regenerating the SPMP
 

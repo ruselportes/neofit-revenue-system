@@ -17,11 +17,11 @@ CLASS = {
  "cd-auth": {"classes": [
     {"id": "login", "name": "LoginScreen", "stereo": "screen", "x": 20, "y": 20, "attrs": ["email: string", "password: string", "error: string"], "methods": ["handleLogin()"]},
     {"id": "nav", "name": "RootNavigator", "stereo": "screen", "x": 20, "y": 300, "attrs": [], "methods": ["render(): screen by role"]},
-    {"id": "auth", "name": "AuthContext", "stereo": "module", "x": 420, "y": 20, "attrs": ["session: Session", "profile: UserProfile", "memberAccount: MemberAccount", "needsPassword: boolean", "loading: boolean"],
-     "methods": ["signIn(email, password)", "signInMember(email, password)", "signOut()", "refreshProfile()", "loadProfile(userId)"]},
+    {"id": "auth", "name": "AuthContext", "stereo": "module", "x": 420, "y": 20, "attrs": ["session: Session", "profile: UserProfile", "memberAccount: MemberAccount", "needsPassword: boolean", "offline: boolean"],
+     "methods": ["signIn(email, password)", "signInMember(email, password)", "signOut()", "restore()", "revalidate()", "loadProfile(userId)"]},
     {"id": "prof", "name": "UserProfile", "stereo": "type", "x": 760, "y": 300, "attrs": ["id: uuid", "email: string", "full_name: string", "role: 'staff' | 'owner'", "is_active: boolean", "created_at: timestamp"], "show_methods": False},
     {"id": "sb", "name": "Supabase Auth", "stereo": "external", "x": 790, "y": 20, "attrs": [], "methods": ["signInWithPassword()", "signInWithOtp(email)", "verifyOtp(email, code)", "updateUser(password)", "signOut()", "onAuthStateChange()"]},
-    {"id": "st", "name": "StaffTabs", "stereo": "screen", "x": 20, "y": 560, "attrs": ["Scan, History"], "show_methods": False},
+    {"id": "st", "name": "StaffTabs", "stereo": "screen", "x": 20, "y": 560, "attrs": ["Scan, History,", "Account"], "show_methods": False},
     {"id": "ot", "name": "OwnerTabs", "stereo": "screen", "x": 215, "y": 560, "attrs": ["Dashboard, Scan,", "History, Staff,", "Settings"], "show_methods": False},
     {"id": "mt", "name": "MemberTabs", "stereo": "screen", "x": 420, "y": 560, "attrs": ["Home, Payments,", "Rates, Account"], "show_methods": False},
  ], "edges": [
@@ -136,15 +136,17 @@ CLASS = {
  ]},
  "cd-desktop": {"classes": [
     {"id": "views", "name": "Desktop Views", "stereo": "screen", "x": 20, "y": 20, "attrs": ["Login, Dashboard, Members,", "Rates, Revenue, Logbook"], "show_methods": False},
-    {"id": "api", "name": "ApiClient", "stereo": "module", "x": 360, "y": 20, "attrs": ["token: JWT"], "methods": ["login(email, password)", "fetchDashboard()", "fetchMembers(search, status, plan)", "createMember(data)", "updateMember(id, data)", "renewMember(id, payment)", "deleteMember(id)", "inviteMember(id, email)", "fetchRates(), saveRates(rates)"]},
-    {"id": "srv", "name": "LocalApiServer", "stereo": "module", "x": 360, "y": 370, "attrs": ["host: 127.0.0.1", "port: 3001"], "methods": ["/api/login, /api/users/me", "/api/dashboard", "/api/members", "/api/rates", "/api/announcements", "/api/settings"]},
+    {"id": "api", "name": "ApiClient", "stereo": "module", "x": 360, "y": 20, "attrs": ["token: JWT"], "methods": ["login(email, password, remember)", "renewSession(), logout()", "resetPassword(email, key, password)", "fetchSummary()", "fetchMembers(search, status, plan)", "createMember(data)", "updateMember(id, data)", "renewMember(id, payment)", "deleteMember(id)", "inviteMember(id, email)", "fetchRates(), saveRates(rates)"]},
+    {"id": "srv", "name": "LocalApiServer", "stereo": "module", "x": 360, "y": 370, "attrs": ["host: 127.0.0.1", "port: free port"], "methods": ["/api/setup, /api/login", "/api/session, /api/logout", "/api/reset-password", "/api/recovery-key", "/api/members, /api/rates", "/api/announcements", "/api/logbook, /api/revenue"]},
     {"id": "db", "name": "SQLite Database", "stereo": "external", "x": 20, "y": 420, "attrs": [], "methods": ["better-sqlite3, WAL mode"]},
     {"id": "mem", "name": "Member", "stereo": "table", "x": 720, "y": 20, "attrs": ["member_id: text", "name: text", "contact: text", "email: text", "plan: text", "status: text", "joined_date: date", "expiry_date: date", "photo: text", "invited_at: datetime"], "show_methods": False},
     {"id": "pay", "name": "MemberPayment", "stereo": "table", "x": 720, "y": 330, "attrs": ["receipt_no: text", "amount: real", "plan: text", "period_start: date", "period_end: date", "paid_at: datetime"], "show_methods": False},
     {"id": "rate", "name": "Rate", "stereo": "table", "x": 360, "y": 700, "attrs": ["category: text", "type: text", "monthly: real", "semi: real", "daily: real"], "show_methods": False},
-    {"id": "user", "name": "User", "stereo": "table", "x": 720, "y": 590, "attrs": ["email: text", "password: bcrypt hash", "role: text"], "show_methods": False},
+    {"id": "user", "name": "User", "stereo": "table", "x": 720, "y": 590, "attrs": ["email: text", "password: bcrypt hash", "role: text", "recovery_hash: bcrypt hash", "session_version: integer"], "show_methods": False},
+    {"id": "main", "name": "ElectronMain", "stereo": "module", "x": 20, "y": 170, "attrs": ["neofit-session.bin", "neofit-config.json"], "methods": ["saveSession(token)", "loadSession()", "clearSession()", "saveCloudConfig(login)", "checkForUpdates()", "installUpdate()"]},
  ], "edges": [
     {"from": "views", "to": "api", "kind": "uses"},
+    {"from": "views", "to": "main", "kind": "uses", "label": "IPC"},
     {"from": "api", "to": "srv", "kind": "uses", "label": "HTTP + JWT"},
     {"from": "srv", "to": "db", "kind": "uses", "label": "SQL"},
     {"from": "srv", "to": "mem", "kind": "assoc", "label": "manages"},
@@ -206,9 +208,9 @@ ERD = {
  "erd-desktop": {"entities": [
     {"name": "members", "x": 20, "y": 20, "cols": [("id", "integer", "PK"), ("member_id", "text", "UK"), ("name", "text", ""), ("contact", "text", ""), ("email", "text", ""), ("plan", "text", ""), ("status", "text", ""), ("joined_date", "date", ""), ("expiry_date", "date", ""), ("address", "text", ""), ("photo", "text", ""), ("cloud_id", "text", ""), ("invited_at", "datetime", ""), ("created_at", "datetime", ""), ("updated_at", "datetime", "")]},
     {"name": "rates", "x": 330, "y": 20, "cols": [("id", "integer", "PK"), ("category", "text", "UK"), ("type", "text", "UK"), ("monthly", "real", ""), ("semi", "real", ""), ("daily", "real", "")]},
-    {"name": "users", "x": 640, "y": 20, "cols": [("id", "integer", "PK"), ("email", "text", "UK"), ("password", "text", ""), ("role", "text", ""), ("created_at", "datetime", "")]},
+    {"name": "users", "x": 640, "y": 20, "cols": [("id", "integer", "PK"), ("email", "text", "UK"), ("password", "text", ""), ("role", "text", ""), ("recovery_hash", "text", ""), ("session_version", "integer", ""), ("created_at", "datetime", "")]},
     {"name": "settings", "x": 330, "y": 230, "cols": [("id", "integer", "PK"), ("gym_name", "text", ""), ("contact", "text", ""), ("address", "text", "")]},
-    {"name": "logbook_entries_backup", "x": 640, "y": 205, "cols": [("id", "text", "PK"), ("date", "text", ""), ("name", "text", ""), ("amount", "real", ""), ("upload_id", "text", ""), ("created_at", "text", "")]},
+    {"name": "logbook_entries_backup", "x": 640, "y": 260, "cols": [("id", "text", "PK"), ("date", "text", ""), ("name", "text", ""), ("amount", "real", ""), ("upload_id", "text", ""), ("created_at", "text", "")]},
     {"name": "member_payments", "x": 20, "y": 460, "cols": [("id", "text", "PK"), ("member_id", "integer", "FK"), ("receipt_no", "text", "UK"), ("amount", "real", ""), ("plan", "text", ""), ("period_start", "date", ""), ("period_end", "date", ""), ("paid_at", "datetime", "")]},
     {"name": "sync_outbox", "x": 330, "y": 420, "cols": [("id", "integer", "PK"), ("entity", "text", ""), ("record_id", "text", ""), ("action", "text", ""), ("queued_at", "datetime", ""), ("attempts", "integer", "")]},
  ], "rels": [
@@ -292,15 +294,15 @@ ARCH_HTML = """<!doctype html><html><head><meta charset="utf-8"><style>
 </div>
 <div class="layer"><div class="lab">Application Logic</div>
  <div class="col"><h3>Mobile services</h3><div class="chips"><span class="chip">AuthContext</span><span class="chip">GeminiService</span><span class="chip">OcrParser</span><span class="chip">RateValidator</span><span class="chip">ScanLimiter</span><span class="chip">OfflineQueue</span><span class="chip">DataService</span><span class="chip">MemberService</span><span class="chip">NotificationService</span></div></div>
- <div class="col"><h3>Local API (Express, 127.0.0.1:3001)</h3><div class="chips"><span class="chip">Auth (bcrypt, JWT)</span><span class="chip">Members</span><span class="chip">Rates</span><span class="chip">LogbookSync</span><span class="chip">RevenueEngine</span><span class="chip">ReportExporter</span><span class="chip">MemberSync</span></div></div>
+ <div class="col"><h3>Local API (Express, 127.0.0.1 only)</h3><div class="chips"><span class="chip">Auth (bcrypt, JWT)</span><span class="chip">Members</span><span class="chip">Rates</span><span class="chip">LogbookSync</span><span class="chip">RevenueEngine</span><span class="chip">ReportExporter</span><span class="chip">MemberSync</span></div></div>
 </div>
 <div class="layer"><div class="lab">Data</div>
- <div class="col"><h3>On the phone</h3><div class="chips"><span class="chip">AsyncStorage: offline queue, scan counter</span><span class="chip">Secure Store: session</span></div></div>
+ <div class="col"><h3>On the phone</h3><div class="chips"><span class="chip">AsyncStorage: offline queue, scan counter</span><span class="chip">Secure Store: session, last signed-in user</span></div></div>
  <div class="col" style="border-color:#1446B3"><h3 style="color:#1446B3">Supabase Cloud (shared record)</h3><div class="chips"><span class="chip">PostgreSQL</span><span class="chip">Auth</span><span class="chip">Row-Level Security</span><span class="chip">Edge Functions</span></div><div class="note">profiles · logbook_uploads · logbook_entries · devices · member_accounts · member_payments · rates · announcements</div></div>
- <div class="col"><h3>On the desktop</h3><div class="chips"><span class="chip">SQLite: members, member_payments, rates, settings, users, sync_outbox</span></div></div>
+ <div class="col"><h3>On the desktop</h3><div class="chips"><span class="chip">SQLite: members, member_payments, rates, settings, users, sync_outbox</span><span class="chip">Encrypted saved sign-in</span></div></div>
 </div>
 <div class="layer ext"><div class="lab">External Services</div>
- <div class="col"><div class="chips"><span class="chip">Google Gemini API (Gemini 2.5 Flash): online OCR</span><span class="chip">Google ML Kit: offline OCR on the phone</span><span class="chip">Expo Push Service: renewal reminders</span><span class="chip">Expo EAS: Android builds and updates</span><span class="chip">GitHub Releases: desktop updates</span></div></div>
+ <div class="col"><div class="chips"><span class="chip">Google Gemini API (Gemini 2.5 Flash): online OCR</span><span class="chip">Google ML Kit: offline OCR on the phone</span><span class="chip">Expo Push Service: renewal reminders</span><span class="chip">Expo EAS: Android builds and updates</span><span class="chip">GitHub Releases: desktop installer and updates</span><span class="chip">Download page: Android APK</span></div></div>
 </div>
 </body></html>"""
 

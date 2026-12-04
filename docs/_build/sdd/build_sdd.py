@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Builds docs/SDD.docx and docs/SDD.md. Run: python figures_sdd.py (once, or after changing diagrams),
-then python build_sdd.py
+"""Builds docs/SDD.docx and docs/SDD.md, with Section 5 (Human Interface Design). Run: python figures_sdd.py
+(once, or after changing diagrams), then python build_sdd.py
 
-python build_sdd.py --no-interface builds docs/SDD-without-Interface-Design.docx and .md instead: the same
-document without Section 5 (Human Interface Design), for the version submitted before the system is built."""
+The SDD is submitted with Section 5. The old --no-interface option (a copy without it) is kept only in case
+it is ever asked for again; its output is not part of the documents."""
 import shutil, sys
 from pathlib import Path
 

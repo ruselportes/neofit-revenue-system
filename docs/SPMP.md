@@ -60,23 +60,29 @@ The system will provide the following features to its target users:
   - **Staff Account Management:** Lets the owner disable or re-enable staff accounts.
   - **Data Export:** Exports revenue records as a CSV file.
 - **Gym Management Module Functionalities (Desktop)**
-  - **Member Management:** Maintains member profiles, photos, plans and membership status, including renewals, and records every payment with a receipt number.
+  - **Member Management:** Maintains member profiles, photos, plans and membership status, including renewals and plans that start on a later date, records every payment with a receipt number, and checks names, contact numbers and email addresses before saving.
   - **Rates and Announcements:** Lets the administrator edit NeoFit's price matrix, which the revenue computations then use, and post announcements for members.
-  - **Logbook Management:** Shows the synchronized logbook entries by date and lets the administrator edit or delete them.
+  - **Logbook Management:** Shows the synchronized logbook entries by date, up to the current day, and lets the administrator add, edit or delete them; connects the desktop to the cloud database with the owner's account.
 - **Revenue Analytics Module Functionalities (Desktop)**
-  - **Revenue Totals and Trends:** Computes daily, monthly and yearly revenue and charts the daily revenue with the peak day.
+  - **Revenue Totals and Trends:** Computes daily, monthly and yearly revenue up to the current month and charts the daily revenue with the peak day.
   - **Revenue Reconciliation:** Combines the logbook scans and the member payments while counting each payment only once.
   - **Revenue Reports:** Produces breakdowns by source and by plan, and exports a revenue report as a Word document.
 - **Member Access Module Functionalities**
   - **Member Invites:** Lets the administrator invite a member to the member screens from the desktop; the member signs in with an email address and password, using a one-time code sent by email to create the password the first time or after forgetting it, and can change the password.
-  - **My Membership:** Shows the member's plan, expiry date, days left and status.
-  - **Payment History and Receipts:** Shows only the payments recorded on the member's own record, each with a receipt that can be saved as a PDF file or shared.
-  - **Rates and Announcements:** Shows NeoFit's official rates and the gym's announcements.
+  - **My Membership:** Shows the member's plan, status, days left with a bar, start and end dates, the renewal price when the plan is about to end, the last payment and the latest news.
+  - **Payment History and Receipts:** Shows only the payments recorded on the member's own record, grouped by year with the current payment marked, each with a receipt that can be saved as a PDF file or shared.
+  - **Rates and Announcements:** Shows NeoFit's official rates for the period the member pays, with a switch to the other periods and the member's own plan marked, and the dated announcements.
   - **Renewal Reminders:** Sends a push notification 7, 3 and 1 day before the plan expires, reminding the member to renew at the front desk.
 - **User and Access Management Module Functionalities**
   - **User Authentication:** Requires the staff, the owner, the administrator and invited members to sign in.
   - **Role-Based Access Control:** Limits features by role: the staff scan and review, the owner also sees revenue and manages staff, and a member sees only their own records.
+  - **Staying Signed In:** Keeps users signed in when the application is closed or the phone has no signal at launch, and lets the administrator stay signed in on the gym's computer for 30 days.
+  - **Password Recovery:** Lets the administrator reset a forgotten desktop password with a one-time recovery key.
   - **Data Protection:** Uses database row-level security and encrypted connections to protect the records.
+- **Installation and Updates Functionalities**
+  - **Android Download Page:** Offers the Android application as an APK file on a static download page.
+  - **Over-the-Air Updates:** Delivers later changes of the mobile application to the phones without a new installation.
+  - **Desktop Installer and Updates:** Installs the desktop application with a Windows installer; the application downloads new versions by itself and offers to restart.
 
 The general objective of the project is to develop the Revenue Collection and Monitoring System with AI-Integrated Logbook Scanning, a system that scans NeoFit Fitness Gym's handwritten logbook with AI and turns it into accurate, searchable revenue records and analytics. Specifically, the project aims to:
 
@@ -135,6 +141,7 @@ All of the items listed in this subsection are to be delivered before the comple
 - Gym Management and Revenue Analytics Modules
 - Member Access Module (member screens, invites and renewal reminders)
 - User and Access Management Module
+- Download page for the Android application, and the Windows installer with automatic updates
 - Software Documentation (Software Engineering Documents)
   - Software Project Management Plan (SPMP)
   - Software Requirements Specification (SRS)
@@ -202,6 +209,9 @@ The table below defines the terms, acronyms and abbreviations used in this docum
 | Email Code | A one-time number that the system emails to an invited member, used to sign in for the first time or after the password is forgotten. It works once and expires after one hour. |
 | Receipt | The record of one member payment, with a receipt number, shown in the member's payment history. It is not an official receipt of the Bureau of Internal Revenue (BIR). |
 | Renewal Reminder | A push notification that tells a member that the plan expires in 7, 3 or 1 days. |
+| Recovery Key | A one-time key, shown once when the desktop account is created, with which the administrator sets a new password after forgetting the old one. |
+| APK | Android Package. The installer file of the Android application, offered on the system's download page. |
+| Over-the-Air Update | A new version of the mobile application's screens and logic that the phone downloads by itself, without a new APK. |
 | Push Notification | A message sent to a phone that appears even when the application is closed. |
 | Supabase | A cloud platform that provides the PostgreSQL database and the user authentication used by the system. |
 | PostgreSQL | The relational database management system used as the system's cloud database. |
@@ -547,6 +557,7 @@ The project will mainly use the existing devices and development tools of the pr
 | Supabase (cloud database, authentication and Edge Functions) | 0 | Free tier |
 | Google Gemini API | 0 | Free tier; the app limits online scans to five per day |
 | Expo EAS builds and updates | 0 | Free tier |
+| Download page hosting (Vercel) | 0 | Free tier |
 | Expo push notifications | 0 | Free |
 | GitHub repository and releases | 0 | Free |
 | Mobile data and internet for testing | 1,000 – 2,000 | Shared by the team |
@@ -647,7 +658,7 @@ The development team will ensure the proper closeout of the system after final t
 - Completion of all approved system requirements.
 - Resolution and verification of critical defects.
 - Completion of final system testing and user acceptance testing.
-- Deployment of the mobile and desktop applications at NeoFit Fitness Gym.
+- Deployment of the mobile and desktop applications at NeoFit Fitness Gym: the Android application installed from the download page and the desktop application from its installer.
 - Finalization of the SPMP, SRS, SDD, STD and user manual.
 - Turnover of the system, accounts and instructional materials to NeoFit.
 - Final review and approval of the project deliverables.
@@ -692,7 +703,7 @@ The methods and techniques listed in the following table will be applied to the 
 | AI and OCR | Prompt design for structured output, on-device text recognition, rule-based text cleanup, and rate-table validation |
 | Testing | Unit, functional, integration, OCR accuracy, offline and synchronization, security, usability, and user acceptance testing |
 | Data Management | Relational database design, row-level security, data validation, and reconciliation of duplicate records |
-| Security | Authentication, role-based access control, invite-only member accounts, hashed passwords, encrypted connections, and least-privilege database rules |
+| Security | Authentication, role-based access control, invite-only member accounts, hashed passwords and recovery keys, an encrypted saved sign-in on the desktop, encrypted connections, input validation, and least-privilege database rules |
 | Documentation | SPMP, SRS, SDD, STD, user manual and other project documents |
 
 *Table 9.0 Methods and Techniques*
@@ -713,7 +724,7 @@ The following tools will be used to develop, test and document the system.
 | Push Notifications | Expo Notifications, Expo Push Service |
 | Local Database | SQLite |
 | AI and OCR | Google Gemini 2.5 Flash API, Google ML Kit Text Recognition |
-| Build and Distribution | Expo EAS, electron-builder, GitHub Releases |
+| Build and Distribution | Expo EAS (APK builds and over-the-air updates), electron-builder, GitHub Releases, Vercel (download page) |
 | Development Environment | Visual Studio Code |
 | Version Control | Git and GitHub |
 | Design and Diagrams | Figma, draw.io |
@@ -729,7 +740,7 @@ The project infrastructure consists of the development computers, Android test p
 
 The team will use computers capable of running the React Native, Electron, Node.js and SQLite development environments. Android phones and the Android Emulator will be used to test the mobile application, including camera capture and offline behavior. The cloud database, authentication and scheduled functions will run on a Supabase project, the online OCR will use the Google Gemini API, and the renewal reminders will be delivered through the Expo Push Service.
 
-A central Git repository on GitHub will hold the source code. The Android installer will be built with Expo EAS, and the Windows installer will be built with electron-builder and published through GitHub Releases, from which the desktop application updates itself. Internet connectivity is required for development, package installation, AI requests, synchronization and repository updates.
+A central Git repository on GitHub will hold the source code. The Android application will be built with Expo EAS as an APK file and offered on a static download page hosted on Vercel; later changes will be published to the phones as over-the-air updates through Expo EAS. The Windows installer will be built with electron-builder and published through GitHub Releases, from which the desktop application updates itself. The installer will carry the public address of the cloud database, while the owner's cloud password is entered once at the gym and never included in it. Internet connectivity is required for development, package installation, AI requests, synchronization and repository updates.
 
 The infrastructure may be adjusted based on technical requirements identified during development and deployment.
 
