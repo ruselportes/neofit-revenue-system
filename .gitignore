@@ -41,3 +41,6 @@ apps/desktop/electron/.stage/
 apps/desktop/electron/dist/
 apps/desktop/electron/app/
 apps/mobile/.expo/
+
+# Downloaded app builds (large binaries, kept out of git)
+builds/
