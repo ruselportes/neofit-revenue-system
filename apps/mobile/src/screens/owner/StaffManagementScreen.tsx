@@ -4,6 +4,7 @@ import type { Profile } from '../../cloud/types';
 import { todayText } from '../../format';
 import { activityText, staffActivity } from '../../historyView';
 import { confirmAsync, notify } from '../../platform/confirm';
+import { Avatar, useAvatarUrls } from '../../ProfilePhoto';
 import { messageOf, useAsync, useServices } from '../../state';
 import { Body, Button, Card, Field, InitialsTile, Label, Loading, Notice, Screen, SummaryTiles, Title, colors } from '../../ui';
 
@@ -26,6 +27,7 @@ export default function StaffManagementScreen() {
     const fullName = name.trim().replace(/\s+/g, ' ');
     const address = email.trim().toLowerCase();
     if (!fullName) return setAddError('Enter the staff member’s full name.');
+    if (fullName.length < 2) return setAddError('The name must have at least 2 characters.');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) return setAddError('Enter a valid email address.');
     setAddBusy(true);
     setAddError(undefined);
@@ -84,6 +86,8 @@ export default function StaffManagementScreen() {
   };
 
   const people = staff.data ?? [];
+  // One request signs every photo on the list.
+  const photos = useAvatarUrls(people.map((p) => p.avatarPath));
   const active = people.filter((p) => p.isActive);
   const disabled = people.filter((p) => !p.isActive);
   const today = todayText();
@@ -91,7 +95,7 @@ export default function StaffManagementScreen() {
   const row = (p: Profile) => (
     <Card key={p.id} style={{ padding: 14, gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <InitialsTile name={p.fullName} muted={!p.isActive} />
+        {p.avatarPath && photos.get(p.avatarPath) ? <Avatar name={p.fullName} url={photos.get(p.avatarPath)} /> : <InitialsTile name={p.fullName} muted={!p.isActive} />}
         <View style={{ flex: 1, gap: 2 }}>
           {/* No "Disabled" badge: the group heading, the grey tile and the Enable button already say it. */}
           <Text numberOfLines={1} style={{ color: p.isActive ? colors.text : colors.muted, fontSize: 17, fontWeight: '800' }}>{p.fullName}</Text>

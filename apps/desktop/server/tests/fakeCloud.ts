@@ -15,6 +15,7 @@ import type {
   InviteResult,
   MemberAccountRow,
   MemberPaymentRow,
+  MemberSelfChange,
   NewCloudEntry,
 } from '../src/cloud/ports';
 import { CloudError, CloudUnavailableError } from '../src/errors';
@@ -121,7 +122,50 @@ export class FakeCloud implements ICloud {
       this.removed.push(accountId);
       this.accounts.delete(accountId);
     },
+    selfChanges: async (): Promise<MemberSelfChange[]> => {
+      this.guard();
+      return [...this.accounts.values()]
+        .map((a) => ({ accountId: a.id, ...this.phone(a.id) }))
+        .filter((c) => c.contactChangedAt || c.avatarChangedAt || c.contact === null);
+    },
+    downloadAvatar: async (path) => {
+      this.guard();
+      const bytes = this.avatarFiles.get(path);
+      if (!bytes) throw new CloudError('Cloud request failed: Object not found');
+      return bytes;
+    },
+    clearChangeMark: async (accountId, field, changedAt) => {
+      this.guard();
+      const p = this.phone(accountId);
+      if (field === 'contact' && p.contactChangedAt === changedAt) p.contactChangedAt = null;
+      if (field === 'avatar' && p.avatarChangedAt === changedAt) p.avatarChangedAt = null;
+    },
+    publishContact: async (accountId, contact) => {
+      this.guard();
+      const p = this.phone(accountId);
+      if (!p.contactChangedAt) p.contact = contact;
+    },
   };
+
+  /** The cloud-only columns of member_accounts (what the member changes on the phone). */
+  phoneSide = new Map<string, Omit<MemberSelfChange, 'accountId'>>();
+  avatarFiles = new Map<string, Buffer>();
+  private phone(accountId: string): Omit<MemberSelfChange, 'accountId'> {
+    let p = this.phoneSide.get(accountId);
+    if (!p) this.phoneSide.set(accountId, (p = { contact: null, contactChangedAt: null, avatarPath: null, avatarChangedAt: null }));
+    return p;
+  }
+
+  /** Test helper: what the member saves on the phone (the database trigger sets the marks). */
+  memberEdits(accountId: string, change: { contact?: string; photo?: Buffer | null }, at = '2026-12-05T10:00:00.000Z'): void {
+    const p = this.phone(accountId);
+    if (change.contact !== undefined) Object.assign(p, { contact: change.contact, contactChangedAt: at });
+    if (change.photo !== undefined) {
+      const path = change.photo ? `${accountId}/${at}.jpg` : null;
+      if (path && change.photo) this.avatarFiles.set(path, change.photo);
+      Object.assign(p, { avatarPath: path, avatarChangedAt: at });
+    }
+  }
 
   readonly announcements: ICloudAnnouncements = {
     list: async () => (this.guard(), [...this.announcementList].reverse()),

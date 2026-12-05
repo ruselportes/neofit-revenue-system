@@ -161,6 +161,21 @@ describe('SyncOutbox', () => {
     expect(await outbox.publishPending()).toEqual({ published: 2, failed: 0, remaining: 0 });
     expect(publisher.sent).toEqual(['m1', 'm2', 'm3']);
   });
+
+  it('also sends an item queued while a run is sending', async () => {
+    const store = new InMemoryOutboxStore();
+    const publisher = new FakePublisher();
+    const outbox = new SyncOutbox(store, publisher);
+    const publish = publisher.publish.bind(publisher);
+    publisher.publish = async (item) => {
+      await publish(item);
+      // A payment queued right after its member, while the member is still being sent.
+      if (item.entityId === 'm1') await outbox.queueChange(change('p1'));
+    };
+    await outbox.queueChange(change('m1'));
+    expect(await outbox.publishPending()).toEqual({ published: 2, failed: 0, remaining: 0 });
+    expect(publisher.sent).toEqual(['m1', 'p1']);
+  });
 });
 
 describe('MemberSync', () => {

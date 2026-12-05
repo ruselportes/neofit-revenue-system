@@ -21,7 +21,7 @@ import { UserRepository } from './repositories/UserRepository';
 import { AuthService } from './services/AuthService';
 import { CloudSyncCoordinator } from './services/CloudSyncCoordinator';
 import { LogbookService } from './services/LogbookService';
-import { AnnouncementService, CloudPublisher, MemberAccessService } from './services/MemberCloudServices';
+import { AnnouncementService, CloudPublisher, MemberAccessService, MemberSelfChangeService } from './services/MemberCloudServices';
 import { MemberService } from './services/MemberService';
 import { PaymentService } from './services/PaymentService';
 import { RateService } from './services/RateService';
@@ -64,6 +64,8 @@ export class Container {
   readonly revenue: RevenueService;
   readonly settings: SettingsService;
   readonly cloud: CloudSyncCoordinator;
+  /** Brings members' phone changes into the desktop; present only with a cloud connection. */
+  readonly memberSelfChanges?: MemberSelfChangeService;
 
   /** Present only when the cloud connection is configured. */
   private readonly cloudServices?: {
@@ -91,7 +93,9 @@ export class Container {
 
     const outbox = new SyncOutbox(new SqliteOutboxStore(this.database), publisher ?? neverPublishes);
     const memberSync = new MemberSync(outbox, { isInvited: async (id) => memberRepo.findById(Number(id))?.cloudId != null });
-    this.cloud = new CloudSyncCoordinator(memberSync, publisher !== undefined, overrides.onSyncError);
+    const selfChanges = remote ? new MemberSelfChangeService(remote.members, memberRepo) : undefined;
+    this.memberSelfChanges = selfChanges;
+    this.cloud = new CloudSyncCoordinator(memberSync, publisher !== undefined, overrides.onSyncError, selfChanges && (() => selfChanges.pull()));
 
     this.tokens = new TokenService(config.jwtSecret, config.tokenTtl);
     const userRepo = new UserRepository(this.database);

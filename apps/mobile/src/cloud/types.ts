@@ -8,6 +8,8 @@ export interface Profile {
   fullName: string;
   role: Role;
   isActive: boolean;
+  /** Path of the profile photo in the private "avatars" storage bucket, or null. */
+  avatarPath?: string | null;
 }
 
 export interface UploadSummary {
@@ -41,6 +43,9 @@ export interface MemberAccount {
   joinedDate: string | null;
   expiryDate: string | null;
   pushToken: string | null;
+  /** The contact number: the desktop's, or the one the member last saved on the phone. */
+  contact?: string | null;
+  avatarPath?: string | null;
 }
 
 export interface MemberPaymentRecord {

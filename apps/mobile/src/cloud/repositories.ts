@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { IUploadGateway, LogbookUpload, UploadTotal } from '@neofit/core';
 import { v5 as uuidv5 } from 'uuid';
 import type { GymInfo } from '../gymInfo';
+import { avatarPathFor, base64ToBytes } from '../profileRules';
 import type {
   AnnouncementRow,
   EntryRow,
@@ -154,22 +155,67 @@ const toProfile = (r: Row): Profile => ({
   fullName: String(r.full_name),
   role: r.role === 'owner' ? 'owner' : 'staff',
   isActive: r.is_active !== false,
+  avatarPath: text(r.avatar_path),
 });
+
+/** True when the database does not have the photo columns yet (the migration has not been applied). */
+const missingColumn = (error: { message: string; code?: string } | null) =>
+  !!error && (error.code === '42703' || /column .* does not exist/i.test(error.message));
+
+/** Profile photos in the private "avatars" bucket. Each person writes only their own folder (Storage policies). */
+export class AvatarStore {
+  constructor(private readonly db: SupabaseClient) {}
+
+  /** Uploads a JPEG (base64) as a new file in the signed-in person's own folder and returns its path. */
+  async upload(base64: string): Promise<string> {
+    const { data } = await this.db.auth.getSession();
+    const userId = data.session?.user.id;
+    if (!userId) throw new CloudFailure('Sign in again to change your photo.');
+    const path = avatarPathFor(userId);
+    const { error } = await this.db.storage.from('avatars').upload(path, base64ToBytes(base64), { contentType: 'image/jpeg', upsert: false });
+    if (error) throw new CloudFailure(/fetch|network/i.test(error.message) ? 'Cannot reach the server. Check your connection and try again.' : error.message);
+    return path;
+  }
+
+  /** Deletes an old photo. A failure is ignored: the file is no longer used either way. */
+  async remove(path: string | null | undefined): Promise<void> {
+    if (path) await this.db.storage.from('avatars').remove([path]).catch(() => undefined);
+  }
+
+  /** Temporary addresses to show the photos (the bucket is private). Missing or failed ones are left out. */
+  async urls(paths: Array<string | null | undefined>): Promise<Map<string, string>> {
+    const wanted = [...new Set(paths.filter((p): p is string => !!p))];
+    const out = new Map<string, string>();
+    if (wanted.length === 0) return out;
+    const { data } = await this.db.storage.from('avatars').createSignedUrls(wanted, 60 * 60);
+    for (const item of data ?? []) if (item.path && item.signedUrl) out.set(item.path, item.signedUrl);
+    return out;
+  }
+}
 
 export class ProfileRepository {
   constructor(private readonly db: SupabaseClient) {}
 
   async get(id: string): Promise<Profile | null> {
-    const row = check(await this.db.from('profiles').select('id, email, full_name, role, is_active').eq('id', id).maybeSingle());
+    let result = await this.db.from('profiles').select('id, email, full_name, role, is_active, avatar_path').eq('id', id).maybeSingle();
+    // Before the photo migration is applied, sign-in must still work.
+    if (missingColumn(result.error)) result = (await this.db.from('profiles').select('id, email, full_name, role, is_active').eq('id', id).maybeSingle()) as unknown as typeof result;
+    const row = check(result);
     return row ? toProfile(row as Row) : null;
   }
 
   /** The staff accounts (not owners), for Staff Management. */
   async staff(): Promise<Profile[]> {
-    const rows = check(
-      await this.db.from('profiles').select('id, email, full_name, role, is_active').eq('role', 'staff').order('full_name'),
-    );
+    let result = await this.db.from('profiles').select('id, email, full_name, role, is_active, avatar_path').eq('role', 'staff').order('full_name');
+    if (missingColumn(result.error)) result = (await this.db.from('profiles').select('id, email, full_name, role, is_active').eq('role', 'staff').order('full_name')) as unknown as typeof result;
+    const rows = check(result);
     return ((rows ?? []) as Row[]).map(toProfile);
+  }
+
+  /** Saves the path of the person's new photo (null removes it). */
+  async setAvatar(id: string, path: string | null): Promise<void> {
+    const rows = check(await this.db.from('profiles').update({ avatar_path: path }).eq('id', id).select('id'));
+    if (!rows || rows.length === 0) throw new CloudFailure('Your photo could not be saved.');
   }
 
   /** Only an owner may do this: the database refuses anyone else. */
@@ -218,20 +264,32 @@ const toAccount = (r: Row): MemberAccount => ({
   joinedDate: text(r.joined_date),
   expiryDate: text(r.expiry_date),
   pushToken: text(r.push_token),
+  contact: text(r.contact),
+  avatarPath: text(r.avatar_path),
 });
 
 /** What the member screens read. Row-Level Security limits every query to the member's own rows. */
 export class MemberRepository {
   constructor(private readonly db: SupabaseClient) {}
 
+  /** The member's new contact number (empty removes it). The front desk's copy is updated at the next desktop sync. */
+  async setContact(accountId: string, contact: string): Promise<void> {
+    const rows = check(await this.db.from('member_accounts').update({ contact }).eq('id', accountId).select('id'));
+    if (!rows || rows.length === 0) throw new CloudFailure('Your contact number could not be saved.');
+  }
+
+  /** Saves the path of the member's new photo (null removes it). */
+  async setAvatar(accountId: string, path: string | null): Promise<void> {
+    const rows = check(await this.db.from('member_accounts').update({ avatar_path: path }).eq('id', accountId).select('id'));
+    if (!rows || rows.length === 0) throw new CloudFailure('Your photo could not be saved.');
+  }
+
   async accountForUser(userId: string): Promise<MemberAccount | null> {
-    const row = check(
-      await this.db
-        .from('member_accounts')
-        .select('id, member_id, name, email, plan, status, joined_date, expiry_date, push_token')
-        .eq('user_id', userId)
-        .maybeSingle(),
-    );
+    const base = 'id, member_id, name, email, plan, status, joined_date, expiry_date, push_token';
+    let result = await this.db.from('member_accounts').select(`${base}, contact, avatar_path`).eq('user_id', userId).maybeSingle();
+    // Before the photo migration is applied, sign-in must still work.
+    if (missingColumn(result.error)) result = (await this.db.from('member_accounts').select(base).eq('user_id', userId).maybeSingle()) as unknown as typeof result;
+    const row = check(result);
     return row ? toAccount(row as Row) : null;
   }
 

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { confirmAsync, notify } from '../../platform/confirm';
+import { nameProblem } from '../../profileRules';
+import { PhotoCard } from '../../ProfilePhoto';
 import { SyncCard } from '../../SyncCard';
 import { messageOf, useAuthState, useServices } from '../../state';
 import { VersionLabel } from '../../UpdateModal';
@@ -43,13 +45,17 @@ export default function OwnerSettingsScreen() {
           disabled={!profile || name.trim() === '' || name.trim() === profile.fullName}
           onPress={() =>
             run('name', async () => {
-              await profiles.rename(profile!.id, name.trim());
+              const problem = nameProblem(name);
+              if (problem) throw new Error(problem);
+              await profiles.rename(profile!.id, name.trim().replace(/\s+/g, ' '));
               await auth.refresh();
               return 'Your name was saved.';
             })
           }
         />
       </Card>
+
+      {profile ? <PhotoCard name={profile.fullName} path={profile.avatarPath} save={(path) => profiles.setAvatar(profile.id, path)} /> : null}
 
       <Card>
         <Label>Change password</Label>

@@ -69,20 +69,23 @@ export class SyncOutbox {
   }
 
   private async run(): Promise<PublishSummary> {
-    const items = await this.store.pending();
     let published = 0;
-    for (const item of items) {
-      try {
-        await this.publisher.publish(item);
-      } catch (err) {
-        const error = err instanceof Error ? err : new Error(String(err));
-        await this.store.recordFailure(item.id, error.message);
-        this.events.emit('failed', { item, error });
-        return { published, failed: 1, remaining: items.length - published };
+    // Items queued while this run is sending (a payment right after its member) are picked up by reading again,
+    // instead of waiting for the next timed run.
+    for (let items = await this.store.pending(); items.length > 0; items = await this.store.pending()) {
+      for (const [index, item] of items.entries()) {
+        try {
+          await this.publisher.publish(item);
+        } catch (err) {
+          const error = err instanceof Error ? err : new Error(String(err));
+          await this.store.recordFailure(item.id, error.message);
+          this.events.emit('failed', { item, error });
+          return { published, failed: 1, remaining: items.length - index };
+        }
+        await this.store.remove(item.id);
+        published++;
+        this.events.emit('published', item);
       }
-      await this.store.remove(item.id);
-      published++;
-      this.events.emit('published', item);
     }
     return { published, failed: 0, remaining: 0 };
   }

@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import type { ICloudPublisher, OutboxItem } from '@neofit/core';
 import { ValidationError } from '@neofit/core';
-import type { Announcement, ICloudAnnouncements, ICloudMembers, MemberAccountRow, MemberPaymentRow } from '../cloud/ports';
+import type { Announcement, ICloudAnnouncements, ICloudMembers, MemberAccountRow, MemberPaymentRow, MemberSelfChange } from '../cloud/ports';
 import type { MemberRecord, PaymentRecord } from '../models';
 import type { MemberRepository } from '../repositories/MemberRepository';
 import type { PaymentRepository } from '../repositories/PaymentRepository';
 import type { RateRepository } from '../repositories/RateRepository';
-import { Body } from '../util/validate';
+import { Body, contactProblem } from '../util/validate';
 import type { MemberService } from './MemberService';
 
 const accountRow = (m: MemberRecord, cloudId: string): MemberAccountRow => ({
@@ -50,7 +50,10 @@ export class CloudPublisher implements ICloudPublisher {
       case 'member': {
         if (item.operation === 'delete') return this.cloud.removeAccount(item.entityId);
         const member = this.members.findById(Number(item.entityId));
-        if (member?.cloudId && member.email) await this.cloud.upsertAccount(accountRow(member, member.cloudId));
+        if (member?.cloudId && member.email) {
+          await this.cloud.upsertAccount(accountRow(member, member.cloudId));
+          await this.cloud.publishContact(member.cloudId, member.contact);
+        }
         return;
       }
       case 'payment': {
@@ -89,6 +92,7 @@ export class MemberAccessService {
 
     const cloudId = member.cloudId ?? randomUUID();
     await this.cloud.upsertAccount(accountRow(member, cloudId));
+    await this.cloud.publishContact(cloudId, member.contact);
     if (!member.cloudId) this.members.setCloudId(id, cloudId);
     for (const payment of this.payments.listByMember(id).reverse()) {
       await this.cloud.upsertPayment(paymentRow(payment, cloudId));
@@ -97,6 +101,54 @@ export class MemberAccessService {
     const result = await this.cloud.invite(cloudId);
     this.members.setInvited(id, cloudId, result.invitedAt);
     return { member: this.memberService.get(id), status: result.status };
+  }
+}
+
+/**
+ * Brings members' own changes from the phone (contact number, photo) into the desktop's member records, which stay the
+ * source of truth. Runs before each timed publish. A photo set on the phone replaces the desk's photo; removing it on
+ * the phone keeps the desk's photo. One member's failure does not stop the others.
+ */
+export class MemberSelfChangeService {
+  constructor(
+    private readonly cloud: ICloudMembers,
+    private readonly members: MemberRepository,
+  ) {}
+
+  async pull(): Promise<void> {
+    const rows = await this.cloud.selfChanges();
+    let firstError: unknown;
+    for (const row of rows) {
+      try {
+        await this.apply(row);
+      } catch (err) {
+        firstError ??= err;
+      }
+    }
+    if (firstError) throw firstError;
+  }
+
+  private async apply(row: MemberSelfChange): Promise<void> {
+    const member = this.members.findByCloudId(row.accountId);
+    if (!member) return;
+
+    if (row.contactChangedAt) {
+      const contact = (row.contact ?? '').trim();
+      // The database checks the same rule; this guards against an older copy of it.
+      if (contact === '' || !contactProblem(contact)) this.members.setContact(member.id, contact);
+      await this.cloud.clearChangeMark(row.accountId, 'contact', row.contactChangedAt);
+    } else if (row.contact === null && member.contact) {
+      // Invited before contact numbers were sent: give the cloud copy the desk's number.
+      await this.cloud.publishContact(row.accountId, member.contact);
+    }
+
+    if (row.avatarChangedAt) {
+      if (row.avatarPath) {
+        const bytes = await this.cloud.downloadAvatar(row.avatarPath);
+        this.members.setPhoto(member.id, `data:image/jpeg;base64,${bytes.toString('base64')}`);
+      }
+      await this.cloud.clearChangeMark(row.accountId, 'avatar', row.avatarChangedAt);
+    }
   }
 }
 

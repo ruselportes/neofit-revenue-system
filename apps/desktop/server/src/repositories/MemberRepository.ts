@@ -67,6 +67,21 @@ export class MemberRepository extends Repository {
     this.db.prepare('UPDATE members SET status = ? WHERE id = ?').run(status, id);
   }
 
+  findByCloudId(cloudId: string): MemberRecord | undefined {
+    const row = this.db.prepare('SELECT * FROM members WHERE cloud_id = ?').get(cloudId) as MemberRow | undefined;
+    return row && toRecord(row);
+  }
+
+  /** The member changed their number on the phone. */
+  setContact(id: number, contact: string): void {
+    this.db.prepare("UPDATE members SET contact = ?, updated_at = datetime('now','localtime') WHERE id = ?").run(contact, id);
+  }
+
+  /** The member changed their photo on the phone (a data URL). */
+  setPhoto(id: number, photo: string): void {
+    this.db.prepare("UPDATE members SET photo = ?, updated_at = datetime('now','localtime') WHERE id = ?").run(photo, id);
+  }
+
   setCloudId(id: number, cloudId: string): void {
     this.db.prepare('UPDATE members SET cloud_id = ? WHERE id = ?').run(cloudId, id);
   }

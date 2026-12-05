@@ -120,6 +120,8 @@ describe('staff-access rules', () => {
   });
   it('refuses a missing name or a bad email', () => {
     expect(parseStaffRequest({ action: 'add', email: 'ana@gmail.com', fullName: '  ' }).ok).toBe(false);
+    // The database refuses names shorter than 2 characters (profiles_full_name_check).
+    expect(parseStaffRequest({ action: 'add', email: 'ana@gmail.com', fullName: ' A ' }).ok).toBe(false);
     expect(parseStaffRequest({ action: 'add', email: 'not-an-email', fullName: 'Ana' }).ok).toBe(false);
     expect(parseStaffRequest({ action: 'add', fullName: 'Ana' }).ok).toBe(false);
   });

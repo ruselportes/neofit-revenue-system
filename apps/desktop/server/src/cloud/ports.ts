@@ -62,6 +62,18 @@ export interface MemberPaymentRow {
   paidAt: string;
 }
 
+/**
+ * A member's own change on the phone that the desktop has not applied yet (a "changed at" mark is set), or an invited
+ * account whose cloud copy has no contact number yet.
+ */
+export interface MemberSelfChange {
+  accountId: string;
+  contact: string | null;
+  contactChangedAt: string | null;
+  avatarPath: string | null;
+  avatarChangedAt: string | null;
+}
+
 export interface InviteResult {
   status: 'invited' | 'resent';
   invitedAt: string;
@@ -74,6 +86,14 @@ export interface ICloudMembers {
   invite(accountId: string): Promise<InviteResult>;
   /** Removes the member's cloud copy and sign-in account. */
   removeAccount(accountId: string): Promise<void>;
+  /** Members' own changes from the phone, and accounts with no contact number. Empty before the photo migration. */
+  selfChanges(): Promise<MemberSelfChange[]>;
+  /** The member's photo (JPEG bytes) from the private avatars bucket. */
+  downloadAvatar(path: string): Promise<Buffer>;
+  /** Clears a mark, only if it still has the value read, so a newer change on the phone is not lost. */
+  clearChangeMark(accountId: string, field: 'contact' | 'avatar', changedAt: string): Promise<void>;
+  /** Sends the desk's contact number, unless the member has a newer one waiting to be applied. */
+  publishContact(accountId: string, contact: string): Promise<void>;
 }
 
 export interface Announcement {

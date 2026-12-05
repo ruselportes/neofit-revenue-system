@@ -15,6 +15,7 @@ export function parseStaffRequest(body: unknown): { ok: true; value: StaffAction
   if (action === 'add') {
     const name = typeof fullName === 'string' ? fullName.trim().replace(/\s+/g, ' ') : '';
     if (!name) return { ok: false, error: 'Enter the staff member’s full name.' };
+    if (name.length < 2) return { ok: false, error: 'The name must have at least 2 characters.' };
     if (name.length > 100) return { ok: false, error: 'The name is too long.' };
     const address = typeof email === 'string' ? email.trim().toLowerCase() : '';
     if (!EMAIL.test(address)) return { ok: false, error: 'Enter a valid email address.' };

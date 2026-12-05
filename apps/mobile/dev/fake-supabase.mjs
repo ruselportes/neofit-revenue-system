@@ -34,6 +34,7 @@ const db = {
     {
       id: ids.account, member_id: 'M-001', user_id: ids.member, name: 'Rose Garcia', email: 'member@neofit.test',
       plan: 'Regular Plan - Monthly (No Treadmill)', status: 'Active', joined_date: day(-25), expiry_date: day(5), push_token: null,
+      contact: '09171234567', avatar_path: null,
     },
   ],
   member_payments: [
@@ -87,6 +88,8 @@ function sessionFor(email) {
 // Changes made while the fake runs: new passwords, and the "has a password" mark the app saves.
 const passwords = {};
 const metadata = { 'member@neofit.test': { has_password: true } };
+
+const avatarFiles = new Map();
 
 const cors = {
   'access-control-allow-origin': '*',
@@ -190,6 +193,37 @@ createServer(async (req, res) => {
     users[email] = id;
     db.profiles.push({ id, email, full_name: fullName, role: 'staff', is_active: true });
     return send(res, 200, { status: 'added', profileId: id, codeSent: true });
+  }
+
+  // Profile photos (the private "avatars" bucket): upload, signed addresses, download, delete.
+  const storage = /^\/storage\/v1\/object\/(sign\/)?avatars(?:\/(.+))?$/.exec(url.pathname);
+  if (storage) {
+    const [, sign, path] = storage;
+    if (sign && path && req.method === 'GET') {
+      const bytes = avatarFiles.get(decodeURIComponent(path));
+      if (!bytes) return send(res, 404, { message: 'Object not found' });
+      res.writeHead(200, { 'content-type': 'image/jpeg', ...cors });
+      return res.end(bytes);
+    }
+    const user = bearerUser(req);
+    if (!user) return send(res, 401, { message: 'Not signed in' });
+    if (sign && req.method === 'POST') {
+      const { paths = [] } = (await body(req)) ?? {};
+      return send(res, 200, paths.map((p) => ({ path: p, signedURL: `/object/sign/avatars/${p}?token=fake`, error: avatarFiles.has(p) ? null : 'Object not found' })));
+    }
+    if (path && req.method === 'POST') {
+      if (!decodeURIComponent(path).startsWith(`${user}/`)) return send(res, 403, { message: 'new row violates row-level security policy' });
+      const chunks = [];
+      for await (const c of req) chunks.push(c);
+      avatarFiles.set(decodeURIComponent(path), Buffer.concat(chunks));
+      return send(res, 200, { Key: `avatars/${path}` });
+    }
+    if (!path && req.method === 'DELETE') {
+      const { prefixes = [] } = (await body(req)) ?? {};
+      for (const p of prefixes) if (p.startsWith(`${user}/`)) avatarFiles.delete(p);
+      return send(res, 200, prefixes.map((name) => ({ name })));
+    }
+    return send(res, 405, { message: 'Not implemented' });
   }
 
   const m = /^\/rest\/v1\/(\w+)$/.exec(url.pathname);

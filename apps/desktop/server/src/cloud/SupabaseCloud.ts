@@ -19,6 +19,7 @@ import type {
   MemberAccountRow,
   MemberPaymentRow,
   NewCloudEntry,
+  MemberSelfChange,
 } from './ports';
 
 export interface CloudCredentials {
@@ -88,6 +89,10 @@ export class CloudSession {
 }
 
 /** Turns a failure into CloudUnavailableError (no connection) or CloudError (the cloud refused). */
+/** True when the database does not have a column yet (a migration has not been applied). */
+const missingColumn = (error: { message: string; code?: string }) =>
+  error.code === '42703' || /column .* does not exist/i.test(error.message);
+
 export function wrap(err: unknown): Error {
   const message = err instanceof Error ? err.message : typeof err === 'object' && err && 'message' in err ? String((err as { message: unknown }).message) : String(err);
   if (NETWORK.test(message)) return new CloudUnavailableError();
@@ -272,6 +277,46 @@ class SupabaseMembers implements ICloudMembers {
         { onConflict: 'id' },
       ),
     );
+  }
+
+  async selfChanges(): Promise<MemberSelfChange[]> {
+    const db = await this.session.db();
+    const result = await db
+      .from('member_accounts')
+      .select('id, contact, contact_changed_at, avatar_path, avatar_changed_at')
+      .or('contact_changed_at.not.is.null,avatar_changed_at.not.is.null,contact.is.null')
+      .limit(500);
+    // The photo migration has not been applied yet: nothing to pull.
+    if (result.error && missingColumn(result.error)) return [];
+    if (result.error) throw wrap(result.error);
+    return (result.data ?? []).map((r: Record<string, unknown>) => ({
+      accountId: String(r.id),
+      contact: r.contact == null ? null : String(r.contact),
+      contactChangedAt: r.contact_changed_at == null ? null : String(r.contact_changed_at),
+      avatarPath: r.avatar_path == null ? null : String(r.avatar_path),
+      avatarChangedAt: r.avatar_changed_at == null ? null : String(r.avatar_changed_at),
+    }));
+  }
+
+  async downloadAvatar(path: string): Promise<Buffer> {
+    const db = await this.session.db();
+    const blob = await run(() => db.storage.from('avatars').download(path));
+    if (!blob) throw new CloudError('Cloud request failed: the photo was not found.');
+    return Buffer.from(await blob.arrayBuffer());
+  }
+
+  async clearChangeMark(accountId: string, field: 'contact' | 'avatar', changedAt: string): Promise<void> {
+    const db = await this.session.db();
+    const column = field === 'contact' ? 'contact_changed_at' : 'avatar_changed_at';
+    await run(() => db.from('member_accounts').update({ [column]: null }).eq('id', accountId).eq(column, changedAt));
+  }
+
+  async publishContact(accountId: string, contact: string): Promise<void> {
+    const db = await this.session.db();
+    const result = await db.from('member_accounts').update({ contact }).eq('id', accountId).is('contact_changed_at', null);
+    // Before the photo migration there is no contact column; that must not hold up the member's other changes.
+    if (result.error && missingColumn(result.error)) return;
+    if (result.error) throw wrap(result.error);
   }
 
   async upsertPayment(row: MemberPaymentRow): Promise<void> {

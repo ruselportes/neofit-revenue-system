@@ -2,7 +2,7 @@
 //   invite: creates the member's sign-in account already confirmed and emails a sign-in code. If the member already
 //           has an account, it is kept (and takes the member's current email address) and a new code is sent.
 //           Records user_id and invited_at.
-//   remove: deletes the member's cloud copy and sign-in account.
+//   remove: deletes the member's cloud copy, sign-in account and profile photos.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { isAlreadyRegistered, mayManageMembers, parseAccessRequest } from '../_shared/access.ts';
 
@@ -42,6 +42,11 @@ Deno.serve(async (req) => {
 
   if (action === 'remove') {
     if (account.user_id) {
+      // Profile photos live in a folder named after the sign-in account; delete them with it. A failure here only
+      // leaves unused files, so it does not stop the removal.
+      const folder = await admin.storage.from('avatars').list(account.user_id, { limit: 100 });
+      const files = (folder.data ?? []).map((f) => `${account.user_id}/${f.name}`);
+      if (files.length > 0) await admin.storage.from('avatars').remove(files);
       const { error } = await admin.auth.admin.deleteUser(account.user_id);
       if (error && !/not found/i.test(error.message)) return json({ error: error.message }, 500);
     }
