@@ -255,6 +255,13 @@
   .faq details p { margin: 0; padding: 0 18px 18px; color: #cfcfcf; }
 
   /* Visit */
+  .gym-photo { margin: 0 0 18px; position: relative; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); }
+  .gym-photo img { display: block; width: 100%; height: auto; aspect-ratio: 1448 / 1086; object-fit: cover; }
+  @media (min-width: 760px) { .gym-photo img { aspect-ratio: 16 / 8; object-position: 50% 45%; } }
+  .gym-photo figcaption {
+    position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 16px 12px;
+    background: linear-gradient(transparent, rgba(0,0,0,0.75)); color: #e8e8e8; font-size: 14px; font-weight: 600;
+  }
   .visit-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
   .visit-grid > * {
     display: flex; gap: 14px; align-items: center; min-height: 72px;
@@ -480,6 +487,13 @@
     <p class="kicker">Visit us</p>
     <h2 class="display" id="h-visit">Come train with us</h2>
     <p class="sub">Whether you're a beginner or a seasoned athlete, get stronger and be physically fit.</p>
+    <figure class="gym-photo">
+      <picture>
+        <source srcset="gym.webp" type="image/webp">
+        <img src="gym.jpg" alt="The NeoFit Fitness Gym building at sunset, with its lit NEOFIT sign" width="1448" height="1086" loading="lazy" decoding="async">
+      </picture>
+      <figcaption>NeoFit Fitness Gym · Tagum Sur, Trinidad, Bohol</figcaption>
+    </figure>
     <div class="visit-grid">
       <div>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.3-7-12a7 7 0 0 1 14 0c0 5.7-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>
