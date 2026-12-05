@@ -61,7 +61,7 @@ The system will provide the following features to its target users:
   - **Data Export:** Exports revenue records as a CSV file.
 - **Gym Management Module Functionalities (Desktop)**
   - **Member Management:** Maintains member profiles, photos, plans and membership status, including renewals and plans that start on a later date, records every payment with a receipt number, and checks names, contact numbers and email addresses before saving.
-  - **Rates and Announcements:** Lets the administrator edit NeoFit's price matrix, which the revenue computations then use, and post announcements for members.
+  - **Rates and Announcements:** Lets the administrator edit NeoFit's price matrix, which the revenue computations then use, post announcements for members, and set the gym's opening hours and contact details shown to members.
   - **Logbook Management:** Shows the synchronized logbook entries by date, up to the current day, and lets the administrator add, edit or delete them; connects the desktop to the cloud database with the owner's account.
 - **Revenue Analytics Module Functionalities (Desktop)**
   - **Revenue Totals and Trends:** Computes daily, monthly and yearly revenue up to the current month and charts the daily revenue with the peak day.
@@ -69,7 +69,8 @@ The system will provide the following features to its target users:
   - **Revenue Reports:** Produces breakdowns by source and by plan, and exports a revenue report as a Word document.
 - **Member Access Module Functionalities**
   - **Member Invites:** Lets the administrator invite a member to the member screens from the desktop; the member signs in with an email address and password, using a one-time code sent by email to create the password the first time or after forgetting it, and can change the password.
-  - **My Membership:** Shows the member's plan, status, days left with a bar, start and end dates, the renewal price when the plan is about to end, the last payment and the latest news.
+  - **My Membership:** Shows the member's plan, status, days left with a bar, start and end dates and the last payment, with the gym's opening hours, whether it is open or closed at the moment, and its address, phone number, email address and Facebook page.
+  - **Notifications:** A bell on the member's Home screen counts the unread notifications and opens them: a warning with the renewal price when the plan is about to end or has ended, then the announcements, newest first.
   - **Payment History and Receipts:** Shows only the payments recorded on the member's own record, grouped by year with the current payment marked, each with a receipt that can be saved as a PDF file or shared.
   - **Rates and Announcements:** Shows NeoFit's official rates for the period the member pays, with a switch to the other periods and the member's own plan marked, and the dated announcements.
   - **Renewal Reminders:** Sends a push notification 7, 3 and 1 day before the plan expires, reminding the member to renew at the front desk.
@@ -644,7 +645,7 @@ During regular meetings, members will report newly identified risks, technical p
 | Mobile and desktop rate tables differ | Medium | Medium | Use one source of rates for both applications; test revenue totals after every rate change. |
 | Privacy of member names and payments | Low | High | Collect only what the logbook holds; enforce row-level security; obtain NeoFit's consent; follow RA 10173. |
 | Member data exposed through the member screens | Low | High | Invite-only accounts; row-level security on every member table; copy only invited members' records to the cloud; test access with two member accounts. |
-| Renewal reminders not delivered | Medium | Low | Show the same reminder on the member's Home screen; test on several Android phones; clear invalid push tokens. |
+| Renewal reminders not delivered | Medium | Low | Keep the same warning in the notification bell on the member's Home screen; test on several Android phones; clear invalid push tokens. |
 | Team member unavailability | Medium | High | Shared repository and documentation; cross-training on adjacent tasks. |
 | Android device compatibility | Low | Medium | Test on at least two Android devices of different versions before deployment. |
 

@@ -38,14 +38,15 @@ CLASS = {
     {"id": "ml", "name": "MemberLoginScreen", "stereo": "screen", "x": 20, "y": 20, "attrs": ["email: string", "password: string", "code: string"], "methods": ["signIn()", "sendCode()", "verifyCode()"]},
     {"id": "setpw", "name": "SetPasswordScreen", "stereo": "screen", "x": 20, "y": 230, "attrs": ["password: string", "again: string"], "methods": ["save()"]},
     {"id": "acct", "name": "MemberAccountScreen", "stereo": "screen", "x": 20, "y": 400, "attrs": ["account: MemberAccount"], "methods": ["changePassword()", "signOut()"]},
-    {"id": "home", "name": "MemberHomeScreen", "stereo": "screen", "x": 20, "y": 570, "attrs": ["account: MemberAccount", "daysLeft: number"], "methods": ["load()"]},
-    {"id": "pay", "name": "MemberPaymentsScreen", "stereo": "screen", "x": 20, "y": 750, "attrs": ["payments: MemberPayment[]", "yearTotal: number"], "methods": ["openReceipt(payment)"]},
+    {"id": "home", "name": "MemberHomeScreen", "stereo": "screen", "x": 20, "y": 540, "attrs": ["account: MemberAccount", "daysLeft: number", "unread: number", "gym: GymInfo"], "methods": ["load()", "openNotifications()"]},
+    {"id": "pay", "name": "MemberPaymentsScreen", "stereo": "screen", "x": 20, "y": 765, "attrs": ["payments: MemberPayment[]", "yearTotal: number"], "methods": ["openReceipt(payment)"]},
     {"id": "rcpt", "name": "ReceiptScreen", "stereo": "screen", "x": 20, "y": 940, "attrs": ["payment: MemberPayment"], "methods": ["saveAsPdf()", "share()"]},
     {"id": "rates", "name": "MemberRatesScreen", "stereo": "screen", "x": 20, "y": 1120, "attrs": ["rates: Rate[]", "announcements: Announcement[]"], "methods": ["load()"]},
+    {"id": "notif", "name": "NotificationsScreen", "stereo": "screen", "x": 390, "y": 400, "attrs": ["announcements: Announcement[]", "lastSeen: time (AsyncStorage)"], "methods": ["load()", "markSeen()"]},
     {"id": "auth", "name": "AuthContext", "stereo": "module", "x": 390, "y": 20, "attrs": ["needsPassword: boolean"], "methods": ["signInMember(email, password)", "requestMemberCode(email)", "verifyMemberCode(email, code)", "setMemberPassword(password)", "changeMemberPassword(current, new)", "signOut()", "loadMemberAccount(userId)"]},
-    {"id": "ms", "name": "MemberService", "stereo": "module", "x": 390, "y": 700, "attrs": [], "methods": ["fetchMyAccount(): MemberAccount", "fetchMyPayments(): MemberPayment[]", "fetchRates(): Rate[]", "fetchAnnouncements()"]},
+    {"id": "ms", "name": "MemberService", "stereo": "module", "x": 390, "y": 700, "attrs": [], "methods": ["fetchMyAccount(): MemberAccount", "fetchMyPayments(): MemberPayment[]", "fetchRates(): Rate[]", "fetchAnnouncements()", "fetchGymInfo(): GymInfo"]},
     {"id": "ns", "name": "NotificationService", "stereo": "module", "x": 390, "y": 980, "attrs": [], "methods": ["requestPermission()", "registerPushToken()", "onReminderTapped()"]},
-    {"id": "sb", "name": "Supabase", "stereo": "external", "x": 760, "y": 20, "attrs": [], "methods": ["auth.signInWithPassword()", "auth.signInWithOtp()", "auth.verifyOtp()", "auth.updateUser()", "select own member_accounts", "select own member_payments", "select rates, announcements", "update own push_token"]},
+    {"id": "sb", "name": "Supabase", "stereo": "external", "x": 760, "y": 20, "attrs": [], "methods": ["auth.signInWithPassword()", "auth.signInWithOtp()", "auth.verifyOtp()", "auth.updateUser()", "select own member_accounts", "select own member_payments", "select rates, announcements", "select gym_info", "update own push_token"]},
     {"id": "en", "name": "Expo Notifications", "stereo": "external", "x": 760, "y": 980, "attrs": [], "methods": ["getExpoPushTokenAsync()", "addResponseListener()"]},
  ], "edges": [
     {"from": "ml", "to": "auth", "kind": "uses", "label": "sign in"},
@@ -55,25 +56,30 @@ CLASS = {
     {"from": "home", "to": "ms", "kind": "uses"},
     {"from": "pay", "to": "ms", "kind": "uses"},
     {"from": "rates", "to": "ms", "kind": "uses"},
+    {"from": "home", "to": "notif", "kind": "nav", "label": "bell"},
+    {"from": "notif", "to": "ms", "kind": "uses"},
     {"from": "pay", "to": "rcpt", "kind": "nav", "label": "opens"},
     {"from": "ms", "to": "sb", "kind": "uses", "label": "own rows (RLS)"},
     {"from": "ns", "to": "en", "kind": "uses"},
     {"from": "ns", "to": "sb", "kind": "uses", "label": "save push_token", "a": ("right", 0.15), "b": ("bottom", 0.45), "via": [("h", 715), ("v", 330), ("h", "b"), ("v", "b")]},
  ]},
  "cd-access": {"classes": [
-    {"id": "mv", "name": "Members and Rates Views", "stereo": "screen", "x": 20, "y": 20, "attrs": ["Send Invite", "Post Announcement"], "show_methods": False},
-    {"id": "api", "name": "Member Access API", "stereo": "module", "x": 330, "y": 20, "attrs": [], "methods": ["POST /api/members/:id/invite", "GET /api/announcements", "POST /api/announcements", "DELETE /api/announcements/:id"]},
+    {"id": "mv", "name": "Members and Rates Views", "stereo": "screen", "x": 20, "y": 20, "attrs": ["Send Invite", "Post Announcement", "Save Gym Information"], "show_methods": False},
+    {"id": "api", "name": "Member Access API", "stereo": "module", "x": 330, "y": 20, "attrs": [], "methods": ["POST /api/members/:id/invite", "GET /api/announcements", "POST /api/announcements", "DELETE /api/announcements/:id", "GET /api/gym-info", "PUT /api/gym-info"]},
     {"id": "sync", "name": "MemberSync", "stereo": "module", "x": 330, "y": 300, "attrs": ["interval: 5 minutes"], "methods": ["queueChange(entity, id, action)", "publishPending()", "publishMember(id)", "publishPayment(id)", "publishRates()"]},
     {"id": "box", "name": "SyncOutboxItem", "stereo": "table", "x": 20, "y": 330, "attrs": ["entity: text", "record_id: text", "action: text", "queued_at: datetime", "attempts: integer"], "show_methods": False},
     {"id": "fn", "name": "member-access", "stereo": "external", "x": 720, "y": 20, "attrs": ["Edge Function"], "methods": ["checks the caller is an owner", "invite(member account)", "remove(member account)"]},
-    {"id": "db", "name": "Supabase Database", "stereo": "external", "x": 720, "y": 300, "attrs": [], "methods": ["member_accounts", "member_payments", "rates", "announcements"]},
-    {"id": "rem", "name": "send-reminders", "stereo": "external", "x": 720, "y": 560, "attrs": ["Edge Function, daily at 8:00 AM"], "methods": ["finds plans expiring in 7, 3, 1 days", "sends one reminder per member"]},
-    {"id": "push", "name": "Expo Push Service", "stereo": "external", "x": 720, "y": 800, "attrs": [], "methods": ["sendPushNotifications()"]},
+    {"id": "db", "name": "Supabase Database", "stereo": "external", "x": 720, "y": 300, "attrs": [], "methods": ["member_accounts", "member_payments", "rates", "announcements", "gym_info"]},
+    {"id": "rem", "name": "send-reminders", "stereo": "external", "x": 720, "y": 605, "attrs": ["Edge Function, daily at 8:00 AM"], "methods": ["finds plans expiring in 7, 3, 1 days", "sends one reminder per member"]},
+    {"id": "gis", "name": "GymInfoService", "stereo": "module", "x": 330, "y": 570, "attrs": [], "methods": ["get(): GymInfo", "save(info): GymInfo", "parseGymInfo(raw)"]},
+    {"id": "push", "name": "Expo Push Service", "stereo": "external", "x": 720, "y": 820, "attrs": [], "methods": ["sendPushNotifications()"]},
  ], "edges": [
     {"from": "mv", "to": "api", "kind": "uses", "label": "HTTP + JWT"},
     {"from": "api", "to": "fn", "kind": "uses", "label": "invite, remove"},
     {"from": "api", "to": "sync", "kind": "uses", "label": "queueChange()"},
     {"from": "api", "to": "db", "kind": "uses", "label": "announcements"},
+    {"from": "api", "to": "gis", "kind": "uses", "label": "gym info", "a": ("right", 0.93), "b": ("right", 0.3), "via": [("h", 597), ("v", "b")]},
+    {"from": "gis", "to": "db", "kind": "uses", "label": "upsert row 1", "a": ("right", 0.12), "b": ("bottom", 0.15), "via": [("h", "b"), ("v", "b")]},
     {"from": "sync", "to": "box", "kind": "comp", "m1": "1", "m2": "*"},
     {"from": "sync", "to": "db", "kind": "uses", "label": "upsert, delete"},
     {"from": "fn", "to": "db", "kind": "uses", "label": "sets user_id"},
@@ -136,8 +142,8 @@ CLASS = {
  ]},
  "cd-desktop": {"classes": [
     {"id": "views", "name": "Desktop Views", "stereo": "screen", "x": 20, "y": 20, "attrs": ["Login, Dashboard, Members,", "Rates, Revenue, Logbook"], "show_methods": False},
-    {"id": "api", "name": "ApiClient", "stereo": "module", "x": 360, "y": 20, "attrs": ["token: JWT"], "methods": ["login(email, password, remember)", "renewSession(), logout()", "resetPassword(email, key, password)", "fetchSummary()", "fetchMembers(search, status, plan)", "createMember(data)", "updateMember(id, data)", "renewMember(id, payment)", "deleteMember(id)", "inviteMember(id, email)", "fetchRates(), saveRates(rates)"]},
-    {"id": "srv", "name": "LocalApiServer", "stereo": "module", "x": 360, "y": 370, "attrs": ["host: 127.0.0.1", "port: free port"], "methods": ["/api/setup, /api/login", "/api/session, /api/logout", "/api/reset-password", "/api/recovery-key", "/api/members, /api/rates", "/api/announcements", "/api/logbook, /api/revenue"]},
+    {"id": "api", "name": "ApiClient", "stereo": "module", "x": 360, "y": 20, "attrs": ["token: JWT"], "methods": ["login(email, password, remember)", "renewSession(), logout()", "resetPassword(email, key, password)", "fetchSummary()", "fetchMembers(search, status, plan)", "createMember(data)", "updateMember(id, data)", "renewMember(id, payment)", "deleteMember(id)", "inviteMember(id, email)", "fetchRates(), saveRates(rates)", "fetchGymInfo(), saveGymInfo(info)"]},
+    {"id": "srv", "name": "LocalApiServer", "stereo": "module", "x": 360, "y": 370, "attrs": ["host: 127.0.0.1", "port: free port"], "methods": ["/api/setup, /api/login", "/api/session, /api/logout", "/api/reset-password", "/api/recovery-key", "/api/members, /api/rates", "/api/announcements, /api/gym-info", "/api/logbook, /api/revenue"]},
     {"id": "db", "name": "SQLite Database", "stereo": "external", "x": 20, "y": 420, "attrs": [], "methods": ["better-sqlite3, WAL mode"]},
     {"id": "mem", "name": "Member", "stereo": "table", "x": 720, "y": 20, "attrs": ["member_id: text", "name: text", "contact: text", "email: text", "plan: text", "status: text", "joined_date: date", "expiry_date: date", "photo: text", "invited_at: datetime"], "show_methods": False},
     {"id": "pay", "name": "MemberPayment", "stereo": "table", "x": 720, "y": 330, "attrs": ["receipt_no: text", "amount: real", "plan: text", "period_start: date", "period_end: date", "paid_at: datetime"], "show_methods": False},
@@ -195,8 +201,9 @@ ERD = {
     {"name": "logbook_entries", "x": 700, "y": 300, "cols": [("id", "uuid", "PK"), ("upload_id", "uuid", "FK"), ("original_text", "text", ""), ("name", "text", ""), ("amount", "numeric", ""), ("is_confirmed", "boolean", ""), ("is_duplicate", "boolean", ""), ("created_at", "timestamptz", "")]},
     {"name": "member_accounts", "x": 20, "y": 200, "cols": [("id", "uuid", "PK"), ("member_id", "text", "UK"), ("user_id", "uuid", "FK"), ("name", "text", ""), ("email", "text", "UK"), ("plan", "text", ""), ("status", "text", ""), ("joined_date", "date", ""), ("expiry_date", "date", ""), ("push_token", "text", ""), ("last_reminder_on", "date", ""), ("invited_at", "timestamptz", ""), ("updated_at", "timestamptz", "")]},
     {"name": "member_payments", "x": 20, "y": 610, "cols": [("id", "uuid", "PK"), ("account_id", "uuid", "FK"), ("receipt_no", "text", "UK"), ("amount", "numeric", ""), ("plan", "text", ""), ("period_start", "date", ""), ("period_end", "date", ""), ("paid_at", "timestamptz", "")]},
-    {"name": "announcements", "x": 360, "y": 610, "cols": [("id", "uuid", "PK"), ("title", "text", ""), ("body", "text", ""), ("posted_at", "timestamptz", "")]},
-    {"name": "rates", "x": 700, "y": 590, "cols": [("category", "text", "PK"), ("type", "text", "PK"), ("monthly", "numeric", ""), ("semi", "numeric", ""), ("daily", "numeric", ""), ("updated_at", "timestamptz", "")]},
+    {"name": "announcements", "x": 700, "y": 560, "cols": [("id", "uuid", "PK"), ("title", "text", ""), ("body", "text", ""), ("posted_at", "timestamptz", "")]},
+    {"name": "gym_info", "x": 360, "y": 590, "cols": [("id", "smallint", "PK"), ("hours", "jsonb", ""), ("address", "text", ""), ("phone", "text", ""), ("email", "text", ""), ("facebook_url", "text", ""), ("note", "text", ""), ("updated_at", "timestamptz", "")]},
+    {"name": "rates", "x": 700, "y": 720, "cols": [("category", "text", "PK"), ("type", "text", "PK"), ("monthly", "numeric", ""), ("semi", "numeric", ""), ("daily", "numeric", ""), ("updated_at", "timestamptz", "")]},
  ], "rels": [
     {"one": "auth.users", "many": "profiles", "ya": 0, "yb": 0, "label": "extends", "oneone": True},
     {"one": "profiles", "many": "devices", "ya": 0, "yb": 2, "label": "owns (reserved)", "optional": True},
@@ -298,7 +305,7 @@ ARCH_HTML = """<!doctype html><html><head><meta charset="utf-8"><style>
 </div>
 <div class="layer"><div class="lab">Data</div>
  <div class="col"><h3>On the phone</h3><div class="chips"><span class="chip">AsyncStorage: offline queue, scan counter</span><span class="chip">Secure Store: session, last signed-in user</span></div></div>
- <div class="col" style="border-color:#1446B3"><h3 style="color:#1446B3">Supabase Cloud (shared record)</h3><div class="chips"><span class="chip">PostgreSQL</span><span class="chip">Auth</span><span class="chip">Row-Level Security</span><span class="chip">Edge Functions</span></div><div class="note">profiles · logbook_uploads · logbook_entries · devices · member_accounts · member_payments · rates · announcements</div></div>
+ <div class="col" style="border-color:#1446B3"><h3 style="color:#1446B3">Supabase Cloud (shared record)</h3><div class="chips"><span class="chip">PostgreSQL</span><span class="chip">Auth</span><span class="chip">Row-Level Security</span><span class="chip">Edge Functions</span></div><div class="note">profiles · logbook_uploads · logbook_entries · devices · member_accounts · member_payments · rates · announcements · gym_info</div></div>
  <div class="col"><h3>On the desktop</h3><div class="chips"><span class="chip">SQLite: members, member_payments, rates, settings, users, sync_outbox</span><span class="chip">Encrypted saved sign-in</span></div></div>
 </div>
 <div class="layer ext"><div class="lab">External Services</div>
@@ -347,13 +354,13 @@ def pair(a, b, la, lb, out):
     im.save(out); pa.unlink(); pb.unlink()
 
 
-MOBILE_UI = ["m-login", "m-member-account"]
+MOBILE_UI = ["m-login", "m-member-login", "m-member-account"]
 MOBILE_PAIRS = [("m-camera", "m-processing", "(a) Scan", "(b) Processing"),
                 ("m-review", "m-review-offline", "(a) Online reading", "(b) Offline reading"),
                 ("m-success", "m-staffhistory", "(a) Upload Success", "(b) Staff History"),
                 ("m-dashboard", "m-ownerhistory", "(a) Dashboard", "(b) Revenue History"),
                 ("m-staffmgmt", "m-settings", "(a) Staff Management", "(b) Settings"),
-                ("m-member-login", "m-member-home", "(a) Member Sign In", "(b) Home"),
+                ("m-member-home", "m-member-notifications", "(a) Home", "(b) Notifications"),
                 ("m-member-code", "m-member-password", "(a) Email Code", "(b) Create Password"),
                 ("m-member-payments", "m-member-receipt", "(a) My Payments", "(b) Receipt"),
                 ("m-member-reminder", "m-member-rates", "(a) Renewal Reminder", "(b) Rates & News")]

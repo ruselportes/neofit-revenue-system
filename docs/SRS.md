@@ -42,7 +42,9 @@ The table below defines the terms, acronyms and abbreviations used in this docum
 | Offline Queue | Storage on the phone that holds confirmed pages until they can be uploaded. |
 | Synchronization | The process of uploading the pages in the offline queue to the cloud database. |
 | Reconciliation | Combining the revenue from the logbook scans and the member payments so that each payment is counted only once. |
-| Member Screens | The part of the mobile application for gym members: Home, Payments, Rates and announcements, and Account. Each member sees only their own records. |
+| Member Screens | The part of the mobile application for gym members: Home, Notifications, Payments, Rates and announcements, and Account. Each member sees only their own records. |
+| Notification Bell | The bell at the top of the member's Home screen. A red number on it counts the unread notifications, and tapping it opens the list of notifications: the plan warning and the announcements. |
+| Gym Information | The gym's opening hours for each day of the week and its address, phone number, email address and Facebook page, set by the administrator and shown on the member's Home screen. |
 | Invite | An email sent by the system, at the administrator's request, that gives a member access to the member screens. |
 | Email Code | A one-time number that the system emails to an invited member, used to sign in for the first time or after the password is forgotten. It works once and expires after one hour. |
 | Receipt | The record of one member payment, with a receipt number, shown in the member's payment history. It acknowledges the payment and is not an official receipt of the Bureau of Internal Revenue (BIR). |
@@ -104,7 +106,7 @@ The system is new and self-contained. It does not replace NeoFit's paper logbook
 
 *Figure 1.0 System Overview*
 
-The mobile application captures and reads the pages. It uses the Gemini API when online and Google ML Kit on the phone when offline, and it uploads confirmed pages to Supabase or queues them until a connection is available. The desktop application runs on the gym's Windows computer. It keeps members, payments, rates and settings in a local SQLite database, reads the synchronized logbook data from Supabase, and combines both sources into revenue analytics and reports. It also publishes to Supabase copies of the records that invited members may see: their membership, their payments, the rates and the announcements. The member screens read only these copies, so a member never sees the logbook or the records of other members.
+The mobile application captures and reads the pages. It uses the Gemini API when online and Google ML Kit on the phone when offline, and it uploads confirmed pages to Supabase or queues them until a connection is available. The desktop application runs on the gym's Windows computer. It keeps members, payments, rates and settings in a local SQLite database, reads the synchronized logbook data from Supabase, and combines both sources into revenue analytics and reports. It also publishes to Supabase copies of the records that invited members may see: their membership, their payments, the rates, the announcements and the gym information. The member screens read only these copies, so a member never sees the logbook or the records of other members.
 
 The applications are installed and kept up to date without technical help. Staff, the owner and members install the Android application from an APK file offered on the system's download page, a static web page; later changes to the application reach the phones as over-the-air updates. The desktop application is installed on the gym's computer with a Windows installer, checks for a new version when it starts, downloads it in the background and asks the administrator to restart it. The installer carries the address of the cloud database, so the administrator connects the desktop application by entering only the owner's email address and password once.
 
@@ -121,12 +123,12 @@ From the viewpoint of its users, the system performs the following functions. Th
 - **FR-06 Owner Revenue Monitoring:** Shows the owner the revenue for the day, week, month and year, the revenue history with the staff member who scanned each page, and exports the records as CSV.
 - **FR-07 Staff Account Management:** Lets the owner see the staff accounts and disable or re-enable them.
 - **FR-08 Member Management:** Lets the administrator add, edit, renew, view and delete members, record each payment with a receipt number, invite members to the member screens of the mobile application, and see membership alerts on the desktop dashboard. The system checks every member's name, contact number and email address before saving, and a plan may start on a later date.
-- **FR-09 Rates and Announcements Management:** Lets the administrator view, edit and reset NeoFit's rate table, which all revenue computations use, and post or remove the announcements that members see.
+- **FR-09 Rates and Announcements Management:** Lets the administrator view, edit and reset NeoFit's rate table, which all revenue computations use, post or remove the announcements that members see, and set the gym's opening hours for each day of the week and its address, phone number, email address, Facebook page and a short note, which members see on their Home screen. The system checks the hours, the phone number, the email address and the Facebook link, which must be an https address, before saving.
 - **FR-10 Logbook Management:** Lets the administrator view the synchronized logbook entries by date, up to the current day, and add, edit or delete entries; an entry cannot be dated in the future. The desktop application connects to the cloud database with the owner's account, entered once by the administrator.
 - **FR-11 Revenue Analytics and Reports:** Computes and charts revenue from the logbook scans and the member payments, counting each payment once, for any month up to the current one, and exports a Word revenue report.
-- **FR-12 Member Sign-In and Membership Status:** Lets an invited member sign in to the mobile application with an email address and password, using a one-time code sent by email to create the password the first time or after forgetting it, lets the member change the password, and shows the member their own plan, start and end dates, days left and status, the renewal price when the plan is about to end, and the last payment, together with NeoFit's rates for each payment period and the dated announcements. Members cannot pay in the application; they renew at the front desk.
+- **FR-12 Member Sign-In and Membership Status:** Lets an invited member sign in to the mobile application with an email address and password, using a one-time code sent by email to create the password the first time or after forgetting it, lets the member change the password, and shows the member their own plan, start and end dates, days left and status, and the last payment, together with the gym's opening hours, whether it is open or closed at the moment, and its contact details, NeoFit's rates for each payment period and the dated announcements. A notification bell on the Home screen counts the unread notifications and opens the list of notifications: a warning with the renewal price when the plan is about to end or has ended, then the announcements, newest first. Members cannot pay in the application; they renew at the front desk.
 - **FR-13 Member Payment History and Receipts:** Shows a signed-in member only the payments recorded on their own member record, grouped by year with the amount paid this year and the payment that covers today marked, and gives a receipt for each payment that can be saved as a PDF file or shared.
-- **FR-14 Membership Renewal Reminders:** Sends an invited member a push notification 7, 3 and 1 day before the plan expires, reminding them to renew at the front desk, and shows the same reminder on the member's Home screen.
+- **FR-14 Membership Renewal Reminders:** Sends an invited member a push notification 7, 3 and 1 day before the plan expires, reminding them to renew at the front desk, and keeps the same warning in the notification bell on the member's Home screen while the plan expires within seven days or has expired.
 
 The table below traces each functional requirement to its use case and its prototype in Section 3.2.
 
@@ -157,7 +159,7 @@ The users of the system are identified and described as follows:
 - **Staff:** Front-desk personnel who write the logbook and scan it with the mobile application. They are familiar with smartphones but are not technical users, so the scanning flow must take only a few taps.
 - **Owner:** The gym owner, who uses the mobile application to monitor revenue, review uploads and manage staff accounts. The owner can also scan pages.
 - **Administrator:** The person who operates the desktop application at the gym, usually the owner or a trusted staff member. The administrator manages members, rates and logbook entries and views revenue analytics.
-- **Members:** NeoFit members invited by the administrator. They use the member screens of the mobile application to see their own membership, payments and receipts, the rates and the announcements, and they receive renewal reminders. Their experience with smartphones varies, so the member screens show only a few large, read-only items.
+- **Members:** NeoFit members invited by the administrator. They use the member screens of the mobile application to see their own membership, payments and receipts, the rates, the announcements and the gym's opening hours and contact details, and they receive renewal reminders. Their experience with smartphones varies, so the member screens show only a few large, read-only items.
 
 Three external systems also act on the system: the **Google Gemini API**, which reads page images; **Supabase Cloud**, which stores records, verifies users and runs the daily reminder check; and the **Expo Push Service**, which delivers the reminders to the members' phones.
 
@@ -437,7 +439,7 @@ Lets the administrator keep NeoFit's member records and payments on the desktop 
 
 ##### 3.2.1.9. (UC-09) Rates and Announcements Management Use Case
 
-Lets the administrator maintain NeoFit's official price matrix and the announcements that members see. This use case realizes FR-09.
+Lets the administrator maintain NeoFit's official price matrix, the announcements that members see, and the gym's opening hours and contact details. This use case realizes FR-09.
 
 ![Figure 10.0 Rates and Announcements Management Use Case](assets/srs/UC-09.png)
 
@@ -448,11 +450,11 @@ Lets the administrator maintain NeoFit's official price matrix and the announcem
 | Use Case ID | UC-09 |
 | Use Case Name | Rates and Announcements Management |
 | Actors | Administrator, Supabase Cloud |
-| Description | Lets the administrator maintain NeoFit's official price matrix and the announcements that members see. |
+| Description | Lets the administrator maintain NeoFit's official price matrix, the announcements that members see, and the gym's opening hours and contact details. |
 | Preconditions | The administrator is signed in to the desktop application. |
-| Main Flow | 1. The administrator opens Rates.<br>2. The system shows the monthly, semi-monthly and daily rates of each plan, and the current announcements for members.<br>3. The administrator edits the rates and taps Save Rates.<br>4. The system stores the rates, uses them for revenue and member payments, and publishes them to the member screens.<br>5. The administrator posts an announcement with a title and a message, or removes an old one; the system updates the announcements that members see. |
-| Alternative Flows | 3a. The administrator taps Reset Default: the system restores the official default rates for review before saving.<br>4a. The computer is offline: the system saves the rates locally and publishes them when the connection returns.<br>5a. The computer is offline: the system shows a notice and disables posting and removing announcements.<br>5b. The desktop application is not yet connected to the cloud database: the system shows the Connect to the cloud form in place of the announcements (UC-10, alternative flow 1b). |
-| Postconditions | The new rates apply to all revenue computations, and members see the current rates and announcements. |
+| Main Flow | 1. The administrator opens Rates.<br>2. The system shows the monthly, semi-monthly and daily rates of each plan, and the current announcements for members.<br>3. The administrator edits the rates and taps Save Rates.<br>4. The system stores the rates, uses them for revenue and member payments, and publishes them to the member screens.<br>5. The administrator posts an announcement with a title and a message, or removes an old one; the system updates the announcements that members see.<br>6. In Gym hours and contact for members, the administrator marks each day as closed or enters its opening and closing times, enters the address, phone number, email address, Facebook page link and an optional note, and clicks Save Gym Information.<br>7. The system checks the details and saves them to the cloud database, and members see them on their Home screen. |
+| Alternative Flows | 3a. The administrator taps Reset Default: the system restores the official default rates for review before saving.<br>4a. The computer is offline: the system saves the rates locally and publishes them when the connection returns.<br>5a. The computer is offline: the system shows a notice and disables posting and removing announcements.<br>5b. The desktop application is not yet connected to the cloud database: the system shows the Connect to the cloud form in place of the announcements and the gym details (UC-10, alternative flow 1b).<br>7a. A closing time is not after its opening time, a time is missing, the phone number does not have 7 to 15 digits, the email address is not valid, or the Facebook link does not start with https://: the system does not save and explains the rule.<br>7b. The cloud database cannot be reached: the system shows an error and does not save; the administrator saves again when connected. |
+| Postconditions | The new rates apply to all revenue computations, and members see the current rates, announcements, opening hours and contact details. |
 
 *Table 13.0 UC-09 Rates and Announcements Management Description*
 
@@ -503,7 +505,7 @@ Gives the administrator NeoFit's revenue from the logbook scans and member payme
 
 ##### 3.2.1.12. (UC-12) Member Sign-In and Membership Status Use Case
 
-Lets an invited member sign in to the mobile application with an email address and password, and see their own membership, NeoFit's rates and the gym's announcements. This use case realizes FR-12.
+Lets an invited member sign in to the mobile application with an email address and password, and see their own membership, their notifications, the gym's opening hours and contact details, NeoFit's rates and the gym's announcements. This use case realizes FR-12.
 
 ![Figure 13.0 Member Sign-In and Membership Status Use Case](assets/srs/UC-12.png)
 
@@ -514,10 +516,10 @@ Lets an invited member sign in to the mobile application with an email address a
 | Use Case ID | UC-12 |
 | Use Case Name | Member Sign-In and Membership Status |
 | Actors | Member, Supabase Cloud |
-| Description | Lets an invited member sign in to the mobile application with an email address and password, and see their own membership, NeoFit's rates and the gym's announcements. |
+| Description | Lets an invited member sign in to the mobile application with an email address and password, and see their own membership, their notifications, the gym's opening hours and contact details, NeoFit's rates and the gym's announcements. |
 | Preconditions | The administrator has invited the member (UC-08). |
-| Main Flow | 1. The member opens the mobile application, which shows the Member Sign In screen.<br>2. The member enters the email address given to the front desk and the password, and taps Sign In.<br>3. The system verifies them and loads the member's own record.<br>4. The system shows the member's Home screen: the plan, the member ID, the status, the days left with a bar of the time left in the current period, the start and end dates, the last payment and the latest announcement.<br>5. The member opens Rates & News, which shows the official price of each plan for the period that the member pays, monthly, semi-monthly or daily, marks the member's own plan, and lists the current announcements with their dates; the member can switch to the other periods. |
-| Alternative Flows | 1a. The member signed in earlier: the system opens the Home screen at once, even without a connection, and confirms the sign-in when the connection returns.<br>2a. The member signs in for the first time or has forgotten the password: the member taps “Get an email code”, enters the email address and taps Send Code; the system emails a one-time code; the member types the code, creates a password of at least 8 characters, and continues with step 4.<br>2b. The member already holds the code from the invite: the member taps “I already have a code” and types it.<br>2c. The email address has not been invited: the system sends no code, and the screen does not say whether an address is invited.<br>2d. The code is wrong or has expired: the system shows an error and the member asks for a new code.<br>3a. The email address or the password is wrong: the system shows one message for both and stays on the sign-in screen.<br>4a. The plan expires within seven days or has expired: the Home screen shows the status and asks the member to renew at the front desk, with the price of the member's plan.<br>4b. The member opens Account to change the password: the system saves the new password only after it has verified the current one. |
+| Main Flow | 1. The member opens the mobile application, which shows the Member Sign In screen.<br>2. The member enters the email address given to the front desk and the password, and taps Sign In.<br>3. The system verifies them and loads the member's own record.<br>4. The system shows the member's Home screen: the notification bell with the number of unread notifications, the plan, the member ID, the status, the days left with a bar of the time left in the current period, the start and end dates, the last payment, and the gym card with Open now or Closed now, today's hours, the full week on request, the address, the phone number, the email address and the Facebook page.<br>5. The member taps the bell; the system shows the notifications, the plan warning first and then the announcements, newest first, and marks them as seen, so the number on the bell clears.<br>6. The member opens Rates & News, which shows the official price of each plan for the period that the member pays, monthly, semi-monthly or daily, marks the member's own plan, and lists the current announcements with their dates; the member can switch to the other periods. |
+| Alternative Flows | 1a. The member signed in earlier: the system opens the Home screen at once, even without a connection, and confirms the sign-in when the connection returns.<br>2a. The member signs in for the first time or has forgotten the password: the member taps “Get an email code”, enters the email address and taps Send Code; the system emails a one-time code; the member types the code, creates a password of at least 8 characters, and continues with step 4.<br>2b. The member already holds the code from the invite: the member taps “I already have a code” and types it.<br>2c. The email address has not been invited: the system sends no code, and the screen does not say whether an address is invited.<br>2d. The code is wrong or has expired: the system shows an error and the member asks for a new code.<br>3a. The email address or the password is wrong: the system shows one message for both and stays on the sign-in screen.<br>4a. The plan expires within seven days or has expired: the bell counts a plan warning until the member opens the notifications that day, and the warning at the top of the list asks the member to renew at the front desk, with the price of the member's plan.<br>4b. The administrator has not set the opening hours: the gym card shows “Hours coming soon” instead of Open now or Closed now.<br>4c. The member taps the phone number, the email address or the Facebook page: the phone opens the dialer, the email application or the gym's Facebook page.<br>4d. The member opens Account to change the password: the system saves the new password only after it has verified the current one. |
 | Postconditions | The member is signed in and sees only their own membership. The session stays on the device until the member signs out. |
 
 *Table 16.0 UC-12 Member Sign-In and Membership Status Description*
@@ -561,7 +563,7 @@ Reminds invited members to renew at the front desk before their plans expire. Th
 | Description | Reminds invited members to renew at the front desk before their plans expire. |
 | Preconditions | The member has signed in to the Android application (UC-12), and the plan has an expiry date. |
 | Main Flow | 1. After the member signs in, the system asks for permission to show notifications, and the member allows it.<br>2. The system registers the phone for push notifications on the member's record.<br>3. Every day at 8:00 AM, the system finds the invited members whose plans expire in exactly 7, 3 or 1 days.<br>4. The system sends each of them a push notification with the expiry date and a reminder to renew at the front desk.<br>5. The member taps the notification, and the system opens the member's Home screen. |
-| Alternative Flows | 1a. The member does not allow notifications: no push notification is sent, and the Home screen shows the same reminder while the plan expires within seven days.<br>3a. The member has already renewed: the new expiry date is used, so no reminder is sent for the old one.<br>4a. A reminder was already sent to the member today: the system does not send it again. |
+| Alternative Flows | 1a. The member does not allow notifications: no push notification is sent, and the notification bell on the Home screen holds the same warning while the plan expires within seven days or has expired.<br>3a. The member has already renewed: the new expiry date is used, so no reminder is sent for the old one.<br>4a. A reminder was already sent to the member today: the system does not send it again. |
 | Postconditions | The member knows when the plan expires and can renew at the front desk on time. |
 
 *Table 18.0 UC-14 Membership Renewal Reminders Description*
@@ -650,7 +652,7 @@ The desktop dashboard with today's logbook entries and membership alerts, the me
 
 ##### 3.2.2.9. (PR-09) Rates and Announcements Management Prototype
 
-The editable official rate table and the announcements for members.
+The editable official rate table, the announcements for members, and the gym hours and contact details shown to members.
 
 ![Figure 25.0 Rates and Announcements Management Prototype](assets/srs/PR-09.png)
 
@@ -677,7 +679,7 @@ Revenue analytics with the monthly total, the daily chart and the breakdowns.
 
 ##### 3.2.2.12. (PR-12) Member Sign-In and Membership Status Prototype
 
-The member sign-in screen, the email code and create password screens, the member's Home screen with the membership status, the Account screen where the password is changed, and the rates for the member's payment period with the announcements.
+The member sign-in screen, the email code and create password screens, the member's Home screen with the notification bell, the membership status and the gym's hours and contact details, the Notifications screen with the plan warning and the announcements, the rates for the member's payment period with the announcements, and the Account screen where the password is changed.
 
 ![Figure 28.0 Member Sign-In and Membership Status Prototype](assets/srs/PR-12.png)
 
@@ -687,23 +689,27 @@ The member sign-in screen, the email code and create password screens, the membe
 
 *Figure 29.0 Member Sign-In and Membership Status Prototype (continued)*
 
+![Figure 30.0 Member Sign-In and Membership Status Prototype (continued)](assets/srs/PR-12-3.png)
+
+*Figure 30.0 Member Sign-In and Membership Status Prototype (continued)*
+
 
 ##### 3.2.2.13. (PR-13) Member Payment History and Receipts Prototype
 
 The member's payment history, grouped by year with the current payment marked, and the receipt of one payment.
 
-![Figure 30.0 Member Payment History and Receipts Prototype](assets/srs/PR-13.png)
+![Figure 31.0 Member Payment History and Receipts Prototype](assets/srs/PR-13.png)
 
-*Figure 30.0 Member Payment History and Receipts Prototype*
+*Figure 31.0 Member Payment History and Receipts Prototype*
 
 
 ##### 3.2.2.14. (PR-14) Membership Renewal Reminders Prototype
 
 Renewal reminders on the member's phone, received 7 and 3 days before the plan expires.
 
-![Figure 31.0 Membership Renewal Reminders Prototype](assets/srs/PR-14.png)
+![Figure 32.0 Membership Renewal Reminders Prototype](assets/srs/PR-14.png)
 
-*Figure 31.0 Membership Renewal Reminders Prototype*
+*Figure 32.0 Membership Renewal Reminders Prototype*
 
 
 ### 3.3. Performance Requirements
@@ -768,7 +774,7 @@ Scanning shall remain available when the internet connection or the Gemini API i
 
 #### 3.5.3. Security
 
-Every user shall sign in before using the system, and each role shall reach only its own functions. Row-level security in the cloud database shall ensure that a staff account can only create uploads under its own identity, and a disabled staff account shall not be able to sign in. All traffic between the applications and the cloud services shall be encrypted with HTTPS. The desktop application shall store passwords and the recovery key only as hashes, end sessions after 24 hours, and accept API requests only from the same computer. When the administrator chooses “Keep me signed in”, the sign-in shall last 30 days, shall be stored encrypted with the protection of the Windows user account, and shall be cancelled at once by Sign Out or by a password reset with the recovery key. A recovery key shall be shown only once and shall work only once, and five wrong keys shall lock the password reset for 15 minutes. Service keys and passwords shall be kept in configuration files outside the source code; the desktop installer shall carry only the public address and key of the cloud database, never the owner's password. Member accounts shall be created only by invitation from the desktop application, and sign-up without an invitation shall be disabled. A member’s password shall have at least 8 characters, and the current password shall be required to change it. An email code shall work only once and expire after one hour, a member who signs in with a code shall create a new password before reaching the member screens, and the messages of the sign-in screens shall not state whether an email address belongs to a member. No two members shall share an email address. Row-level security shall let a member read only their own membership and payments; members shall have no access to the logbook, the uploads, the staff profiles or the records of other members. Only the records of invited members shall be copied to the cloud database. Member information shall be collected and used only for the purposes of the system, in line with the Data Privacy Act of 2012.
+Every user shall sign in before using the system, and each role shall reach only its own functions. Row-level security in the cloud database shall ensure that a staff account can only create uploads under its own identity, and a disabled staff account shall not be able to sign in. All traffic between the applications and the cloud services shall be encrypted with HTTPS. The desktop application shall store passwords and the recovery key only as hashes, end sessions after 24 hours, and accept API requests only from the same computer. When the administrator chooses “Keep me signed in”, the sign-in shall last 30 days, shall be stored encrypted with the protection of the Windows user account, and shall be cancelled at once by Sign Out or by a password reset with the recovery key. A recovery key shall be shown only once and shall work only once, and five wrong keys shall lock the password reset for 15 minutes. Service keys and passwords shall be kept in configuration files outside the source code; the desktop installer shall carry only the public address and key of the cloud database, never the owner's password. Member accounts shall be created only by invitation from the desktop application, and sign-up without an invitation shall be disabled. A member’s password shall have at least 8 characters, and the current password shall be required to change it. An email code shall work only once and expire after one hour, a member who signs in with a code shall create a new password before reaching the member screens, and the messages of the sign-in screens shall not state whether an email address belongs to a member. No two members shall share an email address. Row-level security shall let a member read only their own membership and payments; members shall have no access to the logbook, the uploads, the staff profiles or the records of other members, and only the owner's account shall change the rates, the announcements and the gym information. Only the records of invited members shall be copied to the cloud database. Member information shall be collected and used only for the purposes of the system, in line with the Data Privacy Act of 2012.
 
 
 #### 3.5.4. Maintainability

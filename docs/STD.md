@@ -46,7 +46,7 @@ The roles follow the SPMP. The Database & QA Lead prepares this document, runs t
 |---|---|---|
 | Software Test I: capture, AI OCR and review | November 2 – 6, 2026 | TC-13 to TC-21 |
 | Software Test II: offline sync, cloud database, roles and owner tools | December 7 – 11, 2026 | TC-01 to TC-05,<br>TC-11, TC-12,<br>TC-22 to TC-27 |
-| Software Test III: desktop, revenue and member access | February 1 – 5, 2027 | TC-06 to TC-10,<br>TC-28 to TC-60 |
+| Software Test III: desktop, revenue and member access | February 1 – 5, 2027 | TC-06 to TC-10,<br>TC-28 to TC-64 |
 | OCR accuracy and performance tests | During each software test | Sections 2.1.1 and 2.1.2 |
 | User acceptance testing at NeoFit | February 8 – 12, 2027 | All, as chosen by NeoFit |
 | Regression testing after final revisions | February 22 – March 5, 2027 | Failed and affected cases |
@@ -107,7 +107,7 @@ Every functional requirement of the SRS is tested through its use case. The tabl
 
 | FR | Feature | Use Case | Test Cases |
 |---|---|---|---|
-| FR-01 | User Authentication and Role-Based Access | UC-01 | TC-01 to TC-12, TC-48, TC-57 to TC-60 |
+| FR-01 | User Authentication and Role-Based Access | UC-01 | TC-01 to TC-12, TC-50, TC-61 to TC-64 |
 | FR-02 | Logbook Page Capture | UC-02 | TC-13 to TC-15 |
 | FR-03 | Hybrid AI OCR Extraction | UC-03 | TC-15 to TC-18 |
 | FR-04 | Entry Validation and Review | UC-04 | TC-19 to TC-21 |
@@ -115,12 +115,12 @@ Every functional requirement of the SRS is tested through its use case. The tabl
 | FR-06 | Owner Revenue Monitoring | UC-06 | TC-24 to TC-26 |
 | FR-07 | Staff Account Management | UC-07 | TC-04, TC-12, TC-27 |
 | FR-08 | Member Management | UC-08 | TC-28 to TC-35 |
-| FR-09 | Rates and Announcements Management | UC-09 | TC-36, TC-37, TC-51 |
-| FR-10 | Logbook Management | UC-10 | TC-38 to TC-41 |
-| FR-11 | Revenue Analytics and Reports | UC-11 | TC-42 to TC-44 |
-| FR-12 | Member Sign-In and Membership Status | UC-12 | TC-11, TC-45 to TC-51, TC-56 to TC-58 |
-| FR-13 | Member Payment History and Receipts | UC-13 | TC-52, TC-53, TC-56 |
-| FR-14 | Membership Renewal Reminders | UC-14 | TC-50, TC-54, TC-55 |
+| FR-09 | Rates and Announcements Management | UC-09 | TC-36 to TC-39, TC-54, TC-55 |
+| FR-10 | Logbook Management | UC-10 | TC-40 to TC-43 |
+| FR-11 | Revenue Analytics and Reports | UC-11 | TC-44 to TC-46 |
+| FR-12 | Member Sign-In and Membership Status | UC-12 | TC-11, TC-47 to TC-55, TC-60 to TC-62 |
+| FR-13 | Member Payment History and Receipts | UC-13 | TC-56, TC-57, TC-60 |
+| FR-14 | Membership Renewal Reminders | UC-14 | TC-52, TC-53, TC-58, TC-59 |
 
 *Table 3.0 Requirements and Test Cases*
 
@@ -832,7 +832,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Preconditions | The computer is online. |
 | Test Steps | 1. Post an announcement with a title and a message.<br>2. Remove it after confirming.<br>3. Disconnect and open Rates. |
 | Test Data | Title “Holiday hours on Nov 1–2” |
-| Expected Result | The announcement appears on the member's Home and Rates & News with its date, and disappears after removal. Offline, posting and removing are disabled with a notice. |
+| Expected Result | The announcement appears in the member's Notifications and Rates & News with its date, and the number on the bell goes up by one; it disappears after removal. Offline, posting and removing are disabled with a notice. |
 | Actual Result |  |
 | Status |  |
 
@@ -844,6 +844,40 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Item | Details |
 |---|---|
 | Test Case ID | TC-38 |
+| Title | Set the Gym Hours and Contact Details |
+| Requirement | FR-09 (UC-09) |
+| Preconditions | The administrator is signed in; the desktop is connected to the cloud database; no gym details have been saved yet. |
+| Test Steps | 1. Open Rates and look at Gym hours and contact for members.<br>2. Set Sunday to 7:00 AM to 12:00 PM and keep Monday to Saturday at 6:00 AM to 9:00 PM; enter the address, phone, email, Facebook link and note; click Save Gym Information.<br>3. Open Home on a member's phone.<br>4. Tick Closed for Sunday and save again. |
+| Test Data | Phone 0908 305 2660; Facebook link https://www.facebook.com/…; note “Closed on holidays.” |
+| Expected Result | The form first shows 6:00 AM to 9:00 PM for Monday to Saturday with Sunday closed and says the hours are not set yet. After saving, a message confirms it, and the member's gym card shows the saved hours and contact details. After the second save, Sunday shows Closed in the member's week. |
+| Actual Result |  |
+| Status |  |
+
+*Table 45.0 TC-38 Set the Gym Hours and Contact Details*
+
+
+### 3.39. Test Case #39
+
+| Item | Details |
+|---|---|
+| Test Case ID | TC-39 |
+| Title | Gym Information Rules |
+| Requirement | FR-09 (UC-09) |
+| Preconditions | The administrator is on the Rates view with the gym details form. |
+| Test Steps | 1. Set Monday to close at 6:00 AM, the same time it opens, and save.<br>2. Fix Monday; enter the phone “09A8-305”, then a phone with 5 digits, and save each.<br>3. Fix the phone; enter the email “neofit@gym” and save.<br>4. Fix the email; enter the Facebook link “http://facebook.com/neofit” and save.<br>5. Send PUT /api/gym-info with only five days of hours. |
+| Test Data | Invalid values given in the steps |
+| Expected Result | Nothing is saved in each case, and the system explains the rule: “Monday: the closing time must be after the opening time.”, the contact number rule, an invalid email address, “The Facebook link must start with https://” and “Give the hours for all seven days.” |
+| Actual Result |  |
+| Status |  |
+
+*Table 46.0 TC-39 Gym Information Rules*
+
+
+### 3.40. Test Case #40
+
+| Item | Details |
+|---|---|
+| Test Case ID | TC-40 |
 | Title | View Logbook Entries by Date |
 | Requirement | FR-10 (UC-10) |
 | Preconditions | Synchronized uploads exist; the computer is online. |
@@ -853,14 +887,14 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Actual Result |  |
 | Status |  |
 
-*Table 45.0 TC-38 View Logbook Entries by Date*
+*Table 47.0 TC-40 View Logbook Entries by Date*
 
 
-### 3.39. Test Case #39
+### 3.41. Test Case #41
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-39 |
+| Test Case ID | TC-41 |
 | Title | Add, Edit and Delete Logbook Entries |
 | Requirement | FR-10 (UC-10) |
 | Preconditions | A day with entries is selected. |
@@ -870,14 +904,14 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Actual Result |  |
 | Status |  |
 
-*Table 46.0 TC-39 Add, Edit and Delete Logbook Entries*
+*Table 48.0 TC-41 Add, Edit and Delete Logbook Entries*
 
 
-### 3.40. Test Case #40
+### 3.42. Test Case #42
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-40 |
+| Test Case ID | TC-42 |
 | Title | No Future Logbook Dates |
 | Requirement | FR-10 (UC-10) |
 | Preconditions | The Logbook view is open on the current month. |
@@ -887,14 +921,14 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Actual Result |  |
 | Status |  |
 
-*Table 47.0 TC-40 No Future Logbook Dates*
+*Table 49.0 TC-42 No Future Logbook Dates*
 
 
-### 3.41. Test Case #41
+### 3.43. Test Case #43
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-41 |
+| Test Case ID | TC-43 |
 | Title | Connect the Desktop to the Cloud |
 | Requirement | FR-10 (UC-10) |
 | Preconditions | The installed application has no saved cloud connection. |
@@ -904,14 +938,14 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Actual Result |  |
 | Status |  |
 
-*Table 48.0 TC-41 Connect the Desktop to the Cloud*
+*Table 50.0 TC-43 Connect the Desktop to the Cloud*
 
 
-### 3.42. Test Case #42
+### 3.44. Test Case #44
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-42 |
+| Test Case ID | TC-44 |
 | Title | Revenue Reconciliation Counts Each Payment Once |
 | Requirement | FR-11 (UC-11) |
 | Preconditions | On one day, member Ana Reyes paid ₱700 at the desk and the logbook page of that day has “Ana – 700”; another member paid ₱450 with no logbook line. |
@@ -921,14 +955,14 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Actual Result |  |
 | Status |  |
 
-*Table 49.0 TC-42 Revenue Reconciliation Counts Each Payment Once*
+*Table 51.0 TC-44 Revenue Reconciliation Counts Each Payment Once*
 
 
-### 3.43. Test Case #43
+### 3.45. Test Case #45
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-43 |
+| Test Case ID | TC-45 |
 | Title | Revenue Month Limits and Offline Revenue |
 | Requirement | FR-11 (UC-11) |
 | Preconditions | Revenue is open on the current month. |
@@ -938,14 +972,14 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Actual Result |  |
 | Status |  |
 
-*Table 50.0 TC-43 Revenue Month Limits and Offline Revenue*
+*Table 52.0 TC-45 Revenue Month Limits and Offline Revenue*
 
 
-### 3.44. Test Case #44
+### 3.46. Test Case #46
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-44 |
+| Test Case ID | TC-46 |
 | Title | Download the Word Revenue Report |
 | Requirement | FR-11 (UC-11) |
 | Preconditions | Revenue data exists for the month. |
@@ -955,14 +989,14 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Actual Result |  |
 | Status |  |
 
-*Table 51.0 TC-44 Download the Word Revenue Report*
+*Table 53.0 TC-46 Download the Word Revenue Report*
 
 
-### 3.45. Test Case #45
+### 3.47. Test Case #47
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-45 |
+| Test Case ID | TC-47 |
 | Title | Member Sign-In with Email and Password |
 | Requirement | FR-12 (UC-12) |
 | Preconditions | Member M1 has been invited and has a password. |
@@ -972,14 +1006,14 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Actual Result |  |
 | Status |  |
 
-*Table 52.0 TC-45 Member Sign-In with Email and Password*
+*Table 54.0 TC-47 Member Sign-In with Email and Password*
 
 
-### 3.46. Test Case #46
+### 3.48. Test Case #48
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-46 |
+| Test Case ID | TC-48 |
 | Title | First Sign-In with an Email Code |
 | Requirement | FR-12 (UC-12) |
 | Preconditions | Member M2 has been invited and has never signed in. |
@@ -989,14 +1023,14 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Actual Result |  |
 | Status |  |
 
-*Table 53.0 TC-46 First Sign-In with an Email Code*
+*Table 55.0 TC-48 First Sign-In with an Email Code*
 
 
-### 3.47. Test Case #47
+### 3.49. Test Case #49
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-47 |
+| Test Case ID | TC-49 |
 | Title | Forgotten Password and Code Errors |
 | Requirement | FR-12 (UC-12) |
 | Preconditions | Member M1 has a password. |
@@ -1006,14 +1040,14 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Actual Result |  |
 | Status |  |
 
-*Table 54.0 TC-47 Forgotten Password and Code Errors*
+*Table 56.0 TC-49 Forgotten Password and Code Errors*
 
 
-### 3.48. Test Case #48
+### 3.50. Test Case #50
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-48 |
+| Test Case ID | TC-50 |
 | Title | Staff Refused on the Code Path; No Reveal |
 | Requirement | FR-12, FR-01 (UC-12) |
 | Preconditions | Staff account A exists; one address has never been invited. |
@@ -1023,14 +1057,14 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Actual Result |  |
 | Status |  |
 
-*Table 55.0 TC-48 Staff Refused on the Code Path; No Reveal*
+*Table 57.0 TC-50 Staff Refused on the Code Path; No Reveal*
 
 
-### 3.49. Test Case #49
+### 3.51. Test Case #51
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-49 |
+| Test Case ID | TC-51 |
 | Title | Member Changes the Password |
 | Requirement | FR-12 (UC-12) |
 | Preconditions | Member M1 is signed in. |
@@ -1040,31 +1074,65 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Actual Result |  |
 | Status |  |
 
-*Table 56.0 TC-49 Member Changes the Password*
+*Table 58.0 TC-51 Member Changes the Password*
 
 
-### 3.50. Test Case #50
+### 3.52. Test Case #52
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-50 |
+| Test Case ID | TC-52 |
 | Title | Member Home Screen |
 | Requirement | FR-12, FR-14 (UC-12) |
 | Preconditions | Member M1 has a Regular Plan - Semi-Monthly (With Treadmill) from Sep 15 to Sep 30 and today is Sep 27. |
 | Test Steps | 1. Open Home.<br>2. Change the plan dates on the desktop so the plan starts next week, and refresh Home. |
 | Test Data | Member M1 with the dates given |
-| Expected Result | Home shows “Regular Plan” over “Semi-Monthly · With treadmill”, the member ID, Expiring Soon, 3 days left with a bar of the time left, Started Sep 15, 2026 and Plan ends Sep 30, 2026, a renewal notice with ₱450.00, the last payment and the latest news. For the later plan the box shows “Starts” and the status is Pending. |
+| Expected Result | Home shows the bell, “Regular Plan” over “Semi-Monthly · With treadmill”, the member ID, Expiring Soon, 3 days left with a bar of the time left, Started Sep 15, 2026 and Plan ends Sep 30, 2026, the last payment and the gym card; it shows no renewal notice and no announcement. For the later plan the box shows “Starts” and the status is Pending. |
 | Actual Result |  |
 | Status |  |
 
-*Table 57.0 TC-50 Member Home Screen*
+*Table 59.0 TC-52 Member Home Screen*
 
 
-### 3.51. Test Case #51
+### 3.53. Test Case #53
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-51 |
+| Test Case ID | TC-53 |
+| Title | Notification Bell and Plan Warning |
+| Requirement | FR-12, FR-14 (UC-12, UC-14) |
+| Preconditions | Member M1's plan ends in 3 days; two announcements are posted; M1 has never opened the notifications on this phone. |
+| Test Steps | 1. Open Home and read the number on the bell.<br>2. Tap the bell.<br>3. Go back to Home.<br>4. Post a new announcement on the desktop and refresh Home.<br>5. Open the notifications, then set the phone's date to the next day and open Home.<br>6. Sign in on the same phone as member M2, whose plan is active, and open Home. |
+| Test Data | Members M1 and M2 |
+| Expected Result | The bell shows 3. Notifications lists first the warning “Your plan ends soon.” with ₱450.00 and the note that payments are not made in the app, then the announcements, newest first, with their dates. Back on Home the bell has no number. After the new post it shows 1. On the next day it shows 1 again for the plan warning. M2's count is kept apart from M1's and has no plan warning. |
+| Actual Result |  |
+| Status |  |
+
+*Table 60.0 TC-53 Notification Bell and Plan Warning*
+
+
+### 3.54. Test Case #54
+
+| Item | Details |
+|---|---|
+| Test Case ID | TC-54 |
+| Title | Gym Card: Open, Closed and Not Set |
+| Requirement | FR-12, FR-09 (UC-12) |
+| Preconditions | The gym hours are Sunday closed and Monday to Saturday 6:00 AM to 9:00 PM, with the address, phone, email, Facebook link and note set. |
+| Test Steps | 1. Open Home on a Monday at 10:00 AM.<br>2. Tap “See all hours”.<br>3. Open Home on a Monday at 5:00 AM, a Monday at 10:00 PM and a Saturday at 10:00 PM.<br>4. Tap the phone number, the email address and Facebook.<br>5. Clear the hours in the cloud database and open Home. |
+| Test Data | Phone clock set to the times given |
+| Expected Result | At 10:00 AM the card shows “Open now” and “Until 9:00 PM”, and Today 6:00 AM – 9:00 PM; the week lists Monday to Sunday with Sunday Closed. At 5:00 AM it shows “Closed now” and “Opens today at 6:00 AM”, at 10:00 PM “Opens tomorrow at 6:00 AM”, and on Saturday night “Opens Monday at 6:00 AM”. The phone number opens the dialer, the email address the email application and Facebook the gym's page. With no hours, the card shows “Hours coming soon” and “Ask at the front desk.”, never “Closed now”. |
+| Actual Result |  |
+| Status |  |
+
+*Table 61.0 TC-54 Gym Card: Open, Closed and Not Set*
+
+
+### 3.55. Test Case #55
+
+| Item | Details |
+|---|---|
+| Test Case ID | TC-55 |
 | Title | Rates and News for the Member |
 | Requirement | FR-12, FR-09 (UC-12) |
 | Preconditions | Member M1 pays semi-monthly for the Regular Plan with treadmill. |
@@ -1074,14 +1142,14 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Actual Result |  |
 | Status |  |
 
-*Table 58.0 TC-51 Rates and News for the Member*
+*Table 62.0 TC-55 Rates and News for the Member*
 
 
-### 3.52. Test Case #52
+### 3.56. Test Case #56
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-52 |
+| Test Case ID | TC-56 |
 | Title | Member Payment History |
 | Requirement | FR-13 (UC-13) |
 | Preconditions | Member M1 has three payments this year and two last year; one covers today. |
@@ -1091,14 +1159,14 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Actual Result |  |
 | Status |  |
 
-*Table 59.0 TC-52 Member Payment History*
+*Table 63.0 TC-56 Member Payment History*
 
 
-### 3.53. Test Case #53
+### 3.57. Test Case #57
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-53 |
+| Test Case ID | TC-57 |
 | Title | Receipt, PDF and Share |
 | Requirement | FR-13 (UC-13) |
 | Preconditions | Member M1 is signed in and has payments. |
@@ -1108,14 +1176,14 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Actual Result |  |
 | Status |  |
 
-*Table 60.0 TC-53 Receipt, PDF and Share*
+*Table 64.0 TC-57 Receipt, PDF and Share*
 
 
-### 3.54. Test Case #54
+### 3.58. Test Case #58
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-54 |
+| Test Case ID | TC-58 |
 | Title | Renewal Reminders 7, 3 and 1 Days Before |
 | Requirement | FR-14 (UC-14) |
 | Preconditions | Members M1, M2 and M3 have allowed notifications; their plans end in 7, 3 and 1 days. |
@@ -1125,31 +1193,31 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Actual Result |  |
 | Status |  |
 
-*Table 61.0 TC-54 Renewal Reminders 7, 3 and 1 Days Before*
+*Table 65.0 TC-58 Renewal Reminders 7, 3 and 1 Days Before*
 
 
-### 3.55. Test Case #55
+### 3.59. Test Case #59
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-55 |
+| Test Case ID | TC-59 |
 | Title | Reminder Once per Day and Special Cases |
 | Requirement | FR-14 (UC-14) |
-| Preconditions | Reminders were sent today (Test Case #54). |
+| Preconditions | Reminders were sent today (Test Case #58). |
 | Test Steps | 1. Run the function again the same day.<br>2. Renew M2 on the desktop and run it the next day.<br>3. Deny notifications for member M4 whose plan ends in 3 days.<br>4. Remove the application from M3's phone and run the function. |
 | Test Data | Members M1 to M4 |
-| Expected Result | No second reminder is sent the same day; M2 gets no reminder for the old date; M4 gets no notification but Home shows the renewal notice; M3's invalid push token is cleared. |
+| Expected Result | No second reminder is sent the same day; M2 gets no reminder for the old date; M4 gets no notification but the bell on Home counts the plan warning and Notifications shows it; M3's invalid push token is cleared. |
 | Actual Result |  |
 | Status |  |
 
-*Table 62.0 TC-55 Reminder Once per Day and Special Cases*
+*Table 66.0 TC-59 Reminder Once per Day and Special Cases*
 
 
-### 3.56. Test Case #56
+### 3.60. Test Case #60
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-56 |
+| Test Case ID | TC-60 |
 | Title | Member Privacy with Two Member Accounts |
 | Requirement | FR-12, FR-13 (UC-12, UC-13) |
 | Preconditions | Members M1 and M2 are invited and have payments. |
@@ -1159,31 +1227,31 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Actual Result |  |
 | Status |  |
 
-*Table 63.0 TC-56 Member Privacy with Two Member Accounts*
+*Table 67.0 TC-60 Member Privacy with Two Member Accounts*
 
 
-### 3.57. Test Case #57
+### 3.61. Test Case #61
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-57 |
+| Test Case ID | TC-61 |
 | Title | Members Cannot Read the Logbook or Staff Data |
 | Requirement | FR-12, FR-01 (UC-12) |
 | Preconditions | Member M1 is signed in. |
-| Test Steps | 1. With M1's session, request the profiles, logbook_uploads and logbook_entries tables through the Supabase API.<br>2. Try to insert an announcement. |
+| Test Steps | 1. With M1's session, request the profiles, logbook_uploads and logbook_entries tables through the Supabase API.<br>2. Try to insert an announcement.<br>3. Try to change the hours and the phone number in gym_info. |
 | Test Data | Member M1 |
-| Expected Result | Every request returns no rows or is refused; members have no access to the logbook, the uploads, the staff profiles or the records of other members. |
+| Expected Result | Every request returns no rows or is refused; members have no access to the logbook, the uploads, the staff profiles or the records of other members, and gym_info is unchanged, although M1 can read it. |
 | Actual Result |  |
 | Status |  |
 
-*Table 64.0 TC-57 Members Cannot Read the Logbook or Staff Data*
+*Table 68.0 TC-61 Members Cannot Read the Logbook or Staff Data*
 
 
-### 3.58. Test Case #58
+### 3.62. Test Case #62
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-58 |
+| Test Case ID | TC-62 |
 | Title | Install the Android Application from the Download Page |
 | Requirement | FR-01, FR-12 (UC-01, UC-12) |
 | Preconditions | An Android phone (Android 7.0 or later) without the application; the download page is published. |
@@ -1193,14 +1261,14 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Actual Result |  |
 | Status |  |
 
-*Table 65.0 TC-58 Install the Android Application from the Download Page*
+*Table 69.0 TC-62 Install the Android Application from the Download Page*
 
 
-### 3.59. Test Case #59
+### 3.63. Test Case #63
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-59 |
+| Test Case ID | TC-63 |
 | Title | Over-the-Air Update of the Mobile Application |
 | Requirement | FR-01 (UC-01) |
 | Preconditions | The application is installed; a new over-the-air update has been published to its channel. |
@@ -1210,14 +1278,14 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Actual Result |  |
 | Status |  |
 
-*Table 66.0 TC-59 Over-the-Air Update of the Mobile Application*
+*Table 70.0 TC-63 Over-the-Air Update of the Mobile Application*
 
 
-### 3.60. Test Case #60
+### 3.64. Test Case #64
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-60 |
+| Test Case ID | TC-64 |
 | Title | Automatic Desktop Update |
 | Requirement | FR-01 (UC-01) |
 | Preconditions | An older desktop version is installed; a newer version is published on GitHub Releases. |
@@ -1227,5 +1295,5 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Actual Result |  |
 | Status |  |
 
-*Table 67.0 TC-60 Automatic Desktop Update*
+*Table 71.0 TC-64 Automatic Desktop Update*
 

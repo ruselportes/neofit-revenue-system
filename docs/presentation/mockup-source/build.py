@@ -140,9 +140,13 @@ for name in ("m.css", "d.css", "neofit-logo.png"):
     (out / name).write_bytes((here / name).read_bytes())
 
 edge = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+only = sys.argv[1:]  # optional page names, such as d-rates, to render only those
 for f in sorted(out.glob("*.html")):
+    if only and f.stem not in only: continue
     mobile = f.name.startswith("m-")
     w, h = (390, 844) if mobile else (1440, 900)
+    size = re.search(r"<!--SIZE:(\d+)x(\d+)-->", f.read_text(encoding="utf-8"))
+    if size: w, h = int(size.group(1)), int(size.group(2))  # a page taller than the window, shown whole
     target = png / (f.stem + ".png")
     target = target.resolve(); target.unlink(missing_ok=True)
     cmd = [edge, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=2",

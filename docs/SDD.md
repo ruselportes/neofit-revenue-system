@@ -25,7 +25,7 @@ The purpose of this document is to describe the design of the system in enough d
 This document covers the whole of the Revenue Collection and Monitoring System with AI-Integrated Logbook Scanning, which consists of three parts:
 
 - **Mobile application** (React Native, Expo, TypeScript) for the staff, the owner and invited members. It captures logbook pages, reads them with a two-tier OCR engine (Google Gemini 2.5 Flash online, Google ML Kit offline), checks the amounts against NeoFit's rates, saves confirmed pages or queues them while offline, and shows the owner the revenue, the upload history and the staff accounts. Its member screens show each member their own membership, payments and receipts, the rates and the announcements, and receive the renewal reminders. It is installed from an APK file on the system's download page and receives later changes as over-the-air updates.
-- **Desktop application** (Electron, React, Vite, with a local Express API and a SQLite database) for the administrator at the gym's Windows computer. It manages members, their payments, rates, announcements and logbook entries, publishes the records that invited members may see, and computes revenue analytics and Word reports. It keeps the administrator signed in when asked, recovers a forgotten password with a recovery key, and updates itself.
+- **Desktop application** (Electron, React, Vite, with a local Express API and a SQLite database) for the administrator at the gym's Windows computer. It manages members, their payments, rates, announcements, the gym information and logbook entries, publishes the records that invited members may see, and computes revenue analytics and Word reports. It keeps the administrator signed in when asked, recovers a forgotten password with a recovery key, and updates itself.
 - **Supabase cloud database** (PostgreSQL, Auth, Row-Level Security and Edge Functions), the shared record that connects the two applications and the members. Its Edge Functions send the member invites and the daily renewal reminders.
 
 The design addresses the functional requirements FR-01 to FR-14 and the non-functional requirements of the SRS. It is limited to one gym branch and to the Android and Windows platforms. The external services it relies on, the Gemini API, ML Kit, Supabase and the Expo Push Service, are described only through the interfaces that the system uses.
@@ -229,7 +229,7 @@ LogbookView reads and changes the synchronized logbook through the logbook route
 
 *Figure 9.0 Member Screens Class Diagram*
 
-MemberLoginScreen signs the member in with an email address and a password, or, for the first sign-in and a forgotten password, asks AuthContext to email a code and verifies the code that the member types. SetPasswordScreen then saves the member's new password, and MemberAccountScreen shows the member's details, changes the password after checking the current one, and signs the member out. After sign-in, MemberTabs shows four tabs. MemberHomeScreen, MemberPaymentsScreen and MemberRatesScreen read their data through MemberService, which selects only the member's own rows; Row-Level Security in the database enforces the same limit. ReceiptScreen shows one MemberPayment, saves it as a PDF file with Expo Print and shares it with Expo Sharing. NotificationService asks for permission to show notifications after sign-in, gets the phone's push token from Expo Notifications and saves it in the member's row, and opens the Home screen when the member taps a reminder.
+MemberLoginScreen signs the member in with an email address and a password, or, for the first sign-in and a forgotten password, asks AuthContext to email a code and verifies the code that the member types. SetPasswordScreen then saves the member's new password, and MemberAccountScreen shows the member's details, changes the password after checking the current one, and signs the member out. After sign-in, MemberTabs shows four tabs. MemberHomeScreen, NotificationsScreen, MemberPaymentsScreen and MemberRatesScreen read their data through MemberService, which selects only the member's own rows; Row-Level Security in the database enforces the same limit. MemberHomeScreen counts the unread notifications for its bell and opens NotificationsScreen, which records on the phone the time the member last opened it. ReceiptScreen shows one MemberPayment, saves it as a PDF file with Expo Print and shares it with Expo Sharing. NotificationService asks for permission to show notifications after sign-in, gets the phone's push token from Expo Notifications and saves it in the member's row, and opens the Home screen when the member taps a reminder.
 
 
 #### 2.3.9. Member Access on the Desktop and in the Cloud
@@ -238,12 +238,12 @@ MemberLoginScreen signs the member in with an email address and a password, or, 
 
 *Figure 10.0 Member Access Class Diagram*
 
-The Members and Rates views call the member access routes of the local API. Sending an invite calls the member-access Edge Function, which checks inside Supabase that the caller is an owner and creates the member's sign-in account. Announcements go to the cloud database directly. Other changes go through the outbox: MemberSync.queueChange adds a SyncOutboxItem, and MemberSync.publishPending sends the pending items after every change and every five minutes (Section 4.11). The send-reminders Edge Function runs every morning and sends the reminders through the Expo Push Service.
+The Members and Rates views call the member access routes of the local API. Sending an invite calls the member-access Edge Function, which checks inside Supabase that the caller is an owner and creates the member's sign-in account. Announcements and the gym information, checked by GymInfoService, go to the cloud database directly. Other changes go through the outbox: MemberSync.queueChange adds a SyncOutboxItem, and MemberSync.publishPending sends the pending items after every change and every five minutes (Section 4.11). The send-reminders Edge Function runs every morning and sends the reminders through the Expo Push Service.
 
 
 ## 3. Data Design
 
-The system stores its data in three places. The Supabase cloud database is the shared record of profiles, logbook uploads and entries, used by both applications, and it holds the copies of the records that invited members may see: their accounts and payments, the rates and the announcements. The SQLite database on the gym's computer holds the data that the desktop application manages: members and their payments, rates, settings, the desktop account, the outbox of changes to publish and a backup of the logbook entries. The phone's local storage holds the offline queue, the daily scan counter and the signed-in session.
+The system stores its data in three places. The Supabase cloud database is the shared record of profiles, logbook uploads and entries, used by both applications, and it holds the copies of the records that invited members may see: their accounts and payments, the rates, the announcements and the gym information. The SQLite database on the gym's computer holds the data that the desktop application manages: members and their payments, rates, settings, the desktop account, the outbox of changes to publish and a backup of the logbook entries. The phone's local storage holds the offline queue, the daily scan counter and the signed-in session.
 
 
 ### 3.1. Data Description
@@ -394,6 +394,24 @@ The cloud database runs on Supabase PostgreSQL. Its keys are UUIDs, its dates us
 
 *Table 10.0 announcements Table*
 
+- **Table Name:** gym_info
+- **Description:** Holds the gym's opening hours and contact details shown on the members' Home screen. It has exactly one row, which the administrator edits on the desktop.
+- **Primary Key:** id
+- **Foreign Key:** None
+
+| Fieldname | Data Type | Length | Description |
+|---|---|---|---|
+| id | smallint | 2 | Always 1, so that the table keeps a single row. |
+| hours | jsonb | – | Seven entries, Sunday (0) to Saturday (6), each with day, closed, open and close (HH:MM). Empty until the hours are set. |
+| address | text | 150 | Address of the gym. Default: empty. |
+| phone | text | 20 | Phone number that members can tap to call. Default: empty. |
+| email | text | 255 | Email address of the gym. Default: empty. |
+| facebook_url | text | 255 | Link to the gym's Facebook page; empty or an https address. |
+| note | text | 200 | Short note shown under the hours, such as “Closed on holidays”. |
+| updated_at | timestamptz | 8 | Date and time the details were last saved. |
+
+*Table 11.0 gym_info Table*
+
 Row-Level Security decides which rows each signed-in user may read or change, whatever application sends the request. The desktop application's local API signs in to Supabase with the owner's account. The project address and public (anon) key come with the installer; the administrator types the owner's email address and password once, in the Connect to the cloud form or in the optional cloud login of the first-run setup, and the application checks them with Supabase before saving them in a configuration file in its data folder, outside the source code and private to the Windows user. The Edge Functions run inside Supabase with the service role, whose key never leaves the cloud. Public sign-up is turned off in Supabase Auth, so accounts exist only for the staff and the owner, added by the owner, and for invited members. In the policies below, “staff or owner” means a user with an active profile and “owner” a user whose active profile has the owner role. A member has no profile, so a member can never read the profiles, the uploads or the logbook entries.
 
 | Table | Operation | Allowed When |
@@ -413,10 +431,10 @@ Row-Level Security decides which rows each signed-in user may read or change, wh
 | member_accounts | Insert, Delete | The user is an owner. |
 | member_payments | Select | The payment belongs to the signed-in member's account, or the user is an owner. |
 | member_payments | Insert, Update, Delete | The user is an owner. |
-| rates, announcements | Select | Any signed-in user. |
-| rates, announcements | Insert, Update, Delete | The user is an owner. |
+| rates, announcements, gym_info | Select | Any signed-in user. |
+| rates, announcements, gym_info | Insert, Update, Delete | The user is an owner. |
 
-*Table 11.0 Row-Level Security Policies*
+*Table 12.0 Row-Level Security Policies*
 
 
 #### 3.1.2. Desktop Database
@@ -446,7 +464,7 @@ The desktop database is a single SQLite file on the gym's computer. SQLite store
 | created_at | DATETIME | 19 | Date and time the member was added. Default: now. |
 | updated_at | DATETIME | 19 | Date and time the member was last changed. Default: now. |
 
-*Table 12.0 members Table*
+*Table 13.0 members Table*
 
 - **Table Name:** member_payments
 - **Description:** Holds every payment of every member: the first payment and each renewal. The revenue engine counts each payment on its payment date.
@@ -464,7 +482,7 @@ The desktop database is a single SQLite file on the gym's computer. SQLite store
 | period_end | DATE | 10 | Last day covered by the payment. |
 | paid_at | DATETIME | 19 | Date and time the payment was recorded; the payment is counted as revenue on this date. Default: now. |
 
-*Table 13.0 member_payments Table*
+*Table 14.0 member_payments Table*
 
 - **Table Name:** rates
 - **Description:** Holds NeoFit's official rate table, which the revenue engine and the member forms use.
@@ -480,7 +498,7 @@ The desktop database is a single SQLite file on the gym's computer. SQLite store
 | semi | REAL | 8 | Price of half a month, in pesos. Default 0. |
 | daily | REAL | 8 | Price of one day, in pesos. Default 0. |
 
-*Table 14.0 rates Table*
+*Table 15.0 rates Table*
 
 - **Table Name:** users
 - **Description:** Holds the desktop application's account, used to sign in to the local API.
@@ -497,7 +515,7 @@ The desktop database is a single SQLite file on the gym's computer. SQLite store
 | session_version | INTEGER | 8 | Number written into every token; raised by Sign Out and by a password reset, so that older tokens are refused. Default 0. |
 | created_at | DATETIME | 19 | Date and time the account was created. Default: now. |
 
-*Table 15.0 users Table*
+*Table 16.0 users Table*
 
 - **Table Name:** settings
 - **Description:** Holds the gym's details in a single row.
@@ -511,7 +529,7 @@ The desktop database is a single SQLite file on the gym's computer. SQLite store
 | contact | TEXT | 50 | Contact number of the gym. |
 | address | TEXT | 150 | Address of the gym. |
 
-*Table 16.0 settings Table*
+*Table 17.0 settings Table*
 
 - **Table Name:** logbook_entries_backup
 - **Description:** Holds a local copy of every logbook entry that the desktop application adds or edits, so that entries can be recovered if the cloud data is lost.
@@ -527,7 +545,7 @@ The desktop database is a single SQLite file on the gym's computer. SQLite store
 | upload_id | TEXT | 36 | ID of the upload the entry belongs to. |
 | created_at | TEXT | 25 | Date and time the entry was created in the cloud. |
 
-*Table 17.0 logbook_entries_backup Table*
+*Table 18.0 logbook_entries_backup Table*
 
 - **Table Name:** sync_outbox
 - **Description:** Lists the changes to members, payments and rates that still have to be published to the cloud database.
@@ -543,7 +561,7 @@ The desktop database is a single SQLite file on the gym's computer. SQLite store
 | queued_at | DATETIME | 19 | Date and time the change was queued. Default: now. |
 | attempts | INTEGER | 8 | Number of failed attempts to publish the change. Default 0. |
 
-*Table 18.0 sync_outbox Table*
+*Table 19.0 sync_outbox Table*
 
 
 #### 3.1.3. Mobile Local Storage
@@ -558,8 +576,9 @@ The mobile application keeps the records below on the phone. Apart from the entr
 | Last identity | Secure Store | The role and the profile or member account of the last confirmed sign-in, used when the server cannot be reached at launch. | The user signs out, or the sign-in is refused. |
 | Password note | Secure Store | A mark that a member signed in with an email code and has not yet created a password. | The password is saved, or the member signs out. |
 | Last sync time | AsyncStorage | The time a page last reached the cloud database, shown in the sync status. | Replaced at each upload. |
+| Notifications seen | AsyncStorage | For each member account, the time the member last opened the notifications, used to count the unread ones on the bell. | Replaced each time the member opens the notifications. |
 
-*Table 19.0 Mobile Local Storage*
+*Table 20.0 Mobile Local Storage*
 
 
 ### 3.2. Entity-Relationship Diagram
@@ -573,7 +592,7 @@ The diagrams below use crow's foot notation: two bars mean “exactly one”, a 
 
 *Figure 11.0 Cloud Database Entity-Relationship Diagram*
 
-Every account in Supabase Auth has exactly one profile, which extends it with a name, a role and an active flag. A profile can scan many logbook uploads, and each upload belongs to the one profile that scanned it. An upload contains one or more entries, and deleting an upload deletes its entries. A profile may also own devices, a table that is reserved for a later version. An account in Supabase Auth can also belong to at most one member account, linked when the member is invited, and a member account has zero or more payments, which are deleted with it. The rates and announcements tables stand alone.
+Every account in Supabase Auth has exactly one profile, which extends it with a name, a role and an active flag. A profile can scan many logbook uploads, and each upload belongs to the one profile that scanned it. An upload contains one or more entries, and deleting an upload deletes its entries. A profile may also own devices, a table that is reserved for a later version. An account in Supabase Auth can also belong to at most one member account, linked when the member is invited, and a member account has zero or more payments, which are deleted with it. The rates, announcements and gym_info tables stand alone; gym_info always has exactly one row.
 
 
 #### 3.2.2. Desktop Database
@@ -599,14 +618,14 @@ This section describes how the components work together to carry out the main fu
 | FR-06 | Owner Revenue Monitoring | DashboardScreen, OwnerHistoryScreen, OwnerSettingsScreen, DataService | Section 4.6 |
 | FR-07 | Staff Account Management | StaffManagementScreen, profiles table | Section 4.6 |
 | FR-08 | Member Management | Members view, LocalApiServer, MemberSync, members and member_payments tables | Sections 4.7 and 4.11 |
-| FR-09 | Rates and Announcements Management | Rates view, MemberSync, rates and announcements tables | Section 4.8 |
+| FR-09 | Rates and Announcements Management | Rates view, MemberSync, GymInfoService, rates, announcements and gym_info tables | Section 4.8 |
 | FR-10 | Logbook Management | LogbookView, Logbook API, LogbookSync, Connect to the cloud form | Section 4.9 |
 | FR-11 | Revenue Analytics and Reports | RevenueView, RevenueEngine, NameMatcher, ReportExporter | Section 4.10 |
-| FR-12 | Member Sign-In and Membership Status | MemberLoginScreen, SetPasswordScreen, AuthContext, MemberHomeScreen, MemberRatesScreen, MemberAccountScreen, MemberService, member-access function | Sections 4.1, 4.11 and 4.12 |
+| FR-12 | Member Sign-In and Membership Status | MemberLoginScreen, SetPasswordScreen, AuthContext, MemberHomeScreen, NotificationsScreen, MemberRatesScreen, MemberAccountScreen, MemberService, member-access function | Sections 4.1, 4.11 and 4.12 |
 | FR-13 | Member Payment History and Receipts | MemberPaymentsScreen, ReceiptScreen, MemberService, member_payments table | Section 4.12 |
-| FR-14 | Membership Renewal Reminders | NotificationService, send-reminders function, Expo Push Service | Section 4.13 |
+| FR-14 | Membership Renewal Reminders | NotificationService, send-reminders function, Expo Push Service, NotificationsScreen | Sections 4.12 and 4.13 |
 
-*Table 20.0 Requirements Traceability*
+*Table 21.0 Requirements Traceability*
 
 
 ### 4.1. Sign In and Role-Based Access
@@ -674,7 +693,7 @@ When GeminiService reports a failure (no connection, an API error, a time-out or
 | 6 | Leave the amount empty when no number can be read, instead of guessing. | “Janice” gives an empty amount |
 | 7 | Mark lines with the same name and amount as possible duplicates. | Two lines “Rose – 90” are both marked |
 
-*Table 21.0 OCR Text Cleanup Rules*
+*Table 22.0 OCR Text Cleanup Rules*
 
 
 ### 4.4. Entry Validation and Review
@@ -691,7 +710,7 @@ ReviewScreen shows the page image above an editable table of entries, and the to
 | Student/Senior Plan | No Treadmill | 600 | 300 | 60 |
 | Student/Senior Plan | With Treadmill | 800 | 400 | 80 |
 
-*Table 22.0 Official NeoFit Rate Table*
+*Table 23.0 Official NeoFit Rate Table*
 
 Flags never block saving: a flagged value may be correct, for example a discounted payment. When the user taps Confirm & Save, rows without a name are ignored, at least one named row is required, and the application asks the user to confirm the number of entries, the log date and the total before the page is saved.
 
@@ -729,7 +748,7 @@ On the Members view, the administrator adds, edits, renews, views and deletes me
 | Expiring Soon | The expiry date is today or within the next seven days. |
 | Active | Any other case. |
 
-*Table 23.0 Member Status Rules*
+*Table 24.0 Member Status Rules*
 
 The desktop Dashboard summarizes the active members, today's logbook entries and revenue, and lists the members whose plans have expired or will expire soon, so that the staff can remind them to renew.
 
@@ -740,18 +759,31 @@ The member form and the local API apply the same input rules, so a wrong value c
 | Name | Letters of any language, spaces and the marks . ' -, with at least two letters; no digits or symbols. Repeated spaces are reduced to one. |
 | Contact number | Optional. When given: digits with spaces, dashes or brackets, and a + or ( at the start, with 7 to 15 digits; no letters. |
 | Email address | Required, in the form name@domain; no two members may share one, since members sign in with it. |
-| Start date | Any date, including a later one; a member whose plan has not started is Pending (Table 23.0). |
+| Start date | Any date, including a later one; a member whose plan has not started is Pending (Table 24.0). |
 
-*Table 24.0 Member Input Rules*
+*Table 25.0 Member Input Rules*
 
 The Member Details window also shows the member's access to the member screens, “Not invited yet” or “Invited”, with the email address and the Send Invite button described in Section 4.11. Deleting a member who has been invited also removes the member's cloud copy and sign-in account.
 
 
 ### 4.8. Rates and Announcements Management
 
-The Rates view shows the four rows of the rate table with their monthly, semi-monthly and daily prices as editable fields. Save Rates writes the changes to the rates table, and Reset Default restores the official rates in Table 22.0. The revenue engine reloads the rates after every change, so revenue computations, the revenue report and the automatic amount in the member forms always use the current prices. The mobile application checks amounts against the same official rates. Saving the rates also queues them in the outbox, so that the rates in the member screens follow the desktop.
+The Rates view shows the four rows of the rate table with their monthly, semi-monthly and daily prices as editable fields. Save Rates writes the changes to the rates table, and Reset Default restores the official rates in Table 23.0. The revenue engine reloads the rates after every change, so revenue computations, the revenue report and the automatic amount in the member forms always use the current prices. The mobile application checks amounts against the same official rates. Saving the rates also queues them in the outbox, so that the rates in the member screens follow the desktop.
 
 Below the rate table, the administrator posts announcements for members with a title and a message, and removes old ones. The local API writes them directly to the announcements table in the cloud database, so posting requires an internet connection. The member screens show the announcements newest first.
+
+Between the rate table and the announcements, Gym hours and contact for members sets what the members see in the gym card of their Home screen: for each day of the week, Sunday to Saturday, a Closed box or the opening and closing times, and the address, phone number, email address, Facebook page link and an optional note. When no hours have been saved yet, the form starts at 6:00 AM to 9:00 PM with Sunday closed, for the administrator to check before saving. Save Gym Information sends the details to the local API, where GymInfoService checks them with the rules below; the details are then written straight to the single row of the gym_info table, like the announcements, with no copy on the computer and no outbox item. Members see the change the next time they open Home.
+
+| Field | Rule |
+|---|---|
+| Hours | Seven days, Sunday to Saturday. A day is either closed or has an opening and a closing time in 24-hour HH:MM form, and the closing time must be after the opening time. |
+| Address | Optional; at most 150 characters. |
+| Phone | Optional; only digits, spaces, dashes and brackets, with a + allowed at the start, and 7 to 15 digits. |
+| Email | Optional; a valid email address of at most 255 characters. |
+| Facebook page link | Optional; must start with https://, because the members' phones open it; at most 255 characters. |
+| Note | Optional; at most 200 characters, such as “Closed on holidays”. |
+
+*Table 26.0 Gym Information Input Rules*
 
 
 ### 4.9. Logbook Management
@@ -762,7 +794,7 @@ Below the rate table, the administrator posts announcements for members with a t
 
 The Logbook view lists the synchronized entries of a selected date, with a calendar that shows the total of every day that has entries. When the administrator corrects an entry, the local API updates it in the cloud database, recomputes the number of entries and the total of its upload, mirrors the entry into the local backup table, and clears the logbook cache so that the revenue views show the new values. Adding entries by hand creates a new upload for the date; deleting an entry recomputes the totals of its upload, and an upload left without entries is deleted. The date picker, the calendar and the month arrows stop at the current day and month, and the local API refuses a new entry dated in the future, since a logbook page is written after the payments it lists.
 
-Logbook and the announcements in the Rates view need the cloud connection. While none is saved on the computer, they show the Connect to the cloud form instead. Because the installer carries the project address and public key, the form asks only for the owner's email address and password. ElectronMain checks them by signing in to Supabase, saves them in neofit-config.json and restarts the application so that the local API uses them; a kept sign-in survives the restart. The first-run setup offers the same optional cloud login.
+Logbook, and the announcements and the gym information in the Rates view, need the cloud connection. While none is saved on the computer, they show the Connect to the cloud form instead. Because the installer carries the project address and public key, the form asks only for the owner's email address and password. ElectronMain checks them by signing in to Supabase, saves them in neofit-config.json and restarts the application so that the local API uses them; a kept sign-in survives the restart. The first-run setup offers the same optional cloud login.
 
 
 ### 4.10. Revenue Analytics and Reports
@@ -778,7 +810,7 @@ When the administrator opens the Revenue view and chooses a month, the local API
 | Logbook uploads | The total amount of every upload, on the upload's date. | Never; the logbook is the primary record. |
 | Member payments | The amount of every payment in the member_payments table, on its payment date. | A logbook entry on the same date has the member's name. |
 
-*Table 25.0 Revenue Reconciliation Rules*
+*Table 27.0 Revenue Reconciliation Rules*
 
 Two names match when they are equal after removing extra spaces and ignoring case, when one contains the other, or when their Levenshtein distance, the number of single-letter changes needed to turn one into the other, is at most 2 or 30% of the length of the longer name. This tolerates the small differences between a handwritten name and the name in the member records, such as “Rose” and “Rose Garcia”.
 
@@ -813,15 +845,16 @@ After sign-in, the member screens read only the cloud copies. The table below li
 | Member Sign In | Email and password fields and the Sign In button; the way to get an email code; staff and owner sign in | Supabase Auth (password) |
 | Email Code | Email field and Send Code, then the code field, Sign In and Resend code | Supabase Auth (email code, no new accounts) |
 | Create Password | New password typed twice and Save Password; shown after every code sign-in | Supabase Auth (update password) |
-| Home | Plan on two lines, member ID, status, days left with a bar of the time left, start and end dates, renewal notice with the price, last payment and latest announcement | member_accounts, member_payments, rates, announcements |
+| Home | Notification bell with the number of unread notifications; plan on two lines, member ID, status, days left with a bar of the time left, start and end dates; last payment; gym card with Open now or Closed now, the hours, the note and the contact details | member_accounts, member_payments, announcements, gym_info |
+| Notifications | Plan warning with the renewal price when the plan ends within seven days or has ended; the announcements, newest first, with their dates | rates, announcements |
 | Payments | Number of payments and amount paid this year; payments grouped by year, each with a date tile, amount, period and receipt number; the current payment marked | member_payments |
 | Receipt | Ticket with the gym's name, amount, PAID stamp and receipt number; date paid, member, plan, period and place of payment; Save as PDF and Share | member_payments, member_accounts |
 | Rates & News | Monthly, Semi-monthly and Daily switch; the price of each plan for the chosen period, with the member's own plan marked; dated announcements | rates, announcements |
 | Account | The member's name, email and member ID (view only), Change password and Sign Out | member_accounts, Supabase Auth |
 
-*Table 26.0 Member Screens and Their Data*
+*Table 28.0 Member Screens and Their Data*
 
-The days left are counted from today to the expiry date. The bar on Home shows the part of the current period that is left, measured from the start of the period of the latest payment, so a member who renews every month does not see an empty bar; for a plan that has not started, the box shows “Starts” instead of “Started”. The plan “Regular Plan - Semi-Monthly (With Treadmill)” is shown as “Regular Plan” over “Semi-Monthly · With treadmill”. On Payments, the payment whose period covers today is marked “Current”, and year headings with each year's total appear once there are payments in more than one year. Rates & News opens on the period that the member pays, and the “Your plan” mark appears only on the member's own plan and only while that period is shown. When the plan expires within seven days, the Home screen shows the status “Expiring Soon” and a notice to renew at the front desk with the price of the member's plan from the rates, even if the member has not allowed notifications. The receipt is drawn as a page in the application and saved as a PDF file with Expo Print, or shared with Expo Sharing; it states that it is a payment acknowledgment and not an official receipt of the Bureau of Internal Revenue. The member screens have no payment function: every screen that mentions renewal sends the member to the front desk.
+The days left are counted from today to the expiry date. The bar on Home shows the part of the current period that is left, measured from the start of the period of the latest payment, so a member who renews every month does not see an empty bar; for a plan that has not started, the box shows “Starts” instead of “Started”. The plan “Regular Plan - Semi-Monthly (With Treadmill)” is shown as “Regular Plan” over “Semi-Monthly · With treadmill”. On Payments, the payment whose period covers today is marked “Current”, and year headings with each year's total appear once there are payments in more than one year. Rates & News opens on the period that the member pays, and the “Your plan” mark appears only on the member's own plan and only while that period is shown. When the plan expires within seven days or has expired, the Home screen shows the status, and the Notifications screen opens with a warning to renew at the front desk with the price of the member's plan from the rates, even if the member has not allowed push notifications. The number on the bell is the count of announcements posted after the member last opened the notifications, plus one for the plan warning when the member has not opened the notifications that day; the time of the last opening is kept on the phone for each member account, so opening the list clears the number. The gym card compares the phone's clock with the day's hours: during the hours it shows “Open now” and the closing time, such as “Until 9:00 PM”, and outside them “Closed now” and the next opening, such as “Opens tomorrow at 6:00 AM”. Until the administrator sets the hours, it shows “Hours coming soon” and asks the member to check at the front desk, never “Closed”. Tapping the phone number, the email address or the Facebook page opens the phone's dialer, email application or the page; the Facebook link is shown only when it is an https address. If the gym information cannot be loaded, Home leaves the card out and still shows the membership. The receipt is drawn as a page in the application and saved as a PDF file with Expo Print, or shared with Expo Sharing; it states that it is a payment acknowledgment and not an official receipt of the Bureau of Internal Revenue. The member screens have no payment function: every screen that mentions renewal sends the member to the front desk.
 
 
 ### 4.13. Renewal Reminders
@@ -838,7 +871,7 @@ Every day at 8:00 AM, Philippine time, pg_cron starts the send-reminders Edge Fu
 | 3 | Your membership expires in 3 days | Your {plan} plan ends on {weekday}, {expiry date}. Renew at the NeoFit front desk to keep it active. |
 | 1 | Your membership expires tomorrow | Your plan ends tomorrow, {expiry date}. Renew at the NeoFit front desk to keep it active. |
 
-*Table 27.0 Renewal Reminder Messages*
+*Table 29.0 Renewal Reminder Messages*
 
 Because the desktop publishes the new expiry date after every renewal, a member who has already renewed is no longer selected for the old date. If the Expo Push Service reports that a push token is no longer valid, for example after the application was removed from the phone, the function clears the token so that no more reminders are sent to it.
 
@@ -905,13 +938,13 @@ The owner's Dashboard (a) greets the owner and shows four cards with the revenue
 The Staff Management screen (a) shows the number of active, disabled and total staff accounts and a card for each staff member with the name, email and status of the account. The button on each card disables or enables the account. The Settings screen (b) shows the owner's profile and offers Edit Profile, Change Password, Sync Status (the offline queue and the last synchronization), Export Reports (CSV) and Sign Out.
 
 
-#### 5.1.7. Member Sign In and Home Screens
+#### 5.1.7. Member Sign In Screen
 
-![Figure 28.0 Member Sign In and Home Screens](assets/sdd/ui-m-member-login+m-member-home.png)
+![Figure 28.0 Member Sign In Screen](assets/sdd/ui-m-member-login.png)
 
-*Figure 28.0 Member Sign In and Home Screens*
+*Figure 28.0 Member Sign In Screen*
 
-The Member Sign In screen (a) has an email field, a password field and a Sign In button, the link “First time or forgot your password? Get an email code”, a note that members without access should ask the front desk for an invite, and the way to the staff and owner sign-in. The Home screen (b) greets the member by first name and shows the membership card: the plan on two lines, the member ID, the status badge, the days left in large numbers in the colour of the status, a bar of the time left in the current period, and a box with the start and end dates of the plan. When the plan ends within seven days or has ended, a notice asks the member to renew at the front desk and gives the price of the member's plan. Below it are the last payment, which opens its receipt, and the latest announcement with its date. The tabs at the bottom open Home, Payments, Rates and Account.
+The Member Sign In screen has an email field, a password field and a Sign In button, the link “First time or forgot your password? Get an email code”, a note that members without access should ask the front desk for an invite, and the way to the staff and owner sign-in.
 
 
 #### 5.1.8. Email Code and Create Password Screens
@@ -923,29 +956,38 @@ The Member Sign In screen (a) has an email field, a password field and a Sign In
 The Email Code screen (a) is used for the first sign-in and for a forgotten password. After the member sends the email address, it takes the code from the email, signs the member in, and offers a new code once the waiting time has passed. The Create Your Password screen (b) follows every code sign-in and cannot be skipped: the member types a password of at least 8 characters twice and saves it.
 
 
-#### 5.1.9. Member Account Screen
+#### 5.1.9. Home and Notifications Screens
 
-![Figure 30.0 Member Account Screen](assets/sdd/ui-m-member-account.png)
+![Figure 30.0 Home and Notifications Screens](assets/sdd/ui-m-member-home+m-member-notifications.png)
 
-*Figure 30.0 Member Account Screen*
+*Figure 30.0 Home and Notifications Screens*
+
+The Home screen (a) greets the member by first name and has the notification bell at the top right; a red number on the bell counts the unread notifications, up to “9+”. Below it is the membership card: the plan on two lines, the member ID, the status badge, the days left in large numbers in the colour of the status, a bar of the time left in the current period, and a box with the start and end dates of the plan. The last payment opens its receipt. The gym card shows “Open now” with the closing time or “Closed now” with the next opening, today's hours, a “See all hours” link that opens the whole week, the note, and the address, phone number, email address and Facebook page; the last three open the dialer, the email application and the page. The tabs at the bottom open Home, Payments, Rates and Account. Tapping the bell opens the Notifications screen (b). When the plan ends within seven days or has ended, a warning at the top asks the member to renew at the front desk on the next visit, gives the price of the member's plan and states that payments are not made in the application. The announcements follow, newest first, each with its title, date and message; with neither, the screen says “No notifications yet.”
+
+
+#### 5.1.10. Member Account Screen
+
+![Figure 31.0 Member Account Screen](assets/sdd/ui-m-member-account.png)
+
+*Figure 31.0 Member Account Screen*
 
 The Account screen shows the member's name, email address and member ID, which only the front desk can change. The member changes the password by typing the current one and the new one twice, and signs out with the Sign Out button, after confirming.
 
 
-#### 5.1.10. My Payments and Receipt Screens
+#### 5.1.11. My Payments and Receipt Screens
 
-![Figure 31.0 My Payments and Receipt Screens](assets/sdd/ui-m-member-payments+m-member-receipt.png)
+![Figure 32.0 My Payments and Receipt Screens](assets/sdd/ui-m-member-payments+m-member-receipt.png)
 
-*Figure 31.0 My Payments and Receipt Screens*
+*Figure 32.0 My Payments and Receipt Screens*
 
 The My Payments screen (a) shows the number of payments this year and the amount paid this year, and lists the member's payments, newest first, grouped by year with each year's total. Each row has a date tile with the day and the month, the amount, the period covered and the receipt number; the payment whose period covers today has a filled tile and the tag “Current”. Tapping a payment opens the Receipt screen (b), drawn as a ticket: the gym's name, the amount, the receipt number and a PAID stamp above a tear line, then the date paid, the member, the plan on two lines, the period and the place of payment, with Save as PDF and Share buttons below the note that it is not an official BIR receipt.
 
 
-#### 5.1.11. Renewal Reminder and Rates Screens
+#### 5.1.12. Renewal Reminder and Rates Screens
 
-![Figure 32.0 Renewal Reminder and Rates Screens](assets/sdd/ui-m-member-reminder+m-member-rates.png)
+![Figure 33.0 Renewal Reminder and Rates Screens](assets/sdd/ui-m-member-reminder+m-member-rates.png)
 
-*Figure 32.0 Renewal Reminder and Rates Screens*
+*Figure 33.0 Renewal Reminder and Rates Screens*
 
 Renewal reminders (a) appear on the phone like other notifications, with the NeoFit icon, even when the application is closed; tapping one opens the Home screen. The Rates & News screen (b) has a Monthly, Semi-monthly and Daily switch that opens on the period the member pays. It shows one card per plan with the price for the chosen period, marks the member's own plan with “Your plan” only under that period, and lists the announcements posted by the administrator, newest first, each with its date.
 
@@ -957,54 +999,54 @@ Every view of the desktop application shares the same layout: the NeoFit logo an
 
 #### 5.2.1. Dashboard
 
-![Figure 33.0 Desktop Dashboard](assets/sdd/ui-d-dashboard.png)
+![Figure 34.0 Desktop Dashboard](assets/sdd/ui-d-dashboard.png)
 
-*Figure 33.0 Desktop Dashboard*
+*Figure 34.0 Desktop Dashboard*
 
 The Dashboard gives the administrator an overview of the gym. Six cards show the active members, today's logbook entries, the total members, and the revenue of today, this month and this year. Below them, Today's Logbook Entries lists the entries scanned today with their name, amount, and the time and staff member of the scan, and Membership Alerts lists the members whose plans have expired or will expire soon. The Add New Member button opens the member form.
 
 
 #### 5.2.2. Members
 
-![Figure 34.0 Members View](assets/sdd/ui-d-members.png)
+![Figure 35.0 Members View](assets/sdd/ui-d-members.png)
 
-*Figure 34.0 Members View*
+*Figure 35.0 Members View*
 
 The Members view lists all members with their ID, name, address, plan, plan expiry and status. A search box finds members by name or ID, and a filter shows only one status. Each row has Details, Edit and Delete buttons. The member form, opened by Add New Member or Edit, collects the name, contact number, address, photo, plan, dates and payment amount, which is filled in from the rate table, and the email address, which the member uses for the member screens. The contact number and the photo are optional; the email address is required.
 
 
 #### 5.2.3. Member Details and App Invite
 
-![Figure 35.0 Member Details and App Invite](assets/sdd/ui-d-member-invite.png)
+![Figure 36.0 Member Details and App Invite](assets/sdd/ui-d-member-invite.png)
 
-*Figure 35.0 Member Details and App Invite*
+*Figure 36.0 Member Details and App Invite*
 
 The Details button opens the Member Details window with the member's plan, status, joined date, plan expiry and last payment. Its Member App Access section shows whether the member has been invited, the member's email address and the Send Invite button, and it explains what the member will see. The Edit and Renew buttons open the member form; renewing records a new payment with its receipt number.
 
 
 #### 5.2.4. Rates
 
-![Figure 36.0 Rates View](assets/sdd/ui-d-rates.png)
+![Figure 37.0 Rates View](assets/sdd/ui-d-rates.png)
 
-*Figure 36.0 Rates View*
+*Figure 37.0 Rates View*
 
-The Rates view shows NeoFit's official rates as a table of editable prices: one row for each plan category and treadmill option, and one column each for the monthly, semi-monthly and daily price. Save Rates stores the changes, and Reset Default restores the official rates. A note explains that the changes apply at once to revenue computations, the revenue report, the member forms and the rates in the member screens. Below the table, Announcements for Members lists the posted announcements with their dates and Remove buttons, and Post Announcement adds a new one with a title and a message.
+The Rates view shows NeoFit's official rates as a table of editable prices: one row for each plan category and treadmill option, and one column each for the monthly, semi-monthly and daily price. Save Rates stores the changes, and Reset Default restores the official rates. A note explains that the changes apply at once to revenue computations, the revenue report, the member forms and the rates in the member screens. Below the gym details, Announcements for Members lists the posted announcements with their dates and Remove buttons, and Post Announcement adds a new one with a title and a message. Gym hours and contact for members, above the announcements, has a table of the seven days with a Closed box and the opening and closing times of each day, and fields for the address, phone, email, Facebook page link and an optional note, saved with Save Gym Information.
 
 
 #### 5.2.5. Revenue
 
-![Figure 37.0 Revenue View](assets/sdd/ui-d-revenue.png)
+![Figure 38.0 Revenue View](assets/sdd/ui-d-revenue.png)
 
-*Figure 37.0 Revenue View*
+*Figure 38.0 Revenue View*
 
 The Revenue view shows the reconciled revenue of the selected month. The top panel gives the total revenue, its change from the previous period, arrows for moving between months, tabs for revenue, logbook entries and payments, and a chart of the daily totals with the peak day marked. Below it are the month's and the year's revenue, the revenue breakdown by source (member payments and logbook scans) and the plan breakdown. Download Report saves the same figures as a Word document.
 
 
 #### 5.2.6. Logbook
 
-![Figure 38.0 Logbook View](assets/sdd/ui-d-logbook.png)
+![Figure 39.0 Logbook View](assets/sdd/ui-d-logbook.png)
 
-*Figure 38.0 Logbook View*
+*Figure 39.0 Logbook View*
 
 The Logbook view shows the entries synchronized from the mobile application. A date picker opens a calendar that shows the total of each day with entries. For the selected date, the view gives the number of entries and their total, and it lists each entry with its name, amount, source and time, with Edit and Delete buttons. The administrator can also add entries by hand, for example for a page that was not scanned, and delete all the entries of a date.
 
