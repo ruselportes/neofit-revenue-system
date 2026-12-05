@@ -5,6 +5,8 @@ import { CloudError, CloudUnavailableError } from '../errors';
 import type { RateRecord } from '../models';
 import type {
   Announcement,
+  GymInfo,
+  ICloudGymInfo,
   CloudEntry,
   CloudUpload,
   ICloud,
@@ -347,6 +349,41 @@ class SupabaseAnnouncements implements ICloudAnnouncements {
   }
 }
 
+class SupabaseGymInfo implements ICloudGymInfo {
+  constructor(private readonly session: CloudSession) {}
+
+  async get(): Promise<GymInfo> {
+    const db = await this.session.db();
+    const row = await run(() => db.from('gym_info').select('hours, address, phone, email, facebook_url, note, updated_at').eq('id', 1).maybeSingle());
+    return toGymInfo((row ?? {}) as Record<string, unknown>);
+  }
+
+  async save(info: Omit<GymInfo, 'updatedAt'>): Promise<GymInfo> {
+    const db = await this.session.db();
+    const row = await run(() =>
+      db
+        .from('gym_info')
+        .upsert(
+          { id: 1, hours: info.hours, address: info.address, phone: info.phone, email: info.email, facebook_url: info.facebookUrl, note: info.note, updated_at: new Date().toISOString() },
+          { onConflict: 'id' },
+        )
+        .select('hours, address, phone, email, facebook_url, note, updated_at')
+        .single(),
+    );
+    return toGymInfo(row as Record<string, unknown>);
+  }
+}
+
+const toGymInfo = (r: Record<string, unknown>): GymInfo => ({
+  hours: Array.isArray(r.hours) ? (r.hours as GymInfo['hours']) : [],
+  address: String(r.address ?? ''),
+  phone: String(r.phone ?? ''),
+  email: String(r.email ?? ''),
+  facebookUrl: String(r.facebook_url ?? ''),
+  note: String(r.note ?? ''),
+  updatedAt: r.updated_at ? String(r.updated_at) : null,
+});
+
 const toAnnouncement = (r: Record<string, unknown>): Announcement => ({
   id: String(r.id),
   title: String(r.title),
@@ -359,11 +396,13 @@ export class SupabaseCloud implements ICloud {
   readonly logbook: ICloudLogbook;
   readonly members: ICloudMembers;
   readonly announcements: ICloudAnnouncements;
+  readonly gymInfo: ICloudGymInfo;
 
   constructor(credentials: CloudCredentials) {
     const session = new CloudSession(credentials);
     this.logbook = new SupabaseLogbook(session);
     this.members = new SupabaseMembers(session, credentials);
     this.announcements = new SupabaseAnnouncements(session);
+    this.gymInfo = new SupabaseGymInfo(session);
   }
 }

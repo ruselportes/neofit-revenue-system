@@ -6,6 +6,8 @@ import type {
   CloudUpload,
   ICloud,
   ICloudAnnouncements,
+  ICloudGymInfo,
+  GymInfo,
   ICloudLogbook,
   ICloudMembers,
   InviteResult,
@@ -128,5 +130,16 @@ export class FakeCloud implements ICloud {
       return a;
     },
     remove: async (id) => (this.guard(), void (this.announcementList = this.announcementList.filter((a) => a.id !== id))),
+  };
+
+  gym: GymInfo = { hours: [], address: '', phone: '', email: '', facebookUrl: '', note: '', updatedAt: null };
+
+  readonly gymInfo: ICloudGymInfo = {
+    get: async () => (this.guard(), this.gym),
+    save: async (info) => {
+      this.guard();
+      this.gym = { ...info, updatedAt: '2026-11-04T10:00:00.000Z' };
+      return this.gym;
+    },
   };
 }

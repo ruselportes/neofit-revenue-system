@@ -19,6 +19,7 @@ export type OwnerHistoryParams = {
 export type MemberStackParams = {
   MemberTabs: undefined;
   Receipt: { paymentId: string };
+  Notifications: undefined;
 };
 
 export type MemberTabParams = {

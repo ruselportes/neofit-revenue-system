@@ -59,6 +59,7 @@ describe('without a cloud connection', () => {
       ['GET', '/api/logbook', undefined],
       ['GET', '/api/logbook/totals', undefined],
       ['GET', '/api/announcements', undefined],
+      ['GET', '/api/gym-info', undefined],
       ['POST', '/api/members/1/invite', {}],
     ] as const) {
       expect((await api.request(method, path, body, token)).status).toBe(503);
@@ -322,6 +323,35 @@ describe('with a cloud connection', () => {
       await api.request('PUT', '/api/rates', { rates }, token);
       await until(() => cloud.rates.length === 4);
       expect(cloud.rates[0]).toMatchObject({ category: 'Regular Plan', monthly: 750 });
+    });
+  });
+
+  describe('gym information', () => {
+    const week = (open = '06:00', close = '21:00') =>
+      Array.from({ length: 7 }, (_, day) => (day === 0 ? { closed: true } : { closed: false, open, close }));
+
+    it('starts empty, then saves the hours and contact details the members will see', async () => {
+      expect((await api.request('GET', '/api/gym-info', undefined, token)).body.hours).toEqual([]);
+      const saved = await api.request(
+        'PUT',
+        '/api/gym-info',
+        { hours: week(), address: 'Purok 1, Tagum Sur, Trinidad, Bohol', phone: '0908 305 2660', email: 'neofitgym@gmail.com', facebookUrl: 'https://www.facebook.com/neofit', note: 'Closed on holidays.' },
+        token,
+      );
+      expect(saved.status).toBe(200);
+      expect(saved.body.hours[0]).toEqual({ day: 0, closed: true, open: null, close: null });
+      expect(saved.body.hours[1]).toEqual({ day: 1, closed: false, open: '06:00', close: '21:00' });
+      expect((await api.request('GET', '/api/gym-info', undefined, token)).body.address).toBe('Purok 1, Tagum Sur, Trinidad, Bohol');
+    });
+
+    it('refuses wrong hours, a bad phone number and a link that is not https', async () => {
+      const bad = (body: object) => api.request('PUT', '/api/gym-info', body, token);
+      expect((await bad({ hours: week().slice(0, 3) })).status).toBe(400);
+      expect((await bad({ hours: week('21:00', '06:00') })).body.error).toMatch(/closing time must be after/);
+      expect((await bad({ hours: week('6am', '9pm') })).status).toBe(400);
+      expect((await bad({ hours: [], phone: 'call me' })).status).toBe(400);
+      expect((await bad({ hours: [], facebookUrl: 'javascript:alert(1)' })).body.error).toMatch(/https/);
+      expect((await bad({ hours: [], email: 'not-an-email' })).status).toBe(400);
     });
   });
 

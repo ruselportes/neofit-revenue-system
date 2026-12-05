@@ -10,6 +10,7 @@ import MemberLoginScreen from '../screens/auth/MemberLoginScreen';
 import MemberAccountScreen from '../screens/member/MemberAccountScreen';
 import SetPasswordScreen from '../screens/member/SetPasswordScreen';
 import { MemberHomeScreen, MemberPaymentsScreen, MemberRatesScreen, ReceiptScreen } from '../screens/member/MemberScreens';
+import NotificationsScreen from '../screens/member/NotificationsScreen';
 import DashboardScreen from '../screens/owner/DashboardScreen';
 import { OwnerHistoryScreen, UploadDetailScreen } from '../screens/owner/OwnerHistoryScreens';
 import OwnerSettingsScreen from '../screens/owner/OwnerSettingsScreen';
@@ -128,6 +129,7 @@ function MemberNavigator() {
     <MemberStack.Navigator screenOptions={stackOptions}>
       <MemberStack.Screen name="MemberTabs" component={MemberTabs} options={{ headerShown: false }} />
       <MemberStack.Screen name="Receipt" component={ReceiptScreen} options={{ title: 'Receipt' }} />
+      <MemberStack.Screen name="Notifications" component={NotificationsScreen} options={{ title: 'Notifications' }} />
     </MemberStack.Navigator>
   );
 }

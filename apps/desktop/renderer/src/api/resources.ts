@@ -1,6 +1,7 @@
 import type { ApiClient } from './ApiClient';
 import type {
   Announcement,
+  GymInfo,
   DayTotal,
   LogbookDay,
   LogbookRow,
@@ -109,6 +110,12 @@ export class CloudApi {
     return this.http.post(`/api/members/${memberId}/invite`, email ? { email } : {});
   }
 
+  gymInfo(): Promise<GymInfo> {
+    return this.http.get('/api/gym-info');
+  }
+  saveGymInfo(info: Omit<GymInfo, 'updatedAt'>): Promise<GymInfo> {
+    return this.http.put('/api/gym-info', info);
+  }
   announcements(): Promise<Announcement[]> {
     return this.http.get('/api/announcements');
   }

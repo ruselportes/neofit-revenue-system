@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Linking, Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { RatePeriod } from '../../memberView';
+import { DAY_NAMES, dayHoursText, openStatus, type GymInfo } from '../../gymInfo';
 import { Card, colors } from '../../ui';
 
 /** A payment in the member's list. The one that covers today has a solid date tile and a "Current" tag. */
@@ -137,6 +138,93 @@ export function NewsCard({ label, title, body, date }: { label?: string; title: 
         <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '700' }}>{date}</Text>
       </View>
       <Text style={{ color: colors.text, fontSize: 13, lineHeight: 19 }}>{body}</Text>
+    </Card>
+  );
+}
+
+/** The bell on Home, with a red count of unread notifications. */
+export function Bell({ count, onPress }: { count: number; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={count > 0 ? `Notifications, ${count} new` : 'Notifications'}
+      onPress={onPress}
+      hitSlop={8}
+      style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}
+    >
+      <Ionicons name={count > 0 ? 'notifications' : 'notifications-outline'} size={24} color={count > 0 ? colors.warn : colors.text} />
+      {count > 0 ? (
+        <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: '#fff', fontSize: 11, fontWeight: '900' }}>{count > 9 ? '9+' : count}</Text>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+function ContactRow({ icon, label, value, url }: { icon: 'location-outline' | 'call-outline' | 'mail-outline' | 'logo-facebook'; label: string; value: string; url?: string }) {
+  const content = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}>
+      <Ionicons name={icon} size={20} color={colors.accent} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: colors.muted, fontSize: 11, fontWeight: '700', letterSpacing: 1 }}>{label.toUpperCase()}</Text>
+        <Text style={{ color: url ? colors.accent : colors.text, fontSize: 14, fontWeight: '600' }}>{value}</Text>
+      </View>
+    </View>
+  );
+  return url ? (
+    <Pressable accessibilityRole="link" onPress={() => Linking.openURL(url).catch(() => undefined)}>
+      {content}
+    </Pressable>
+  ) : (
+    content
+  );
+}
+
+/** The gym's hours with an Open now / Closed now label, and its contact details. */
+export function GymCard({ info, now = new Date() }: { info: GymInfo; now?: Date }) {
+  const [week, setWeek] = useState(false);
+  const status = openStatus(info.hours, now);
+  const today = info.hours.find((h) => h.day === now.getDay());
+  const tone = status.state === 'open' ? colors.ok : status.state === 'closed' ? colors.danger : colors.muted;
+  const label = status.state === 'open' ? 'Open now' : status.state === 'closed' ? 'Closed now' : 'Hours coming soon';
+  const detail =
+    status.state === 'open' ? `Until ${status.until}` : status.state === 'closed' ? (status.next ? `Opens ${status.next}` : '') : 'Ask at the front desk.';
+  const hasContact = info.address || info.phone || info.email || info.facebookUrl;
+
+  return (
+    <Card style={{ gap: 12 }}>
+      <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '800' }}>NEOFIT FITNESS GYM</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: tone }} />
+        <Text style={{ color: tone, fontSize: 18, fontWeight: '900' }}>{label}</Text>
+        {detail ? <Text style={{ flex: 1, color: colors.muted, fontSize: 13 }}>{detail}</Text> : null}
+      </View>
+      {status.state !== 'unset' ? (
+        <>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <Text style={{ color: colors.muted }}>Today</Text>
+            <Text style={{ color: colors.text, fontWeight: '800' }}>{dayHoursText(today)}</Text>
+          </View>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: week }} onPress={() => setWeek(!week)} style={{ minHeight: 36, justifyContent: 'center' }}>
+            <Text style={{ color: colors.accent, fontWeight: '800' }}>{week ? 'Hide the week ▴' : 'See all hours ▾'}</Text>
+          </Pressable>
+          {week
+            ? [1, 2, 3, 4, 5, 6, 0].map((d) => (
+                <View key={d} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <Text style={{ color: d === now.getDay() ? colors.text : colors.muted, fontWeight: d === now.getDay() ? '800' : '400' }}>{DAY_NAMES[d]}</Text>
+                  <Text style={{ color: colors.text }}>{dayHoursText(info.hours.find((h) => h.day === d))}</Text>
+                </View>
+              ))
+            : null}
+        </>
+      ) : null}
+      {info.note ? <Text style={{ color: colors.muted, fontSize: 13 }}>{info.note}</Text> : null}
+      {hasContact ? <View style={{ height: 1, backgroundColor: colors.border }} /> : null}
+      {info.address ? <ContactRow icon="location-outline" label="Address" value={info.address} /> : null}
+      {info.phone ? <ContactRow icon="call-outline" label="Call" value={info.phone} url={`tel:${info.phone.replace(/[^\d+]/g, '')}`} /> : null}
+      {info.email ? <ContactRow icon="mail-outline" label="Email" value={info.email} url={`mailto:${info.email}`} /> : null}
+      {/^https:\/\//i.test(info.facebookUrl) ? <ContactRow icon="logo-facebook" label="Facebook" value="Neofit Fitness Gym" url={info.facebookUrl} /> : null}
     </Card>
   );
 }

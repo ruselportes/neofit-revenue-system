@@ -86,6 +86,23 @@ export interface DayTotal {
   total: number;
 }
 
+export interface GymDayHours {
+  day: number;
+  closed: boolean;
+  open: string | null;
+  close: string | null;
+}
+
+export interface GymInfo {
+  hours: GymDayHours[];
+  address: string;
+  phone: string;
+  email: string;
+  facebookUrl: string;
+  note: string;
+  updatedAt: string | null;
+}
+
 export interface Announcement {
   id: string;
   title: string;

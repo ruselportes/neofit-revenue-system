@@ -89,8 +89,33 @@ export interface ICloudAnnouncements {
   remove(id: string): Promise<void>;
 }
 
+/** One day of the gym's opening hours, Sunday (0) to Saturday (6). Times are "HH:MM". */
+export interface GymDayHours {
+  day: number;
+  closed: boolean;
+  open: string | null;
+  close: string | null;
+}
+
+/** Opening hours and contact details shown to members. `hours` is empty until the administrator sets it. */
+export interface GymInfo {
+  hours: GymDayHours[];
+  address: string;
+  phone: string;
+  email: string;
+  facebookUrl: string;
+  note: string;
+  updatedAt: string | null;
+}
+
+export interface ICloudGymInfo {
+  get(): Promise<GymInfo>;
+  save(info: Omit<GymInfo, 'updatedAt'>): Promise<GymInfo>;
+}
+
 export interface ICloud {
   readonly logbook: ICloudLogbook;
   readonly members: ICloudMembers;
   readonly announcements: ICloudAnnouncements;
+  readonly gymInfo: ICloudGymInfo;
 }

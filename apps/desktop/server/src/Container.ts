@@ -33,6 +33,7 @@ import {
 } from './services/RevenueService';
 import { BcryptHasher, TokenService, type IPasswordHasher } from './services/security';
 import { SettingsService } from './services/SettingsService';
+import { GymInfoService } from './services/GymInfoService';
 
 /** Parts that can be replaced: tests use fast hashing, a fixed clock and a fake cloud. */
 export interface ContainerOverrides {
@@ -63,6 +64,7 @@ export class Container {
     logbook: LogbookService;
     memberAccess: MemberAccessService;
     announcements: AnnouncementService;
+    gymInfo: GymInfoService;
   };
 
   constructor(
@@ -103,6 +105,7 @@ export class Container {
         logbook,
         memberAccess: new MemberAccessService(remote.members, memberRepo, paymentRepo, this.members),
         announcements: new AnnouncementService(remote.announcements),
+        gymInfo: new GymInfoService(remote.gymInfo),
       };
       logbookSource = logbook;
     }
@@ -125,6 +128,9 @@ export class Container {
   }
   get announcements(): AnnouncementService {
     return this.needCloud().announcements;
+  }
+  get gymInfo(): GymInfoService {
+    return this.needCloud().gymInfo;
   }
 
   /** First-run work: official rates and the administrator account. */

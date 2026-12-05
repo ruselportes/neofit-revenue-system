@@ -47,6 +47,15 @@ const db = {
     { category: 'Student/Senior Plan', type: 'With Treadmill', monthly: 800, semi: 400, daily: 80 },
   ],
   announcements: [{ id: randomUUID(), title: 'Holiday hours', body: 'The gym closes at 6 PM on Nov 1.', posted_at: iso(-2) }],
+  gym_info: [{
+    id: 1,
+    hours: [0, 1, 2, 3, 4, 5, 6].map((day) => (day === 0 ? { day, closed: true, open: null, close: null } : { day, closed: false, open: '06:00', close: '21:00' })),
+    address: 'Purok 1, Tagum Sur, Trinidad, Bohol',
+    phone: '0908 305 2660',
+    email: 'neofitgym@gmail.com',
+    facebook_url: 'https://www.facebook.com/profile.php?id=61577779222256',
+    note: 'Closed on holidays.',
+  }],
 };
 
 function addPage(offset, staffId, rows) {

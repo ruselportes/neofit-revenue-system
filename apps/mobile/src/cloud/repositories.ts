@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { IUploadGateway, LogbookUpload, UploadTotal } from '@neofit/core';
 import { v5 as uuidv5 } from 'uuid';
+import type { GymInfo } from '../gymInfo';
 import type {
   AnnouncementRow,
   EntryRow,
@@ -255,6 +256,20 @@ export class MemberRepository {
   async announcements(): Promise<AnnouncementRow[]> {
     const rows = check(await this.db.from('announcements').select('id, title, body, posted_at').order('posted_at', { ascending: false }));
     return ((rows ?? []) as Row[]).map((r) => ({ id: String(r.id), title: String(r.title), body: String(r.body), postedAt: String(r.posted_at) }));
+  }
+
+  /** The gym's opening hours and contact details. Null when they cannot be read (Home then leaves the card out). */
+  async gymInfo(): Promise<GymInfo | null> {
+    const row = check(await this.db.from('gym_info').select('hours, address, phone, email, facebook_url, note').eq('id', 1).maybeSingle()) as Row | null;
+    if (!row) return null;
+    return {
+      hours: Array.isArray(row.hours) ? (row.hours as GymInfo['hours']) : [],
+      address: String(row.address ?? ''),
+      phone: String(row.phone ?? ''),
+      email: String(row.email ?? ''),
+      facebookUrl: String(row.facebook_url ?? ''),
+      note: String(row.note ?? ''),
+    };
   }
 
   /** The one field a member may change. */

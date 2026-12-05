@@ -8,6 +8,7 @@ import { WordRevenueReport } from '../reports/WordRevenueReport';
 import type { ReportExporter } from '../reports/ReportExporter';
 import type { RevenueReport, RevenueService } from '../services/RevenueService';
 import type { SettingsService } from '../services/SettingsService';
+import type { GymInfoService } from '../services/GymInfoService';
 import { parseId } from '../util/validate';
 import type { AuthedRequest } from './middleware';
 
@@ -92,6 +93,7 @@ export interface CloudFeatures {
   readonly logbook: LogbookService;
   readonly memberAccess: MemberAccessService;
   readonly announcements: AnnouncementService;
+  readonly gymInfo: GymInfoService;
 }
 
 export class CloudController extends Controller {
@@ -109,6 +111,9 @@ export class CloudController extends Controller {
     r.post('/members/:id/invite', async (req, res) => {
       res.json(await this.cloud.memberAccess.invite(parseId(req.params.id), req.body));
     });
+
+    r.get('/gym-info', async (_req, res) => void res.json(await this.cloud.gymInfo.get()));
+    r.put('/gym-info', async (req, res) => void res.json(await this.cloud.gymInfo.save(req.body)));
 
     r.get('/announcements', async (_req, res) => void res.json(await this.cloud.announcements.list()));
     r.post('/announcements', async (req, res) => void res.status(201).json(await this.cloud.announcements.post(req.body)));

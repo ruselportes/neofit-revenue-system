@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useIsFocused, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MembershipSummary, type ReceiptData } from '@neofit/core';
 import { dateOfIso, longDate, pesoText, shortDate, todayText } from '../../format';
@@ -10,7 +10,10 @@ import type { MemberStackParams } from '../../navigation/types';
 import { notify } from '../../platform/confirm';
 import { messageOf, useAsync, useAuthState, useServices } from '../../state';
 import { Badge, Body, Button, Card, GroupHeader, Loading, Notice, Row, Screen, StatusTone, Title, colors, statusColor } from '../../ui';
-import { NewsCard, PaymentRow, PeriodSwitch, RateCard, Ticket, TicketLine } from './parts';
+import { Bell, GymCard, NewsCard, PaymentRow, PeriodSwitch, RateCard, Ticket, TicketLine } from './parts';
+import type { AnnouncementRow } from '../../cloud/types';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { seenKey, unreadCount } from '../../gymInfo';
 
 function useMemberAccountId(): string {
   const state = useAuthState();
@@ -18,7 +21,7 @@ function useMemberAccountId(): string {
   return state.account.id;
 }
 
-/** Plan, days left, the last payment and the latest announcement. */
+/** Plan and days left, the last payment, and the gym's hours and contact details. The bell holds the plan warning and the announcements. */
 export function MemberHomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<MemberStackParams>>();
   const { members, notifications } = useServices();
@@ -27,14 +30,22 @@ export function MemberHomeScreen() {
   const initial = state.kind === 'member' ? state.account : null;
   const data = useAsync(async () => {
     // The rates are only for the renewal price; if they cannot be loaded, Home simply leaves the price out.
-    const [account, payments, news, rates] = await Promise.all([
+    // The news and the gym details are extras: if they cannot be loaded, Home shows the membership without them.
+    const [account, payments, news, gym] = await Promise.all([
       members.accountById(accountId),
       members.payments(accountId),
-      members.announcements(),
-      members.rates().catch(() => []),
+      members.announcements().catch((): AnnouncementRow[] => []),
+      members.gymInfo().catch(() => null),
     ]);
-    return { account: account ?? initial, last: payments[0] ?? null, news: news[0] ?? null, rates };
+    return { account: account ?? initial, last: payments[0] ?? null, posted: news.map((n) => n.postedAt), gym };
   }, [accountId]);
+
+  // When the member last opened the notifications, read again each time Home comes back into view.
+  const focused = useIsFocused();
+  const [lastSeen, setLastSeen] = useState<string | null>(null);
+  useEffect(() => {
+    if (focused) AsyncStorage.getItem(seenKey(accountId)).then(setLastSeen).catch(() => undefined);
+  }, [focused, accountId]);
 
   // Turn on reminders once, quietly: a refusal or an emulator only means the Home notice has to do.
   useEffect(() => {
@@ -51,11 +62,16 @@ export function MemberHomeScreen() {
   const plan = splitPlan(account.plan);
   const remaining = periodRemaining(account, data.data?.last ?? null, today);
   const start = data.data?.last?.periodStart ?? account.joinedDate;
-  const price = summary.needsRenewalNotice ? renewalPrice(account.plan, data.data?.rates ?? []) : null;
+  const unread = unreadCount(data.data?.posted ?? [], lastSeen, summary.needsRenewalNotice, today);
 
   return (
     <Screen brand onRefresh={data.reload} refreshing={data.loading}>
-      <Title sub="Welcome to NeoFit">{`Hi, ${account.name.split(' ')[0]}`}</Title>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+        <View style={{ flex: 1 }}>
+          <Title sub="Welcome to NeoFit">{`Hi, ${account.name.split(' ')[0]}`}</Title>
+        </View>
+        <Bell count={unread} onPress={() => navigation.navigate('Notifications')} />
+      </View>
       {data.error ? <Notice kind="error">{data.error}</Notice> : null}
 
       <Card>
@@ -88,13 +104,6 @@ export function MemberHomeScreen() {
         </View>
       </Card>
 
-      {summary.needsRenewalNotice ? (
-        <Notice kind={status === 'Expired' ? 'error' : 'warn'}>
-          {status === 'Expired' ? 'Your plan has ended.' : 'Your plan ends soon.'} Please renew at the NeoFit front desk on your next visit
-          {price === null ? '.' : `: ${pesoText(price)}.`} Payments are not made in this app.
-        </Notice>
-      ) : null}
-
       {data.data?.last ? (
         <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Receipt', { paymentId: data.data!.last!.id })}>
           <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 }}>
@@ -107,7 +116,7 @@ export function MemberHomeScreen() {
         </Pressable>
       ) : null}
 
-      {data.data?.news ? <NewsCard label="Latest news" title={data.data.news.title} body={data.data.news.body} date={shortDate(dateOfIso(data.data.news.postedAt))} /> : null}
+      {data.data?.gym ? <GymCard info={data.data.gym} /> : null}
     </Screen>
   );
 }

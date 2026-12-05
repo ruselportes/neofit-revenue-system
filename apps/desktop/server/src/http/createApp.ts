@@ -43,6 +43,9 @@ export function createApp(c: Container): Express {
         get announcements() {
           return c.announcements;
         },
+        get gymInfo() {
+          return c.gymInfo;
+        },
       },
       () => formatDate(c.clock.now()),
     ),
