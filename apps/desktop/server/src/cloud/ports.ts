@@ -113,9 +113,27 @@ export interface ICloudGymInfo {
   save(info: Omit<GymInfo, 'updatedAt'>): Promise<GymInfo>;
 }
 
+/** A staff account on the phone app (role "staff"). The owner's own account is never listed. */
+export interface StaffAccount {
+  id: string;
+  email: string;
+  fullName: string;
+  isActive: boolean;
+}
+
+export interface ICloudStaff {
+  list(): Promise<StaffAccount[]>;
+  /** Makes the account and emails a sign-in code. codeSent is false when the account was made but the email failed. */
+  add(fullName: string, email: string): Promise<{ codeSent: boolean }>;
+  setActive(id: string, isActive: boolean): Promise<void>;
+  /** Emails a new sign-in code (a lost code or a forgotten password). */
+  resendCode(id: string): Promise<void>;
+}
+
 export interface ICloud {
   readonly logbook: ICloudLogbook;
   readonly members: ICloudMembers;
   readonly announcements: ICloudAnnouncements;
   readonly gymInfo: ICloudGymInfo;
+  readonly staff: ICloudStaff;
 }

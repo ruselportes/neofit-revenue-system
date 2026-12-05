@@ -178,6 +178,30 @@ export class ProfileRepository {
     if (!rows || rows.length === 0) throw new CloudFailure('The account could not be changed.');
   }
 
+  /**
+   * Adds a staff account (owner only). The staff-access function makes the account and emails a sign-in code; the new
+   * staff member signs in with it and creates their own password. `codeSent` is false if the email could not be sent.
+   */
+  async addStaff(fullName: string, email: string): Promise<{ codeSent: boolean }> {
+    const data = await this.callStaffAccess<{ codeSent?: boolean }>({ action: 'add', fullName, email });
+    return { codeSent: data.codeSent !== false };
+  }
+
+  /** Emails a new sign-in code to a staff account (a lost code or a forgotten password). */
+  async resendStaffCode(id: string): Promise<void> {
+    await this.callStaffAccess({ action: 'resend', profileId: id });
+  }
+
+  private async callStaffAccess<T>(body: Record<string, unknown>): Promise<T> {
+    const { data, error } = await this.db.functions.invoke('staff-access', { body });
+    if (!error) return data as T;
+    // The function's own message (such as "That email address belongs to a member") is in the response body.
+    const response = (error as { context?: unknown }).context;
+    const message = response instanceof Response ? ((await response.json().catch(() => null)) as { error?: string } | null)?.error : undefined;
+    if (message) throw new CloudFailure(message);
+    throw new CloudFailure(/fetch|network/i.test(error.message) ? 'Cannot reach the server. Check your connection and try again.' : error.message);
+  }
+
   async rename(id: string, fullName: string): Promise<void> {
     const rows = check(await this.db.from('profiles').update({ full_name: fullName }).eq('id', id).select('id'));
     if (!rows || rows.length === 0) throw new CloudFailure('Your name could not be saved.');

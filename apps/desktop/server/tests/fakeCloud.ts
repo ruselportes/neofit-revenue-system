@@ -7,6 +7,8 @@ import type {
   ICloud,
   ICloudAnnouncements,
   ICloudGymInfo,
+  ICloudStaff,
+  StaffAccount,
   GymInfo,
   ICloudLogbook,
   ICloudMembers,
@@ -15,7 +17,7 @@ import type {
   MemberPaymentRow,
   NewCloudEntry,
 } from '../src/cloud/ports';
-import { CloudUnavailableError } from '../src/errors';
+import { CloudError, CloudUnavailableError } from '../src/errors';
 import type { RateRecord } from '../src/models';
 
 /** In-memory stand-in for Supabase. `offline = true` makes every call fail like a lost connection. */
@@ -130,6 +132,36 @@ export class FakeCloud implements ICloud {
       return a;
     },
     remove: async (id) => (this.guard(), void (this.announcementList = this.announcementList.filter((a) => a.id !== id))),
+  };
+
+  staffList: StaffAccount[] = [];
+  /** Emails a test asks to be "in use" already, as the staff-access function would refuse them. */
+  takenEmails = new Set<string>();
+  codesSent: string[] = [];
+
+  readonly staff: ICloudStaff = {
+    list: async () => (this.guard(), [...this.staffList].sort((a, b) => a.fullName.localeCompare(b.fullName))),
+    add: async (fullName, email) => {
+      this.guard();
+      if (this.takenEmails.has(email) || this.staffList.some((s) => s.email === email)) {
+        throw new CloudError('That email address already has a staff or owner account.');
+      }
+      this.staffList.push({ id: randomUUID(), email, fullName, isActive: true });
+      this.codesSent.push(email);
+      return { codeSent: true };
+    },
+    setActive: async (id, isActive) => {
+      this.guard();
+      const s = this.staffList.find((x) => x.id === id);
+      if (!s) throw new CloudError('Staff account not found.');
+      s.isActive = isActive;
+    },
+    resendCode: async (id) => {
+      this.guard();
+      const s = this.staffList.find((x) => x.id === id);
+      if (!s) throw new CloudError('Staff account not found.');
+      this.codesSent.push(s.email);
+    },
   };
 
   gym: GymInfo = { hours: [], address: '', phone: '', email: '', facebookUrl: '', note: '', updatedAt: null };

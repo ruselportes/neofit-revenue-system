@@ -9,6 +9,7 @@ import {
   type DueAccount,
 } from '../functions/_shared/reminders';
 import { isAlreadyRegistered, mayManageMembers, parseAccessRequest } from '../functions/_shared/access';
+import { emailTakenMessage, parseStaffRequest } from '../functions/_shared/staff';
 
 const account = (over: Partial<DueAccount> = {}): DueAccount => ({
   id: 'a1',
@@ -107,5 +108,32 @@ describe('member-access rules', () => {
     expect(isAlreadyRegistered({ message: 'A user with this email address has already been registered' })).toBe(true);
     expect(isAlreadyRegistered({ message: 'rate limit' })).toBe(false);
     expect(isAlreadyRegistered(null)).toBe(false);
+  });
+});
+
+describe('staff-access rules', () => {
+  it('accepts a new staff member with a tidied name and a lowercased email', () => {
+    expect(parseStaffRequest({ action: 'add', email: '  Ana.Cruz@Gmail.com ', fullName: '  Ana   Cruz ' })).toEqual({
+      ok: true,
+      value: { action: 'add', email: 'ana.cruz@gmail.com', fullName: 'Ana Cruz' },
+    });
+  });
+  it('refuses a missing name or a bad email', () => {
+    expect(parseStaffRequest({ action: 'add', email: 'ana@gmail.com', fullName: '  ' }).ok).toBe(false);
+    expect(parseStaffRequest({ action: 'add', email: 'not-an-email', fullName: 'Ana' }).ok).toBe(false);
+    expect(parseStaffRequest({ action: 'add', fullName: 'Ana' }).ok).toBe(false);
+  });
+  it('sends a code again only for a real account id', () => {
+    expect(parseStaffRequest({ action: 'resend', profileId: '6f1c8a52-3d1e-4b7a-9c2f-0a1b2c3d4e5f' }).ok).toBe(true);
+    expect(parseStaffRequest({ action: 'resend', profileId: 'x' }).ok).toBe(false);
+  });
+  it('refuses unknown actions', () => {
+    expect(parseStaffRequest({ action: 'delete' }).ok).toBe(false);
+    expect(parseStaffRequest(null).ok).toBe(false);
+  });
+  it("never gives a member's or an existing account's email to new staff", () => {
+    expect(emailTakenMessage({ member: true, staff: false })).toMatch(/belongs to a member/);
+    expect(emailTakenMessage({ member: false, staff: true })).toMatch(/already has a staff or owner account/);
+    expect(emailTakenMessage({ member: false, staff: false })).toBeNull();
   });
 });

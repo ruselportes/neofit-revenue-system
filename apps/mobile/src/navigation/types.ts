@@ -2,7 +2,8 @@ import type { ReviewSession } from '@neofit/core';
 
 export type AuthStackParams = {
   Login: undefined;
-  MemberLogin: undefined;
+  /** step 'email' opens straight on the email code (from the staff sign-in screen). */
+  MemberLogin: { step?: 'email' } | undefined;
 };
 
 export type ScanStackParams = {

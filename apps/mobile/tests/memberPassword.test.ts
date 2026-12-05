@@ -115,7 +115,7 @@ describe('creating the password after an email code', () => {
   it('saves it, marks the account, and lets the member in', async () => {
     const t = build();
     await t.auth.verifyMemberCode('rose@example.com', '12345678');
-    await t.auth.setMemberPassword('long-enough-1');
+    await t.auth.setNewPassword('long-enough-1');
     expect(t.client.auth.updateUser).toHaveBeenCalledWith({ password: 'long-enough-1', data: { has_password: true } });
     expect(needs(t.auth)).toBe(false);
     expect(t.cache.data.has('neofit_password_pending')).toBe(false);
@@ -124,7 +124,7 @@ describe('creating the password after an email code', () => {
   it('accepts the same password as before and still marks the account', async () => {
     const t = build({ updateErrors: [new AuthApiError('New password should be different', 422, 'same_password')] });
     await t.auth.verifyMemberCode('rose@example.com', '12345678');
-    await t.auth.setMemberPassword('long-enough-1');
+    await t.auth.setNewPassword('long-enough-1');
     expect(t.client.auth.updateUser).toHaveBeenLastCalledWith({ data: { has_password: true } });
     expect(needs(t.auth)).toBe(false);
   });
@@ -132,13 +132,13 @@ describe('creating the password after an email code', () => {
   it('explains a password the server finds too weak', async () => {
     const t = build({ updateErrors: [new AuthApiError('Password should contain...', 422, 'weak_password')] });
     await t.auth.verifyMemberCode('rose@example.com', '12345678');
-    await expect(t.auth.setMemberPassword('long-enough-1')).rejects.toThrow('Choose a stronger password');
+    await expect(t.auth.setNewPassword('long-enough-1')).rejects.toThrow('Choose a stronger password');
   });
 
   it('keeps asking when saving fails', async () => {
     const t = build({ updateErrors: [new AuthRetryableFetchError('fetch failed', 0)] });
     await t.auth.verifyMemberCode('rose@example.com', '12345678');
-    await expect(t.auth.setMemberPassword('long-enough-1')).rejects.toThrow('Cannot reach the server.');
+    await expect(t.auth.setNewPassword('long-enough-1')).rejects.toThrow('Cannot reach the server.');
     expect(needs(t.auth)).toBe(true);
   });
 });
@@ -154,5 +154,35 @@ describe('changing the password', () => {
     const t = build({ saved: true });
     await t.auth.changeMemberPassword('long-enough-1', 'long-enough-2');
     expect(t.client.auth.updateUser).toHaveBeenCalledWith({ password: 'long-enough-2', data: { has_password: true } });
+  });
+});
+
+describe('a staff member and the password', () => {
+  const staffNeeds = (auth: AuthService) => {
+    const state = auth.current();
+    return state.kind === 'staff' ? state.needsPassword : undefined;
+  };
+
+  it('does not ask an existing staff account for a new password on launch', async () => {
+    // Made with a password in the dashboard, so the has_password mark is missing: that must not matter for staff.
+    const t = build({ profile: staff, saved: true });
+    await t.auth.start();
+    expect(t.auth.current().kind).toBe('staff');
+    expect(staffNeeds(t.auth)).toBe(false);
+  });
+
+  it('keeps asking after a code until the password is saved, even after the app is reopened', async () => {
+    const cache = new MemoryCache();
+    const first = build({ profile: staff, cache });
+    await first.auth.verifyMemberCode('staff@example.com', '12345678');
+    expect(staffNeeds(first.auth)).toBe(true);
+
+    const reopened = build({ profile: staff, cache, saved: true });
+    await reopened.auth.start();
+    expect(staffNeeds(reopened.auth)).toBe(true);
+
+    await reopened.auth.setNewPassword('long-enough-1');
+    expect(reopened.auth.current().kind).toBe('staff');
+    expect(staffNeeds(reopened.auth)).toBe(false);
   });
 });

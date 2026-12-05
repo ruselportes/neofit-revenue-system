@@ -7,7 +7,8 @@ import { parseAuthUrl } from './authLinks';
 export type AuthState =
   | { kind: 'loading' }
   | { kind: 'signedOut' }
-  | { kind: 'staff'; profile: Profile }
+  /** needsPassword: a staff member or the owner signed in with an email code and must create a password first. */
+  | { kind: 'staff'; profile: Profile; needsPassword?: boolean }
   /** needsPassword: the member must create a password before using the app (first time, or after an email code). */
   | { kind: 'member'; account: MemberAccount; needsPassword?: boolean };
 
@@ -27,7 +28,7 @@ export interface IdentityCache {
 }
 
 const IDENTITY_KEY = 'neofit_last_identity';
-/** Holds the user id of a member who signed in with a code and has not saved the new password yet. */
+/** Holds the user id of someone who signed in with a code and has not saved the new password yet. */
 const PASSWORD_PENDING_KEY = 'neofit_password_pending';
 const CONNECTION = 'Cannot reach the server. Check your connection and try again.';
 
@@ -98,8 +99,8 @@ export class AuthService {
   /**
    * The everyday sign-in on the first screen. A wrong password and an unknown address give the same message, so the
    * screen does not reveal who is a member. This screen opens first, so a staff member or the owner may type their
-   * password here too: the password is right, so they go to their own screens. (Only the email code refuses them,
-   * because a code would let them in without their password.)
+   * password here too: the password is right, so they go to their own screens. (They may also use the email code, as a
+   * new account or after forgetting the password: it always leads to creating a new password first.)
    */
   async signInMember(email: string, password: string): Promise<void> {
     let result;
@@ -119,13 +120,13 @@ export class AuthService {
     await this.resolve(data.user, undefined, false);
   }
 
-  /** Saves the password a member creates after signing in with a code, and lets them into the app. */
-  async setMemberPassword(newPassword: string): Promise<void> {
-    if (this.state.kind !== 'member') throw new AuthError('Sign in first.');
-    const account = this.state.account;
+  /** Saves the password created after signing in with a code (member, staff or owner), and lets them into the app. */
+  async setNewPassword(newPassword: string): Promise<void> {
+    const state = this.state;
+    if (state.kind !== 'member' && state.kind !== 'staff') throw new AuthError('Sign in first.');
     const userId = await this.savePassword(newPassword);
     await this.cache?.removeItem(PASSWORD_PENDING_KEY).catch(() => undefined);
-    await this.confirm(userId, { kind: 'member', account, needsPassword: false });
+    await this.confirm(userId, { ...state, needsPassword: false });
   }
 
   /** A signed-in member changes the password. The current one is checked first, so a phone left open is not enough. */
@@ -155,8 +156,10 @@ export class AuthService {
   }
 
   /**
-   * Signs a member in with the code from the email. A wrong or expired code is one clear message; a connection problem
-   * is another, so the member knows whether to retype or to wait. A staff account is refused here, as with the link.
+   * Signs in with the code from the email. A wrong or expired code is one clear message; a connection problem is
+   * another, so the person knows whether to retype or to wait. Members and staff both use it: a new staff account added
+   * by the owner gets a code the same way, and so does anyone who forgot the password. Either way a new password must be
+   * created next, so the code never replaces the password for longer than that one step.
    */
   async verifyMemberCode(email: string, code: string): Promise<void> {
     const token = cleanCode(code);
@@ -177,7 +180,7 @@ export class AuthService {
     // A code means "first time" or "forgot my password": either way a new password is created next. Noted on the phone
     // first, so closing the app does not skip that step.
     await this.cache?.setItem(PASSWORD_PENDING_KEY, data.user.id).catch(() => undefined);
-    await this.resolve(data.user, 'member', true);
+    await this.resolve(data.user, undefined, true);
   }
 
   /** Called with the address of an opened sign-in link. Returns false if it is not a sign-in link. */
@@ -230,6 +233,14 @@ export class AuthService {
 
   private async needsPassword(user: User): Promise<boolean> {
     if (user.user_metadata?.has_password !== true) return true;
+    return this.codePending(user);
+  }
+
+  /**
+   * True if this person signed in with a code and has not saved a new password yet. For staff and the owner this is
+   * the only test: their accounts were made with a password and do not carry the has_password mark.
+   */
+  private async codePending(user: User): Promise<boolean> {
     const pending = await this.cache?.getItem(PASSWORD_PENDING_KEY).catch(() => null);
     return pending === user.id;
   }
@@ -266,7 +277,7 @@ export class AuthService {
         await this.signOut();
         throw new AuthError('Staff sign in with their email and password.');
       }
-      return this.confirm(userId, { kind: 'staff', profile });
+      return this.confirm(userId, { kind: 'staff', profile, needsPassword: needsPassword ?? (await this.codePending(user)) });
     }
 
     const account = await this.members.accountForUser(userId);

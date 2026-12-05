@@ -2,6 +2,7 @@ import type { ApiClient } from './ApiClient';
 import type {
   Announcement,
   GymInfo,
+  StaffAccount,
   DayTotal,
   LogbookDay,
   LogbookRow,
@@ -32,6 +33,14 @@ export class AuthApi {
   /** Forgot password: the recovery key sets a new password and is replaced by a new key. */
   resetPassword(email: string, recoveryKey: string, newPassword: string, remember = false): Promise<SessionWithKey> {
     return this.http.post('/api/reset-password', { email, recoveryKey, newPassword, remember });
+  }
+  /** Forgot password, by email: sends a code to the gym owner's email (needs the internet). */
+  requestEmailReset(email: string): Promise<void> {
+    return this.http.post('/api/email-reset/request', { email });
+  }
+  /** The owner's code sets a new password for this computer's administrator account and signs in. */
+  verifyEmailReset(email: string, code: string, newPassword: string, remember = false): Promise<Session> {
+    return this.http.post('/api/email-reset/verify', { email, code, newPassword, remember });
   }
   /** The app opened with a saved login: who it is, and a renewed token. Refused (401) when the login has ended. */
   session(): Promise<Session> {
@@ -115,6 +124,18 @@ export class CloudApi {
   }
   saveGymInfo(info: Omit<GymInfo, 'updatedAt'>): Promise<GymInfo> {
     return this.http.put('/api/gym-info', info);
+  }
+  staff(): Promise<StaffAccount[]> {
+    return this.http.get('/api/staff');
+  }
+  addStaff(fullName: string, email: string): Promise<{ codeSent: boolean }> {
+    return this.http.post('/api/staff', { fullName, email });
+  }
+  setStaffActive(id: string, isActive: boolean): Promise<void> {
+    return this.http.put(`/api/staff/${id}/active`, { isActive });
+  }
+  sendStaffCode(id: string): Promise<void> {
+    return this.http.post(`/api/staff/${id}/code`, {});
   }
   announcements(): Promise<Announcement[]> {
     return this.http.get('/api/announcements');

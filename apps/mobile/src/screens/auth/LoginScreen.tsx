@@ -38,6 +38,10 @@ export default function LoginScreen({ navigation }: NativeStackScreenProps<AuthS
       <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="username" />
       <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" textContentType="password" onSubmitEditing={submit} />
       <Button title="Sign In" onPress={submit} busy={busy} />
+      {/* A new staff account gets an emailed code from the owner; the same code resets a forgotten password. */}
+      <Pressable accessibilityRole="link" onPress={() => navigation.navigate('MemberLogin', { step: 'email' })} style={{ alignItems: 'center', padding: 8 }}>
+        <Text style={{ color: colors.accent, fontWeight: '600', textAlign: 'center' }}>New staff or forgot your password? Get an email code</Text>
+      </Pressable>
       <Pressable accessibilityRole="link" onPress={() => navigation.navigate('MemberLogin')} style={{ alignItems: 'center', padding: 12 }}>
         <Text style={{ color: colors.accent, fontWeight: '600' }}>Back to member sign in</Text>
         <Body muted>For NeoFit members</Body>

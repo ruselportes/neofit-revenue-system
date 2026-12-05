@@ -22,7 +22,7 @@ export function createApp(c: Container): Express {
   app.use(express.json({ limit: '4mb' }));
 
   app.get('/api/health', (_req, res) => void res.json({ status: 'ok' }));
-  app.use('/api', new AuthController(c.auth).router());
+  app.use('/api', new AuthController(c.auth, c.emailReset).router());
 
   const protectedApi = express.Router();
   protectedApi.use(requireAuth(c.tokens, (claims) => c.auth.isCurrent(claims)));
@@ -45,6 +45,9 @@ export function createApp(c: Container): Express {
         },
         get gymInfo() {
           return c.gymInfo;
+        },
+        get staff() {
+          return c.staff;
         },
       },
       () => formatDate(c.clock.now()),

@@ -1,6 +1,6 @@
 # Supabase setup
 
-The cloud side of the system: the shared database, the two Edge Functions and the daily reminder schedule
+The cloud side of the system: the shared database, the three Edge Functions and the daily reminder schedule
 (SDD Sections 2, 3.1.1, 4.11 and 4.13). The desktop app works without it; the Logbook view, member invites,
 announcements and the member app need it.
 
@@ -25,14 +25,16 @@ rates, and every Row-Level Security policy of Table 11.0.
    update public.profiles set role = 'owner' where email = 'owner@yourgym.com';
    ```
 
-3. Staff accounts are created the same way and stay `staff`. The role is never read from the user-editable
-   `user_metadata`, so nobody can make themselves an owner.
+3. Staff accounts are added by the owner from the desktop **Staff** page or the phone's **Staff** tab (the
+   `staff-access` function). The staff member gets an emailed sign-in code and creates their own password. The role is
+   never read from the user-editable `user_metadata`, so nobody can make themselves an owner.
 
 ## 4. Deploy the Edge Functions
 
 ```bash
 supabase link --project-ref <PROJECT_REF>
 supabase functions deploy member-access
+supabase functions deploy staff-access
 supabase functions deploy send-reminders --no-verify-jwt
 supabase secrets set MEMBER_APP_URL=https://<where-the-member-web-app-is-hosted>
 ```

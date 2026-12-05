@@ -12,18 +12,29 @@ import { VersionLabel } from '../../UpdateModal';
  * (type the email, then the code), after which the app asks for a new password. There is no link to open, so the code
  * works from any email app and even when the email is read on another device.
  */
-export default function MemberLoginScreen({ navigation }: NativeStackScreenProps<AuthStackParams, 'MemberLogin'>) {
+export default function MemberLoginScreen({ navigation, route }: NativeStackScreenProps<AuthStackParams, 'MemberLogin'>) {
   const { auth } = useServices();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
   // 'code' is the second step. sentAt stays empty when the member says they already have a code (from the invite email),
   // because asking for a new one could cancel the one they hold.
-  const [step, setStep] = useState<'password' | 'email' | 'code'>('password');
+  const [step, setStep] = useState<'password' | 'email' | 'code'>(route.params?.step ?? 'password');
   const [sentAt, setSentAt] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+
+  // Coming back from the staff sign-in screen with "Get an email code": this screen is already open below it, so its
+  // first step was set long ago. Open the email step now.
+  const askedStep = route.params?.step;
+  useEffect(() => {
+    if (askedStep === 'email') {
+      setStep('email');
+      setSentAt(null);
+      setError(undefined);
+    }
+  }, [askedStep, route.params]);
 
   // Counts down the wait before another code may be asked for.
   useEffect(() => {

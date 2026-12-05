@@ -11,6 +11,7 @@ import LogbookView from './views/LogbookView';
 import MembersView from './views/MembersView';
 import RatesView from './views/RatesView';
 import RevenueView from './views/RevenueView';
+import StaffView from './views/StaffView';
 
 declare global {
   interface Window {
@@ -87,7 +88,7 @@ function UpdateBanner() {
 // The desktop shell tells the app which port the local API chose; a plain browser uses the default.
 const API_URL = window.neofit?.apiUrl ?? import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:3001';
 
-export type ViewName = 'dashboard' | 'members' | 'logbook' | 'rates' | 'revenue';
+export type ViewName = 'dashboard' | 'members' | 'logbook' | 'rates' | 'revenue' | 'staff';
 export interface Navigate {
   (view: ViewName, options?: { openForm?: boolean }): void;
 }
@@ -151,6 +152,18 @@ const NAV: Array<{ view: ViewName; label: string; icon: ReactNode }> = [
       <Icon>
         <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
         <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+      </Icon>
+    ),
+  },
+  {
+    view: 'staff',
+    label: 'Staff',
+    icon: (
+      <Icon>
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" />
+        <line x1="19" y1="3" x2="19" y2="9" />
+        <line x1="16" y1="6" x2="22" y2="6" />
       </Icon>
     ),
   },
@@ -287,7 +300,15 @@ export default function App() {
   };
 
   if (checking) return <div className="center">Starting…</div>;
-  if (!session) return <LoginView api={api} onSignedIn={signedIn} />;
+  // The update notice shows on the sign-in screen too: a locked-out administrator gets the fix by updating.
+  if (!session) {
+    return (
+      <>
+        <LoginView api={api} onSignedIn={signedIn} />
+        <UpdateBanner />
+      </>
+    );
+  }
 
   return (
     <AppContext.Provider value={{ api, email: session.email, signOut: () => void signOutNow() }}>
@@ -368,6 +389,7 @@ export default function App() {
           {view === 'logbook' && <LogbookView />}
           {view === 'revenue' && <RevenueView />}
           {view === 'rates' && <RatesView />}
+          {view === 'staff' && <StaffView />}
         </main>
         <UpdateBanner />
         {keyDialog && (

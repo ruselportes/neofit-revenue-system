@@ -5,14 +5,17 @@ import { Notice, PasswordInput, RecoveryKeyPanel } from '../components';
 import { messageOf } from '../state';
 import logoImg from '../assets/logo.png';
 
-type Mode = 'signin' | 'setup' | 'forgot' | 'key';
+type Mode = 'signin' | 'setup' | 'forgot' | 'key' | 'email';
 
 /** The running version, so it is easy to tell which build is open (and whether an update has arrived). */
 function LoginVersion() {
   return <div className="login-version">NeoFit Revenue System · v{window.neofit?.version ?? 'dev'}</div>;
 }
 
-/** Sign in, create the administrator account the first time, or reset a forgotten password with the recovery key. */
+/**
+ * Sign in, create the administrator account the first time, or reset a forgotten password: by a code emailed to the gym
+ * owner (needs the internet), or with the recovery key (works offline).
+ */
 export default function LoginView({ api, onSignedIn }: { api: Api; onSignedIn: (s: Session, remember: boolean) => void }) {
   const [mode, setMode] = useState<Mode | null>(null);
   const [email, setEmail] = useState('');
@@ -28,6 +31,10 @@ export default function LoginView({ api, onSignedIn }: { api: Api; onSignedIn: (
   const [cloudPassword, setCloudPassword] = useState('');
   const [pendingCloud, setPendingCloud] = useState<{ ownerEmail: string; ownerPassword: string } | null>(null);
   const [restarting, setRestarting] = useState(false);
+  // The email-code reset: 'ask' for the owner's email, then 'code' for the code and the new password.
+  const [emailStep, setEmailStep] = useState<'ask' | 'code'>('ask');
+  const [code, setCode] = useState('');
+  const [resetDone, setResetDone] = useState<Session | null>(null);
   const canConnect = typeof window.neofit?.checkCloudLogin === 'function' && typeof window.neofit?.saveCloudConfig === 'function';
   // "Keep me signed in on this computer". On by default: this is the owner's own PC. Only the desktop app can keep it.
   const canRemember = typeof window.neofit?.saveSession === 'function';
@@ -50,7 +57,35 @@ export default function LoginView({ api, onSignedIn }: { api: Api; onSignedIn: (
     setError(undefined);
     setPassword('');
     setConfirm('');
+    setCode('');
+    setEmailStep('ask');
     setMode(next);
+  };
+
+  const sendCode = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(undefined);
+    setBusy(true);
+    try {
+      await api.auth.requestEmailReset(email);
+      setEmailStep('code');
+    } catch (err) {
+      setError(messageOf(err));
+    }
+    setBusy(false);
+  };
+
+  const resetByCode = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(undefined);
+    if (password !== confirm) return setError('The passwords do not match.');
+    setBusy(true);
+    try {
+      setResetDone(await api.auth.verifyEmailReset(email, code, password, keep));
+    } catch (err) {
+      setError(messageOf(err));
+    }
+    setBusy(false);
   };
 
   const submit = async (e: FormEvent) => {
@@ -111,6 +146,91 @@ export default function LoginView({ api, onSignedIn }: { api: Api; onSignedIn: (
     );
   }
 
+  if (resetDone) {
+    return (
+      <div className="login">
+        <LoginVersion />
+        <div className="card">
+          <img className="login-logo" src={logoImg} alt="NeoFit Fitness Gym" />
+          <div>
+            <h1>Password changed</h1>
+            <p className="hint">Next time, sign in on this computer with:</p>
+          </div>
+          <Notice kind="ok">
+            Email: <strong>{resetDone.email}</strong>
+            <br />
+            Password: the one you just made
+          </Notice>
+          <button className="btn primary" onClick={() => onSignedIn(resetDone, keep)}>Continue</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (mode === 'email') {
+    return (
+      <div className="login">
+        <LoginVersion />
+        <form className="card" onSubmit={emailStep === 'ask' ? sendCode : resetByCode}>
+          <img className="login-logo" src={logoImg} alt="NeoFit Fitness Gym" />
+          <div>
+            <h1>Reset your password</h1>
+            <p className="hint">
+              {emailStep === 'ask'
+                ? 'Enter the gym owner\u2019s email, the one used on the phone app. A code is sent there. This needs the internet.'
+                : `If ${email.trim()} is the owner's email, a code is on its way. It may take a minute.`}
+            </p>
+          </div>
+          {error && <Notice kind="error">{error}</Notice>}
+          {emailStep === 'ask' ? (
+            <label className="field">
+              <span>Owner email</span>
+              <input className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
+            </label>
+          ) : (
+            <>
+              <label className="field">
+                <span>Code from the email</span>
+                <input
+                  className="input key-input"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                  required
+                  autoFocus
+                />
+              </label>
+              <label className="field">
+                <span>New password</span>
+                <PasswordInput autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} required />
+              </label>
+              <label className="field">
+                <span>Confirm password</span>
+                <PasswordInput autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
+                <span className="hint">At least 8 characters.</span>
+              </label>
+              {canRemember && (
+                <label className="check">
+                  <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+                  <span>Keep me signed in on this computer</span>
+                </label>
+              )}
+            </>
+          )}
+          <button className="btn primary" disabled={busy}>
+            {busy ? 'Please wait…' : emailStep === 'ask' ? 'Email me a code' : 'Reset password'}
+          </button>
+          {emailStep === 'code' && (
+            <button type="button" className="link" onClick={() => { setEmailStep('ask'); setError(undefined); }}>Send a new code</button>
+          )}
+          <button type="button" className="link" onClick={() => goTo('forgot')}>Use the recovery key instead</button>
+          <button type="button" className="link" onClick={() => goTo('signin')}>Back to sign in</button>
+        </form>
+      </div>
+    );
+  }
+
   if (mode === 'key' && issued) {
     return (
       <div className="login">
@@ -119,7 +239,7 @@ export default function LoginView({ api, onSignedIn }: { api: Api; onSignedIn: (
           <img className="login-logo" src={logoImg} alt="NeoFit Fitness Gym" />
           <div>
             <h1>Save your recovery key</h1>
-            <p className="hint">If you forget the password, this key lets you set a new one. There is no other way to get back in.</p>
+            <p className="hint">If you forget the password, this key lets you set a new one without the internet. With the internet, a code emailed to the gym owner also works.</p>
           </div>
           <RecoveryKeyPanel recoveryKey={issued.recoveryKey} doneLabel="Continue" onDone={() => void finishSetup()} />
         </div>
@@ -207,10 +327,13 @@ export default function LoginView({ api, onSignedIn }: { api: Api; onSignedIn: (
           {busy ? 'Please wait…' : mode === 'setup' ? 'Create account' : mode === 'forgot' ? 'Reset password' : 'Sign in'}
         </button>
         {mode === 'signin' && (
-          <button type="button" className="link" onClick={() => goTo('forgot')}>Forgot password?</button>
+          <button type="button" className="link" onClick={() => goTo('email')}>Forgot password?</button>
         )}
         {mode === 'forgot' && (
-          <button type="button" className="link" onClick={() => goTo('signin')}>Back to sign in</button>
+          <>
+            <button type="button" className="link" onClick={() => goTo('email')}>No recovery key? Email a code to the owner</button>
+            <button type="button" className="link" onClick={() => goTo('signin')}>Back to sign in</button>
+          </>
         )}
       </form>
     </div>

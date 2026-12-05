@@ -9,6 +9,8 @@ import type { ReportExporter } from '../reports/ReportExporter';
 import type { RevenueReport, RevenueService } from '../services/RevenueService';
 import type { SettingsService } from '../services/SettingsService';
 import type { GymInfoService } from '../services/GymInfoService';
+import type { StaffService } from '../services/StaffService';
+import type { EmailResetService } from '../services/EmailResetService';
 import { parseId } from '../util/validate';
 import type { AuthedRequest } from './middleware';
 
@@ -18,7 +20,10 @@ export abstract class Controller {
 }
 
 export class AuthController extends Controller {
-  constructor(private readonly auth: AuthService) {
+  constructor(
+    private readonly auth: AuthService,
+    private readonly emailReset: EmailResetService,
+  ) {
     super();
   }
 
@@ -34,6 +39,14 @@ export class AuthController extends Controller {
     // Forgot password: the email and the recovery key set a new password.
     r.post('/reset-password', async (req, res) => {
       res.json(await this.auth.resetPassword(req.body?.email, req.body?.recoveryKey, req.body?.newPassword, req.body?.remember === true));
+    });
+    // Forgot password, the other way: the gym owner gets an emailed code (needs the internet).
+    r.post('/email-reset/request', async (req, res) => {
+      await this.emailReset.request(req.body?.email);
+      res.status(204).end();
+    });
+    r.post('/email-reset/verify', async (req, res) => {
+      res.json(await this.emailReset.verify(req.body?.email, req.body?.code, req.body?.newPassword, req.body?.remember === true));
     });
     return r;
   }
@@ -94,6 +107,7 @@ export interface CloudFeatures {
   readonly memberAccess: MemberAccessService;
   readonly announcements: AnnouncementService;
   readonly gymInfo: GymInfoService;
+  readonly staff: StaffService;
 }
 
 export class CloudController extends Controller {
@@ -114,6 +128,17 @@ export class CloudController extends Controller {
 
     r.get('/gym-info', async (_req, res) => void res.json(await this.cloud.gymInfo.get()));
     r.put('/gym-info', async (req, res) => void res.json(await this.cloud.gymInfo.save(req.body)));
+
+    r.get('/staff', async (_req, res) => void res.json(await this.cloud.staff.list()));
+    r.post('/staff', async (req, res) => void res.status(201).json(await this.cloud.staff.add(req.body)));
+    r.put('/staff/:id/active', async (req, res) => {
+      await this.cloud.staff.setActive(String(req.params.id), req.body);
+      res.status(204).end();
+    });
+    r.post('/staff/:id/code', async (req, res) => {
+      await this.cloud.staff.resendCode(String(req.params.id));
+      res.status(204).end();
+    });
 
     r.get('/announcements', async (_req, res) => void res.json(await this.cloud.announcements.list()));
     r.post('/announcements', async (req, res) => void res.status(201).json(await this.cloud.announcements.post(req.body)));

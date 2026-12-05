@@ -156,6 +156,7 @@ export default function RootNavigator() {
   if (state.kind === 'loading') content = <Screen><Loading variant="page" /></Screen>;
   else if (state.kind === 'signedOut') content = <AuthNavigator />;
   else if (state.kind === 'member') content = state.needsPassword ? <SetPasswordScreen /> : <MemberNavigator />;
+  else if (state.needsPassword) content = <SetPasswordScreen />;
   else content = state.profile.role === 'owner' ? <OwnerTabs /> : <StaffTabs />;
 
   return (

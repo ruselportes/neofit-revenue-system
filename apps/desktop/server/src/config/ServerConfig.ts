@@ -10,6 +10,11 @@ export interface CloudSettings {
 
 export interface ServerConfigValues {
   cloud?: CloudSettings;
+  /**
+   * The project URL and anon key alone (both public, built into the installer), passed even when the owner has not
+   * connected this computer. Used only for "Forgot password? Email me a code".
+   */
+  authKeys?: { url: string; anonKey: string };
   jwtSecret: string;
   dbPath: string;
   port: number;
@@ -51,6 +56,9 @@ export class ServerConfig implements ServerConfigValues {
         throw new ValidationError('SUPABASE_URL must start with https://.');
       }
     }
+    if (values.authKeys && !/^https:\/\//i.test(values.authKeys.url) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(values.authKeys.url)) {
+      throw new ValidationError('NEOFIT_AUTH_URL must start with https://.');
+    }
     return new ServerConfig(values);
   }
 
@@ -63,6 +71,10 @@ export class ServerConfig implements ServerConfigValues {
       corsOrigins: (env.CORS_ORIGINS ?? 'http://localhost:5173').split(',').map((s) => s.trim()).filter(Boolean),
       adminEmail: env.ADMIN_EMAIL || undefined,
       adminPassword: env.ADMIN_PASSWORD || undefined,
+      authKeys:
+        env.NEOFIT_AUTH_URL && env.NEOFIT_AUTH_ANON_KEY
+          ? { url: env.NEOFIT_AUTH_URL.replace(/\/+$/, ''), anonKey: env.NEOFIT_AUTH_ANON_KEY }
+          : undefined,
       cloud: env.SUPABASE_URL || env.SUPABASE_ANON_KEY || env.SUPABASE_OWNER_EMAIL || env.SUPABASE_OWNER_PASSWORD
         ? {
             url: (env.SUPABASE_URL ?? '').replace(/\/+$/, ''),
@@ -76,6 +88,12 @@ export class ServerConfig implements ServerConfigValues {
 
   get cloud() {
     return this.values.cloud;
+  }
+
+  /** The keys for the email-code reset: the separate ones, or else those of the cloud connection. */
+  get authKeys(): { url: string; anonKey: string } | undefined {
+    if (this.values.authKeys) return this.values.authKeys;
+    return this.values.cloud ? { url: this.values.cloud.url, anonKey: this.values.cloud.anonKey } : undefined;
   }
 
   get jwtSecret() {

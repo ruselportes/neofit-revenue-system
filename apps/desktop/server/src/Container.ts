@@ -34,6 +34,9 @@ import {
 import { BcryptHasher, TokenService, type IPasswordHasher } from './services/security';
 import { SettingsService } from './services/SettingsService';
 import { GymInfoService } from './services/GymInfoService';
+import { StaffService } from './services/StaffService';
+import { EmailResetService } from './services/EmailResetService';
+import { SupabaseOwnerVerifier, type IOwnerVerifier } from './cloud/OwnerVerifier';
 
 /** Parts that can be replaced: tests use fast hashing, a fixed clock and a fake cloud. */
 export interface ContainerOverrides {
@@ -45,6 +48,8 @@ export interface ContainerOverrides {
   logbook?: ILogbookRecords;
   publisher?: ICloudPublisher;
   onSyncError?: (error: unknown) => void;
+  /** A replacement for the Supabase owner check of the email-code reset. */
+  ownerVerifier?: IOwnerVerifier;
 }
 
 /** Composition root: builds every object once and wires them together. */
@@ -53,6 +58,7 @@ export class Container {
   readonly database: AppDatabase;
   readonly tokens: TokenService;
   readonly auth: AuthService;
+  readonly emailReset: EmailResetService;
   readonly members: MemberService;
   readonly rates: RateService;
   readonly revenue: RevenueService;
@@ -65,6 +71,7 @@ export class Container {
     memberAccess: MemberAccessService;
     announcements: AnnouncementService;
     gymInfo: GymInfoService;
+    staff: StaffService;
   };
 
   constructor(
@@ -87,7 +94,16 @@ export class Container {
     this.cloud = new CloudSyncCoordinator(memberSync, publisher !== undefined, overrides.onSyncError);
 
     this.tokens = new TokenService(config.jwtSecret, config.tokenTtl);
-    this.auth = new AuthService(new UserRepository(this.database), overrides.hasher ?? new BcryptHasher(), this.tokens);
+    const userRepo = new UserRepository(this.database);
+    const hasher = overrides.hasher ?? new BcryptHasher();
+    this.auth = new AuthService(userRepo, hasher, this.tokens);
+    const keys = config.authKeys;
+    this.emailReset = new EmailResetService(
+      overrides.ownerVerifier ?? (keys ? new SupabaseOwnerVerifier(keys) : undefined),
+      userRepo,
+      hasher,
+      this.auth,
+    );
     this.rates = new RateService(rateRepo, this.cloud);
     this.members = new MemberService(
       this.database,
@@ -106,6 +122,7 @@ export class Container {
         memberAccess: new MemberAccessService(remote.members, memberRepo, paymentRepo, this.members),
         announcements: new AnnouncementService(remote.announcements),
         gymInfo: new GymInfoService(remote.gymInfo),
+        staff: new StaffService(remote.staff),
       };
       logbookSource = logbook;
     }
@@ -131,6 +148,9 @@ export class Container {
   }
   get gymInfo(): GymInfoService {
     return this.needCloud().gymInfo;
+  }
+  get staff(): StaffService {
+    return this.needCloud().staff;
   }
 
   /** First-run work: official rates and the administrator account. */

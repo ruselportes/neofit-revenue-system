@@ -5,7 +5,7 @@ import { todayText } from '../../format';
 import { activityText, staffActivity } from '../../historyView';
 import { confirmAsync, notify } from '../../platform/confirm';
 import { messageOf, useAsync, useServices } from '../../state';
-import { Body, Button, Card, InitialsTile, Label, Loading, Notice, Screen, SummaryTiles, Title, colors } from '../../ui';
+import { Body, Button, Card, Field, InitialsTile, Label, Loading, Notice, Screen, SummaryTiles, Title, colors } from '../../ui';
 
 export default function StaffManagementScreen() {
   const { profiles, uploads } = useServices();
@@ -13,6 +13,53 @@ export default function StaffManagementScreen() {
   // What each person has uploaded. If it cannot be loaded the people still show, just without the muted line.
   const activity = useAsync(async () => staffActivity(await uploads.all(), todayText()), []);
   const [busyId, setBusyId] = useState<string>();
+  const [sendingId, setSendingId] = useState<string>();
+  // The Add staff form: closed until the owner opens it.
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [addError, setAddError] = useState<string>();
+  const [addBusy, setAddBusy] = useState(false);
+  const [added, setAdded] = useState<string>();
+
+  const add = async () => {
+    const fullName = name.trim().replace(/\s+/g, ' ');
+    const address = email.trim().toLowerCase();
+    if (!fullName) return setAddError('Enter the staff member’s full name.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) return setAddError('Enter a valid email address.');
+    setAddBusy(true);
+    setAddError(undefined);
+    try {
+      const { codeSent } = await profiles.addStaff(fullName, address);
+      setAdded(
+        codeSent
+          ? `${fullName} was added. A sign-in code was sent to ${address}. On the sign-in screen they tap "Get an email code", enter their email, tap "I already have a code", type the code, then create their password.`
+          : `${fullName} was added, but the email could not be sent. Tap Send code on their account to try again.`,
+      );
+      setName('');
+      setEmail('');
+      setAdding(false);
+      await staff.reload();
+    } catch (err) {
+      setAddError(messageOf(err));
+    } finally {
+      setAddBusy(false);
+    }
+  };
+
+  const resend = async (p: Profile) => {
+    const ok = await confirmAsync('Send a new sign-in code?', `A code will be emailed to ${p.email}. They use it to sign in and create a new password.`, 'Send code', false);
+    if (!ok) return;
+    setSendingId(p.id);
+    try {
+      await profiles.resendStaffCode(p.id);
+      notify('Code sent', `A sign-in code was sent to ${p.email}.`);
+    } catch (err) {
+      notify('Could not send the code', messageOf(err));
+    } finally {
+      setSendingId(undefined);
+    }
+  };
 
   const toggle = async (p: Profile) => {
     const disabling = p.isActive;
@@ -53,7 +100,9 @@ export default function StaffManagementScreen() {
         </View>
       </View>
       {/* Small and to the side: disabling is rare, so it should not be the loudest thing on the screen. */}
-      <View style={{ alignSelf: 'flex-end' }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
+        {/* A new code is for a lost first code or a forgotten password; a disabled account cannot sign in anyway. */}
+        {p.isActive ? <Button small kind="secondary" title="Send code" busy={sendingId === p.id} onPress={() => resend(p)} /> : null}
         <Button small kind={p.isActive ? 'danger' : 'secondary'} title={p.isActive ? 'Disable account' : 'Enable account'} busy={busyId === p.id} onPress={() => toggle(p)} />
       </View>
     </Card>
@@ -61,8 +110,24 @@ export default function StaffManagementScreen() {
 
   return (
     <Screen brand onRefresh={staff.reload} refreshing={staff.loading}>
-      <Title sub="Turn an account off to stop someone signing in.">Staff</Title>
+      <Title sub="Add staff accounts, or turn one off to stop someone signing in.">Staff</Title>
       {staff.error ? <Notice kind="error">{staff.error}</Notice> : null}
+      {added ? <Notice kind="ok">{added}</Notice> : null}
+      {adding ? (
+        <Card style={{ padding: 14, gap: 10 }}>
+          <Label>Add staff</Label>
+          {addError ? <Notice kind="error">{addError}</Notice> : null}
+          <Field label="Full name" value={name} onChangeText={setName} autoCapitalize="words" autoComplete="name" />
+          <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" onSubmitEditing={add} />
+          <Body muted>They get an emailed code, sign in with it, and create their own password.</Body>
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
+            <Button small kind="secondary" title="Cancel" onPress={() => { setAdding(false); setAddError(undefined); }} />
+            <Button small title="Add and send code" busy={addBusy} onPress={add} />
+          </View>
+        </Card>
+      ) : (
+        <Button title="Add staff" onPress={() => { setAdding(true); setAdded(undefined); }} />
+      )}
       {staff.loading && !staff.data ? <Loading /> : null}
       {staff.data ? (
         <SummaryTiles
@@ -81,7 +146,6 @@ export default function StaffManagementScreen() {
         </View>
       ) : null}
       {staff.data && people.length === 0 ? <Body muted>No staff accounts yet.</Body> : null}
-      {staff.data ? <Notice>New staff accounts are created in Supabase by the owner.</Notice> : null}
     </Screen>
   );
 }

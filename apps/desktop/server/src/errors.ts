@@ -6,8 +6,8 @@ export class ConflictError extends DomainError {}
 
 /** The cloud connection has not been set up on this computer (HTTP 503). */
 export class CloudNotConfiguredError extends DomainError {
-  constructor() {
-    super('The cloud connection is not set up on this computer.');
+  constructor(message = 'The cloud connection is not set up on this computer.') {
+    super(message);
   }
 }
 

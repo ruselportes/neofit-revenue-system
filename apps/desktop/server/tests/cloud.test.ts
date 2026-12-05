@@ -60,6 +60,7 @@ describe('without a cloud connection', () => {
       ['GET', '/api/logbook/totals', undefined],
       ['GET', '/api/announcements', undefined],
       ['GET', '/api/gym-info', undefined],
+      ['GET', '/api/staff', undefined],
       ['POST', '/api/members/1/invite', {}],
     ] as const) {
       expect((await api.request(method, path, body, token)).status).toBe(503);
@@ -355,6 +356,39 @@ describe('with a cloud connection', () => {
     });
   });
 
+  describe('staff accounts', () => {
+    it('adds a staff member, which sends a sign-in code, and lists them', async () => {
+      const res = await api.request('POST', '/api/staff', { fullName: '  Lea   Dizon ', email: 'Lea@Gmail.com' }, token);
+      expect(res.status).toBe(201);
+      expect(res.body).toEqual({ codeSent: true });
+      expect(cloud.codesSent).toEqual(['lea@gmail.com']);
+      const list = (await api.request('GET', '/api/staff', undefined, token)).body;
+      expect(list).toMatchObject([{ fullName: 'Lea Dizon', email: 'lea@gmail.com', isActive: true }]);
+    });
+
+    it('turns an account off and on, and sends a new code', async () => {
+      const { body } = await api.request('POST', '/api/staff', { fullName: 'Lea Dizon', email: 'lea@gmail.com' }, token);
+      expect(body.codeSent).toBe(true);
+      const id = cloud.staffList[0]!.id;
+      expect((await api.request('PUT', `/api/staff/${id}/active`, { isActive: false }, token)).status).toBe(204);
+      expect(cloud.staffList[0]!.isActive).toBe(false);
+      expect((await api.request('PUT', `/api/staff/${id}/active`, { isActive: true }, token)).status).toBe(204);
+      expect((await api.request('POST', `/api/staff/${id}/code`, undefined, token)).status).toBe(204);
+      expect(cloud.codesSent).toEqual(['lea@gmail.com', 'lea@gmail.com']);
+    });
+
+    it('refuses a bad name, a missing email, an email in use and a bad id', async () => {
+      cloud.takenEmails.add('member@gmail.com');
+      expect((await api.request('POST', '/api/staff', { fullName: 'Lea 2', email: 'lea@gmail.com' }, token)).status).toBe(400);
+      expect((await api.request('POST', '/api/staff', { fullName: 'Lea Dizon' }, token)).body.error).toMatch(/email address/);
+      const taken = await api.request('POST', '/api/staff', { fullName: 'Lea Dizon', email: 'member@gmail.com' }, token);
+      expect(taken.status).toBeGreaterThanOrEqual(400);
+      expect(taken.body.error).toMatch(/already has/);
+      expect((await api.request('PUT', '/api/staff/not-an-id/active', { isActive: false }, token)).status).toBe(400);
+      expect((await api.request('PUT', '/api/staff/6f1c8a52-3d1e-4b7a-9c2f-0a1b2c3d4e5f/active', { isActive: 'no' }, token)).status).toBe(400);
+    });
+  });
+
   describe('announcements', () => {
     it('posts, lists newest first, and removes', async () => {
       const a = await api.request('POST', '/api/announcements', { title: 'Holiday hours', body: 'Closed on Nov 1.' }, token);
@@ -381,6 +415,8 @@ describe('with a cloud connection', () => {
       ['GET', '/api/logbook'],
       ['GET', '/api/announcements'],
       ['POST', '/api/members/1/invite'],
+      ['GET', '/api/staff'],
+      ['POST', '/api/staff'],
       ['DELETE', '/api/logbook?date=2026-11-04'],
     ] as const) {
       expect((await api.request(method, path)).status).toBe(401);

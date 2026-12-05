@@ -174,6 +174,24 @@ createServer(async (req, res) => {
     return send(res, 200, sessionFor(email));
   }
 
+  // The owner adds a staff account: it is made at once and the code 123456 signs it in (see /auth/v1/verify).
+  if (url.pathname === '/functions/v1/staff-access') {
+    const caller = db.profiles.find((p) => p.id === bearerUser(req));
+    if (!caller || caller.role !== 'owner') return send(res, 403, { error: 'Only the owner can manage staff accounts.' });
+    const request = (await body(req)) ?? {};
+    if (request.action === 'resend') return send(res, 200, { status: 'resent' });
+    const email = String(request.email ?? '').trim().toLowerCase();
+    const fullName = String(request.fullName ?? '').trim();
+    if (!fullName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return send(res, 400, { error: 'Enter the name and a valid email address.' });
+    if (db.member_accounts.some((m) => m.email === email)) return send(res, 409, { error: 'That email address belongs to a member. Use a different one.' });
+    if (db.profiles.some((p) => p.email === email)) return send(res, 409, { error: 'That email address already has a staff or owner account.' });
+    const id = randomUUID();
+    ids[`added_${id}`] = id;
+    users[email] = id;
+    db.profiles.push({ id, email, full_name: fullName, role: 'staff', is_active: true });
+    return send(res, 200, { status: 'added', profileId: id, codeSent: true });
+  }
+
   const m = /^\/rest\/v1\/(\w+)$/.exec(url.pathname);
   if (!m || !bearerUser(req)) return send(res, 401, { message: 'Not signed in' });
   const table = m[1];

@@ -42,6 +42,17 @@ export class UserRepository extends Repository {
       .run(passwordHash, recoveryHash, id);
   }
 
+  /** The administrator account (the desktop has one). */
+  findAdmin(): UserRecord | undefined {
+    const row = this.db.prepare("SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1").get() as { id: number } | undefined;
+    return row ? this.findById(row.id) : undefined;
+  }
+
+  /** A new password; every earlier login ends. The recovery key stays. */
+  setPassword(id: number, passwordHash: string): void {
+    this.db.prepare('UPDATE users SET password = ?, session_version = session_version + 1 WHERE id = ?').run(passwordHash, id);
+  }
+
   /** Ends every login this person has (used by Sign out and by a password reset). */
   endSessions(id: number): void {
     this.db.prepare('UPDATE users SET session_version = session_version + 1 WHERE id = ?').run(id);

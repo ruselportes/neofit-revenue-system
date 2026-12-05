@@ -5,8 +5,8 @@ import { messageOf, useAuthState, useServices } from '../../state';
 import { Button, Field, Logo, Notice, Screen, Title, colors } from '../../ui';
 
 /**
- * Shown after a member signs in with an email code (the first time, or after forgetting the password). It cannot be
- * skipped: from then on the member signs in with email and password.
+ * Shown after someone signs in with an email code (a member or a new staff member the first time, or anyone who forgot
+ * the password). It cannot be skipped: from then on they sign in with email and password.
  */
 export default function SetPasswordScreen() {
   const { auth } = useServices();
@@ -22,8 +22,8 @@ export default function SetPasswordScreen() {
     setBusy(true);
     setError(undefined);
     try {
-      await auth.setMemberPassword(password);
-      // The app switches to the member screens by itself.
+      await auth.setNewPassword(password);
+      // The app switches to the member or staff screens by itself.
     } catch (err) {
       setError(messageOf(err));
       setBusy(false);
@@ -35,7 +35,7 @@ export default function SetPasswordScreen() {
       <View style={{ alignItems: 'center', paddingTop: 36, paddingBottom: 12 }}>
         <Logo width={170} />
       </View>
-      <Title sub={state.kind === 'member' ? state.account.name : undefined}>Create your password</Title>
+      <Title sub={state.kind === 'member' ? state.account.name : state.kind === 'staff' ? state.profile.fullName : undefined}>Create your password</Title>
       <Notice>You will use your email and this password to sign in next time. Use at least 8 characters.</Notice>
       {error ? <Notice kind="error">{error}</Notice> : null}
       <Field label="New password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" textContentType="newPassword" />

@@ -87,6 +87,10 @@ function startServer(port) {
     SUPABASE_ANON_KEY: connected ? cloud.anonKey : '',
     SUPABASE_OWNER_EMAIL: connected ? cloud.ownerEmail : '',
     SUPABASE_OWNER_PASSWORD: connected ? cloud.ownerPassword : '',
+    // Public project URL and anon key, passed even when not connected: "Forgot password? Email me a code" needs them
+    // on a computer whose administrator is locked out before ever connecting the cloud.
+    NEOFIT_AUTH_URL: cloud.url || '',
+    NEOFIT_AUTH_ANON_KEY: cloud.anonKey || '',
   };
 
   let command;

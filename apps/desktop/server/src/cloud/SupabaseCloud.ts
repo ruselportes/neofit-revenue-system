@@ -7,6 +7,8 @@ import type {
   Announcement,
   GymInfo,
   ICloudGymInfo,
+  ICloudStaff,
+  StaffAccount,
   CloudEntry,
   CloudUpload,
   ICloud,
@@ -374,6 +376,57 @@ class SupabaseGymInfo implements ICloudGymInfo {
   }
 }
 
+class SupabaseStaff implements ICloudStaff {
+  constructor(
+    private readonly session: CloudSession,
+    private readonly credentials: CloudCredentials,
+  ) {}
+
+  async list(): Promise<StaffAccount[]> {
+    const db = await this.session.db();
+    const rows = await run(() => db.from('profiles').select('id, email, full_name, is_active').eq('role', 'staff').order('full_name'));
+    return ((rows ?? []) as Array<Record<string, unknown>>).map((r) => ({
+      id: String(r.id),
+      email: String(r.email),
+      fullName: String(r.full_name),
+      isActive: r.is_active !== false,
+    }));
+  }
+
+  async add(fullName: string, email: string): Promise<{ codeSent: boolean }> {
+    const data = await this.callFunction<{ codeSent?: boolean }>({ action: 'add', fullName, email });
+    return { codeSent: data.codeSent !== false };
+  }
+
+  async setActive(id: string, isActive: boolean): Promise<void> {
+    const db = await this.session.db();
+    // Only staff rows: the owner's own account can never be turned off from here.
+    const rows = await run(() => db.from('profiles').update({ is_active: isActive }).eq('id', id).eq('role', 'staff').select('id'));
+    if (!rows || (rows as unknown[]).length === 0) throw new CloudError('Staff account not found.');
+  }
+
+  async resendCode(id: string): Promise<void> {
+    await this.callFunction({ action: 'resend', profileId: id });
+  }
+
+  private async callFunction<T>(body: unknown): Promise<T> {
+    const token = await this.session.accessToken();
+    let res: Response;
+    try {
+      res = await fetch(`${this.credentials.url}/functions/v1/staff-access`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, apikey: this.credentials.anonKey },
+        body: JSON.stringify(body),
+      });
+    } catch (err) {
+      throw wrap(err);
+    }
+    const data = (await res.json().catch(() => ({}))) as { error?: string } & Record<string, unknown>;
+    if (!res.ok) throw new CloudError(data.error ?? `The staff-access function failed (${res.status}).`);
+    return data as T;
+  }
+}
+
 const toGymInfo = (r: Record<string, unknown>): GymInfo => ({
   hours: Array.isArray(r.hours) ? (r.hours as GymInfo['hours']) : [],
   address: String(r.address ?? ''),
@@ -397,6 +450,7 @@ export class SupabaseCloud implements ICloud {
   readonly members: ICloudMembers;
   readonly announcements: ICloudAnnouncements;
   readonly gymInfo: ICloudGymInfo;
+  readonly staff: ICloudStaff;
 
   constructor(credentials: CloudCredentials) {
     const session = new CloudSession(credentials);
@@ -404,5 +458,6 @@ export class SupabaseCloud implements ICloud {
     this.members = new SupabaseMembers(session, credentials);
     this.announcements = new SupabaseAnnouncements(session);
     this.gymInfo = new SupabaseGymInfo(session);
+    this.staff = new SupabaseStaff(session, credentials);
   }
 }

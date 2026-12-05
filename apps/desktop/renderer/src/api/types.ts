@@ -103,6 +103,14 @@ export interface GymInfo {
   updatedAt: string | null;
 }
 
+/** A staff account of the phone app. */
+export interface StaffAccount {
+  id: string;
+  email: string;
+  fullName: string;
+  isActive: boolean;
+}
+
 export interface Announcement {
   id: string;
   title: string;

@@ -103,8 +103,16 @@ describe('signing a member in with the code', () => {
     await expect(thrown.auth.verifyMemberCode('rose@example.com', '123456')).rejects.toThrow('Cannot reach the server. Check your connection and try again.');
   });
 
-  it('refuses a staff account that enters a member code, and signs it out', async () => {
+  it('lets a staff account in with a code, but only to create a password first', async () => {
     const t = build(ok, { profile: staff });
+    await t.auth.verifyMemberCode('staff@example.com', '123456');
+    const state = t.auth.current();
+    expect(state.kind).toBe('staff');
+    expect(state.kind === 'staff' && state.needsPassword).toBe(true);
+  });
+
+  it('refuses a disabled staff account that enters a code, and signs it out', async () => {
+    const t = build(ok, { profile: { ...staff, isActive: false } as Profile });
     await expect(t.auth.verifyMemberCode('staff@example.com', '123456')).rejects.toThrow(AuthError);
     expect(t.auth.current().kind).toBe('signedOut');
     expect(t.client.auth.signOut).toHaveBeenCalled();
