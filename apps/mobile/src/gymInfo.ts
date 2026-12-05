@@ -1,3 +1,5 @@
+import { dateOfIso } from './format';
+
 /** One day of the gym's opening hours, Sunday (0) to Saturday (6). Times are "HH:MM", 24-hour. */
 export interface GymDayHours {
   day: number;
@@ -67,11 +69,12 @@ export function openStatus(hours: GymDayHours[], now: Date): OpenStatus {
 
 /**
  * How many notifications the bell counts: announcements posted after the member last opened the list, plus the plan
- * warning when there is one and the list has not been opened today.
+ * warning when there is one and the list has not been opened today. "Today" is the phone's own date, so the time of the
+ * last look is read in local time, not as the UTC date it is stored in.
  */
 export function unreadCount(postedAt: string[], lastSeen: string | null, hasPlanWarning: boolean, today: string): number {
   const fresh = postedAt.filter((p) => lastSeen === null || p > lastSeen).length;
-  const warningUnread = hasPlanWarning && (lastSeen === null || lastSeen.slice(0, 10) < today);
+  const warningUnread = hasPlanWarning && (lastSeen === null || dateOfIso(lastSeen) < today);
   return fresh + (warningUnread ? 1 : 0);
 }
 

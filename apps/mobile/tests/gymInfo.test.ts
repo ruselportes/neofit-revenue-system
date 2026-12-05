@@ -44,6 +44,13 @@ describe('the notification bell count', () => {
   it('counts only announcements posted after the last look', () => {
     expect(unreadCount(posted, '2026-12-03T00:00:00.000Z', false, '2026-12-07')).toBe(1);
   });
+  it("reads the last look in the phone's own date, not the UTC date it is stored in", () => {
+    // Seen at 7:00 AM on Dec 7 in local time; stored in UTC this can read as Dec 6.
+    const seen = new Date(2026, 11, 7, 7, 0).toISOString();
+    expect(unreadCount([], seen, true, '2026-12-07')).toBe(0);
+    expect(unreadCount([], seen, true, '2026-12-08')).toBe(1);
+  });
+
   it('counts the plan warning again on a new day, not on the same day', () => {
     expect(unreadCount([], '2026-12-07T01:00:00.000Z', true, '2026-12-07')).toBe(0);
     expect(unreadCount([], '2026-12-06T01:00:00.000Z', true, '2026-12-07')).toBe(1);
