@@ -79,7 +79,12 @@ export default function MembersView({ autoOpenForm }: { autoOpenForm: boolean })
               {shown.map((m) => (
                 <tr key={m.id}>
                   <td>{m.memberId}</td>
-                  <td className="nowrap">{m.name}</td>
+                  <td className="nowrap">
+                    <span className="name-cell">
+                      {m.photo ? <img className="avatar small" src={m.photo} alt="" /> : <span className="avatar small" aria-hidden="true">{m.name.slice(0, 1)}</span>}
+                      {m.name}
+                    </span>
+                  </td>
                   <td>{m.plan}</td>
                   <td className="nowrap">{formatDate(m.expiryDate)}</td>
                   <td>

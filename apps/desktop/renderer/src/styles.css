@@ -244,3 +244,5 @@ td .actions { display: flex; gap: 6px; justify-content: flex-end; }
   th, td { padding: 0.8rem 0.6rem; }
   .btn.small { padding: 4px 9px; }
 }
+.avatar.small { width: 36px; height: 36px; flex-shrink: 0; font-size: .9rem; }
+.name-cell { display: inline-flex; align-items: center; gap: 12px; }
