@@ -5,12 +5,18 @@ import { useAsync, useAuthState, useServices } from '../../state';
 import { Body, Card, Loading, Notice, Row, Screen, Title, colors } from '../../ui';
 
 export default function DashboardScreen() {
-  const { uploads } = useServices();
+  const { uploads, desk } = useServices();
   const auth = useAuthState();
   const name = auth.kind === 'staff' ? auth.profile.fullName.split(' ')[0] : '';
   const today = todayText();
 
-  const stats = useAsync(async () => OwnerStats.compute(await uploads.totalsSince(`${today.slice(0, 4)}-01-01`), today), [today]);
+  // Logbook pages plus the payments recorded at the desk (leaving out a payment already written in the logbook), so
+  // the totals match the desktop.
+  const stats = useAsync(async () => {
+    const from = `${today.slice(0, 4)}-01-01`;
+    const [pages, payments] = await Promise.all([uploads.totalsSince(from), desk.paymentTotalsSince(from)]);
+    return OwnerStats.compute([...pages, ...payments], today);
+  }, [today]);
   const s = stats.data;
 
   return (
@@ -36,7 +42,7 @@ export default function DashboardScreen() {
             <Row><Body muted>Today's revenue</Body><Body strong>{pesoText(s.today)}</Body></Row>
             <Row><Body muted>Entries scanned today</Body><Body strong>{String(s.todayEntries)}</Body></Row>
           </Card>
-          <Body muted>Only synced pages are counted. Pages waiting on a phone appear once they upload.</Body>
+          <Body muted>Counts uploaded logbook pages and payments recorded at the front desk. Pages waiting on a phone appear once they upload.</Body>
         </>
       ) : null}
     </Screen>

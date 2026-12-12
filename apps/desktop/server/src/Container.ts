@@ -21,7 +21,8 @@ import { UserRepository } from './repositories/UserRepository';
 import { AuthService } from './services/AuthService';
 import { CloudSyncCoordinator } from './services/CloudSyncCoordinator';
 import { LogbookService } from './services/LogbookService';
-import { AnnouncementService, CloudPublisher, MemberAccessService, MemberSelfChangeService } from './services/MemberCloudServices';
+import type { MemberRecord } from './models';
+import { AnnouncementService, CloudPublisher, MemberAccessService, MemberBackfill, MemberSelfChangeService, StaffEntryService } from './services/MemberCloudServices';
 import { MemberService } from './services/MemberService';
 import { PaymentService } from './services/PaymentService';
 import { RateService } from './services/RateService';
@@ -66,6 +67,8 @@ export class Container {
   readonly cloud: CloudSyncCoordinator;
   /** Brings members' phone changes into the desktop; present only with a cloud connection. */
   readonly memberSelfChanges?: MemberSelfChangeService;
+  /** Copies down members and renewals that staff entered on the phone; present only with a cloud connection. */
+  readonly staffEntries?: StaffEntryService;
 
   /** Present only when the cloud connection is configured. */
   private readonly cloudServices?: {
@@ -92,10 +95,25 @@ export class Container {
       overrides.publisher ?? (remote ? new CloudPublisher(remote.members, memberRepo, paymentRepo, rateRepo) : undefined);
 
     const outbox = new SyncOutbox(new SqliteOutboxStore(this.database), publisher ?? neverPublishes);
-    const memberSync = new MemberSync(outbox, { isInvited: async (id) => memberRepo.findById(Number(id))?.cloudId != null });
+    // Every member goes to the cloud when it is connected, so staff on the phone can find them.
+    const memberSync = new MemberSync(outbox, { isInvited: async () => publisher !== undefined });
     const selfChanges = remote ? new MemberSelfChangeService(remote.members, memberRepo) : undefined;
     this.memberSelfChanges = selfChanges;
-    this.cloud = new CloudSyncCoordinator(memberSync, publisher !== undefined, overrides.onSyncError, selfChanges && (() => selfChanges.pull()));
+    const queueMember = (m: MemberRecord) =>
+      this.cloud.record({ entity: 'member', operation: 'upsert', entityId: String(m.id), memberId: String(m.id), payload: undefined });
+    const staffEntries = remote ? new StaffEntryService(this.database, remote.members, memberRepo, paymentRepo, this.clock, queueMember) : undefined;
+    this.staffEntries = staffEntries;
+    const pullAll =
+      selfChanges && staffEntries
+        ? async () => {
+            // Both run, so a problem with one kind of change does not hide the other.
+            const results = await Promise.allSettled([selfChanges.pull(), staffEntries.pull()]);
+            const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
+            if (failed) throw failed.reason;
+          }
+        : undefined;
+    const backfill = remote ? new MemberBackfill(memberRepo, queueMember) : undefined;
+    this.cloud = new CloudSyncCoordinator(memberSync, publisher !== undefined, overrides.onSyncError, pullAll, backfill && (() => backfill.run()));
 
     this.tokens = new TokenService(config.jwtSecret, config.tokenTtl);
     const userRepo = new UserRepository(this.database);

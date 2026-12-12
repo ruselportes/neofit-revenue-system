@@ -5,3 +5,4 @@ export * from './LogbookEntry';
 export * from './LogbookUpload';
 export * from './Membership';
 export * from './MemberPayment';
+export * from './Terms';

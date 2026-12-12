@@ -51,6 +51,7 @@ export function Screen({
   scroll = true,
   padded = true,
   brand = false,
+  brandRight,
 }: {
   children: ReactNode;
   onRefresh?: () => void;
@@ -59,10 +60,12 @@ export function Screen({
   padded?: boolean;
   /** Shows the NeoFit brand bar at the top. Used on the main screen of each tab. */
   brand?: boolean;
+  /** Replaces "FITNESS GYM" at the right of the brand bar, for example with the notification bell. */
+  brandRight?: ReactNode;
 }) {
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
-      {brand ? <BrandBar /> : null}
+      {brand ? <BrandBar right={brandRight} /> : null}
       {scroll ? (
         <ScrollView
           contentContainerStyle={[padded && styles.content, { gap: 14 }]}
@@ -225,13 +228,13 @@ export function Badge({ text, tone = 'info' }: { text: string; tone?: 'ok' | 'wa
 }
 
 /** A slim bar with the NF mark and the NEOFIT name, at the top of the main screens. */
-export function BrandBar() {
+export function BrandBar({ right }: { right?: ReactNode } = {}) {
   return (
     <View style={styles.brandBar} accessibilityRole="header" accessibilityLabel="NeoFit">
       <Image source={require('../assets/logo-mark.png')} style={{ width: 40, height: 18 }} resizeMode="contain" />
       <Text style={styles.brandText}>NEOFIT</Text>
       <View style={{ flex: 1 }} />
-      <Text style={styles.brandSub}>FITNESS GYM</Text>
+      {right ?? <Text style={styles.brandSub}>FITNESS GYM</Text>}
     </View>
   );
 }

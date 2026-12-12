@@ -72,3 +72,28 @@ export interface AnnouncementRow {
   body: string;
   postedAt: string;
 }
+
+/** A member as staff see them on the phone (the staff_members view: no sign-in ids, no push tokens). */
+export interface DeskMember {
+  id: string;
+  memberId: string;
+  name: string;
+  contact: string;
+  email: string | null;
+  plan: string;
+  status: MembershipStatusText;
+  joinedDate: string | null;
+  expiryDate: string | null;
+  invitedAt: string | null;
+  /** The member has signed in to the member app at least once. */
+  hasSignedIn: boolean;
+}
+
+/** What the member-desk function answers after adding or renewing: the price and days it worked out. */
+export interface DeskTermsResult {
+  plan: string;
+  amount: number;
+  start: string;
+  end: string;
+  status: MembershipStatusText;
+}

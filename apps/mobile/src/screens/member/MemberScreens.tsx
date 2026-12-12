@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MembershipSummary, type ReceiptData } from '@neofit/core';
 import { dateOfIso, longDate, pesoText, shortDate, todayText } from '../../format';
-import { dateTile } from '../../historyView';
+import { dateTile, initialsOf } from '../../historyView';
 import { currentPaymentId, groupByYear, isOwnRate, periodRemaining, planRate, renewalPrice, splitPlan, type RatePeriod } from '../../memberView';
 import type { MemberStackParams } from '../../navigation/types';
 import { notify } from '../../platform/confirm';
+import { useAvatarUrls } from '../../ProfilePhoto';
 import { messageOf, useAsync, useAuthState, useServices } from '../../state';
 import { Badge, Body, Button, Card, GroupHeader, Loading, Notice, Row, Screen, StatusTone, Title, colors, statusColor } from '../../ui';
 import { Bell, GymCard, NewsCard, PaymentRow, PeriodSwitch, RateCard, Ticket, TicketLine } from './parts';
@@ -21,7 +22,7 @@ function useMemberAccountId(): string {
   return state.account.id;
 }
 
-/** Plan and days left, the last payment, and the gym's hours and contact details. The bell holds the plan warning and the announcements. */
+/** The member ID card (photo, name, plan and days left), the last payment, and the gym's hours and contact details. The bell holds the plan warning and the announcements. */
 export function MemberHomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<MemberStackParams>>();
   const { members, notifications } = useServices();
@@ -52,6 +53,10 @@ export function MemberHomeScreen() {
     notifications.enable(accountId).catch(() => false);
   }, [notifications, accountId]);
 
+  // The signed-in account is refreshed when the photo changes on the Account tab.
+  const photoPath = initial?.avatarPath;
+  const photoUrl = useAvatarUrls([photoPath]).get(photoPath ?? '');
+
   const account = data.data?.account ?? initial;
   if (!account) return <Screen><Loading variant="page" /></Screen>;
   const today = todayText();
@@ -65,24 +70,32 @@ export function MemberHomeScreen() {
   const unread = unreadCount(data.data?.posted ?? [], lastSeen, summary.needsRenewalNotice, today);
 
   return (
-    <Screen brand onRefresh={data.reload} refreshing={data.loading}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
-        <View style={{ flex: 1 }}>
-          <Title sub="Welcome to NeoFit">{`Hi, ${account.name.split(' ')[0]}`}</Title>
-        </View>
-        <Bell count={unread} onPress={() => navigation.navigate('Notifications')} />
-      </View>
+    <Screen brand brandRight={<Bell count={unread} onPress={() => navigation.navigate('Notifications')} />} onRefresh={data.reload} refreshing={data.loading}>
       {data.error ? <Notice kind="error">{data.error}</Notice> : null}
 
       <Card>
-        <Row>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ color: colors.text, fontSize: 20, fontWeight: '800' }}>{plan.title}</Text>
-            {plan.detail ? <Body muted>{plan.detail}</Body> : null}
-            <Text style={{ color: colors.muted, fontSize: 13 }}>{account.memberId}</Text>
+        {/* The member's ID: photo, name and number, to show at the front desk. */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <View style={{ width: 84, height: 84, borderRadius: 42, borderWidth: 2, borderColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+            {photoUrl ? (
+              <Image source={{ uri: photoUrl }} accessibilityLabel={`Photo of ${account.name}`} style={{ width: 74, height: 74, borderRadius: 37 }} />
+            ) : (
+              <View style={{ width: 74, height: 74, borderRadius: 37, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: colors.accent, fontSize: 26, fontWeight: '900' }}>{initialsOf(account.name)}</Text>
+              </View>
+            )}
           </View>
-          <Badge tone={StatusTone(status)} text={status} />
-        </Row>
+          <View style={{ flex: 1, gap: 4, alignItems: 'flex-start' }}>
+            <Text accessibilityRole="header" numberOfLines={2} style={{ color: colors.text, fontSize: 21, fontWeight: '900' }}>{account.name}</Text>
+            <Text style={{ color: colors.muted, fontSize: 14, fontWeight: '700' }}>{account.memberId}</Text>
+            <Badge tone={StatusTone(status)} text={status} />
+          </View>
+        </View>
+        <View style={{ height: 1, backgroundColor: colors.border }} />
+        <View style={{ gap: 2 }}>
+          <Text style={{ color: colors.text, fontSize: 18, fontWeight: '800' }}>{plan.title}</Text>
+          {plan.detail ? <Body muted>{plan.detail}</Body> : null}
+        </View>
         <View style={{ alignItems: 'center', paddingVertical: 8 }}>
           <Text accessibilityLabel={`${summary.daysLeft} days left`} style={{ color: tone, fontSize: 64, fontWeight: '800' }}>{summary.daysLeft}</Text>
           <Body muted>{summary.daysLeft === 1 ? 'day left' : 'days left'}</Body>

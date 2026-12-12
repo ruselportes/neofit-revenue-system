@@ -139,3 +139,77 @@ describe('staff-access rules', () => {
     expect(emailTakenMessage({ member: false, staff: false })).toBeNull();
   });
 });
+
+// ---------------------------------------------------------------------------
+// member-desk: staff add and renew members
+// ---------------------------------------------------------------------------
+import * as core from '../../packages/core/src';
+import * as desk from '../functions/_shared/desk';
+
+describe('member-desk request', () => {
+  it('accepts a new member and tidies the name and email', () => {
+    const r = desk.parseDeskRequest({ action: 'add', name: '  Rose   Garcia ', contact: '0917 123 4567', email: ' Rose@Example.COM ', plan: 'Regular Plan - Monthly (No Treadmill)' });
+    expect(r).toEqual({ ok: true, value: { action: 'add', name: 'Rose Garcia', contact: '0917 123 4567', email: 'rose@example.com', plan: 'Regular Plan - Monthly (No Treadmill)', startDate: null } });
+  });
+  it('lets the email and contact be empty', () => {
+    expect(desk.parseDeskRequest({ action: 'add', name: 'Al', plan: 'x' }).ok).toBe(true);
+  });
+  it('refuses a short name, a bad contact, a bad email, a bad date and a missing plan', () => {
+    const base = { action: 'add', name: 'Rose Garcia', plan: 'p' };
+    expect(desk.parseDeskRequest({ ...base, name: 'R' }).ok).toBe(false);
+    expect(desk.parseDeskRequest({ ...base, contact: 'call me' }).ok).toBe(false);
+    expect(desk.parseDeskRequest({ ...base, contact: '123' }).ok).toBe(false);
+    expect(desk.parseDeskRequest({ ...base, email: 'nope' }).ok).toBe(false);
+    expect(desk.parseDeskRequest({ ...base, startDate: '2026-13-40' }).ok).toBe(false);
+    expect(desk.parseDeskRequest({ ...base, plan: '' }).ok).toBe(false);
+  });
+  it('accepts a renewal and an email change, and refuses an unknown action', () => {
+    const id = '11111111-1111-4111-8111-111111111111';
+    expect(desk.parseDeskRequest({ action: 'renew', accountId: id })).toEqual({ ok: true, value: { action: 'renew', accountId: id, plan: null } });
+    expect(desk.parseDeskRequest({ action: 'renew', accountId: 'x' }).ok).toBe(false);
+    expect(desk.parseDeskRequest({ action: 'setEmail', accountId: id, email: 'A@B.co' })).toEqual({ ok: true, value: { action: 'setEmail', accountId: id, email: 'a@b.co' } });
+    expect(desk.parseDeskRequest({ action: 'delete' }).ok).toBe(false);
+    expect(desk.parseDeskRequest(null).ok).toBe(false);
+  });
+  it('lets active staff and owners use the desk, nobody else', () => {
+    expect(desk.mayUseDesk({ role: 'staff', is_active: true })).toBe(true);
+    expect(desk.mayUseDesk({ role: 'owner', is_active: true })).toBe(true);
+    expect(desk.mayUseDesk({ role: 'staff', is_active: false })).toBe(false);
+    expect(desk.mayUseDesk(null)).toBe(false);
+  });
+  it('refuses a start date more than a month from today', () => {
+    expect(desk.startDateProblem('2026-12-12', '2026-12-12')).toBeNull();
+    expect(desk.startDateProblem('2026-10-01', '2026-12-12')).not.toBeNull();
+    expect(desk.startDateProblem('2027-02-01', '2026-12-12')).not.toBeNull();
+  });
+});
+
+describe('the function’s copy of the pricing rules agrees with the core', () => {
+  const rates = [
+    { category: 'Regular Plan', type: 'No Treadmill', monthly: 700, semi: 350, daily: 70 },
+    { category: 'Regular Plan', type: 'With Treadmill', monthly: 900, semi: 450, daily: 90 },
+    { category: 'Student/Senior Plan', type: 'No Treadmill', monthly: 600, semi: 300, daily: 60 },
+    { category: 'Student/Senior Plan', type: 'With Treadmill', monthly: 800, semi: 400, daily: 80 },
+  ];
+  const plans = ['Regular Plan - Monthly (No Treadmill)', 'Regular Plan - Semi-Monthly (With Treadmill)', 'Student/Senior Plan - Daily (No Treadmill)', 'senior monthly with treadmill', 'garbage'];
+  const days = ['2026-01-31', '2026-02-28', '2028-02-29', '2026-12-12', '2026-12-31', '2027-03-31'];
+
+  it('adds days and months the same way', () => {
+    for (const d of days) for (const n of [-31, -1, 1, 14, 30]) expect(desk.addDays(d, n)).toBe(core.addDays(d, n));
+    for (const d of days) for (const n of [1, 2, 12]) expect(desk.addMonths(d, n)).toBe(core.addMonths(d, n));
+  });
+  it('works out the status the same way', () => {
+    for (const j of [null, '2026-12-01', '2026-12-20']) for (const e of [null, '2026-12-05', '2026-12-12', '2026-12-19', '2027-02-01']) {
+      expect(desk.statusFor(j, e, '2026-12-12')).toBe(core.statusFor(j, e, '2026-12-12'));
+    }
+  });
+  it('gives the same terms for joining and renewing', () => {
+    for (const plan of plans) for (const start of days) for (const today of ['2026-12-12', '2027-01-01']) {
+      expect(desk.joinTerms(rates, plan, start, today)).toEqual(core.joinTerms(rates, plan, start, today));
+      for (const expiry of [null, '2026-12-01', '2026-12-12', '2027-01-20']) {
+        const cur = { expiryDate: expiry, joinedDate: '2026-11-01' };
+        expect(desk.renewTerms(rates, plan, cur, today)).toEqual(core.renewTerms(rates, plan, cur, today));
+      }
+    }
+  });
+});

@@ -1,62 +1,72 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
 import { passwordProblem } from '../../passwordRules';
-import { contactProblem } from '../../profileRules';
-import { Avatar, PhotoCard, useAvatarUrls } from '../../ProfilePhoto';
 import { confirmAsync, notify } from '../../platform/confirm';
+import { contactProblem } from '../../profileRules';
+import { useAvatarUrls, usePhotoActions } from '../../ProfilePhoto';
+import { Group, PhotoChoices, ProfileHeader, SettingRow } from '../../settingsParts';
 import { messageOf, useAuthState, useServices } from '../../state';
 import { VersionLabel } from '../../UpdateModal';
-import { Body, Button, Card, Field, Label, Notice, Screen, colors } from '../../ui';
+import { Body, Button, Field, Notice, Screen } from '../../ui';
 
-/** A member's own page: who they are, their photo and contact number, Change password, the app version and Sign Out. */
+type Panel = 'photo' | 'contact' | 'password';
+
+/** A member's own page: photo, contact number, password, the app version and Sign Out. */
 export default function MemberAccountScreen() {
   const { auth, members } = useServices();
   const state = useAuthState();
   const account = state.kind === 'member' ? state.account : null;
+
+  const [open, setOpen] = useState<Panel>();
+  const [contact, setContact] = useState(account?.contact ?? '');
   const [current, setCurrent] = useState('');
   const [password, setPassword] = useState('');
   const [again, setAgain] = useState('');
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string }>();
   const [busy, setBusy] = useState(false);
-  const photoUrl = useAvatarUrls([account?.avatarPath]).get(account?.avatarPath ?? '');
-  const [contact, setContact] = useState(account?.contact ?? '');
-  const [contactMessage, setContactMessage] = useState<{ kind: 'ok' | 'error'; text: string }>();
-  const [savingContact, setSavingContact] = useState(false);
 
-  const saveContact = async () => {
-    if (!account) return;
-    const problem = contactProblem(contact);
-    if (problem) return setContactMessage({ kind: 'error', text: problem });
-    setSavingContact(true);
-    setContactMessage(undefined);
-    try {
-      await members.setContact(account.id, contact.trim());
-      await auth.refresh();
-      setContactMessage({ kind: 'ok', text: 'Saved. The front desk gets your new number within a few minutes.' });
-    } catch (err) {
-      setContactMessage({ kind: 'error', text: messageOf(err) });
-    } finally {
-      setSavingContact(false);
-    }
+  const photoUrl = useAvatarUrls([account?.avatarPath]).get(account?.avatarPath ?? '');
+  const photo = usePhotoActions(account?.avatarPath, async (path) => {
+    if (account) await members.setAvatar(account.id, path);
+  });
+
+  const toggle = (panel: Panel) => {
+    setMessage(undefined);
+    setOpen((now) => (now === panel ? undefined : panel));
   };
 
-  const change = async () => {
-    const problem = passwordProblem(password, again);
-    if (problem) return setMessage({ kind: 'error', text: problem });
+  /** Saves, then closes the open row. A problem keeps it open so it can be corrected. */
+  const run = async (work: () => Promise<string>) => {
     setBusy(true);
     setMessage(undefined);
     try {
-      await auth.changeMemberPassword(current, password);
-      setCurrent('');
-      setPassword('');
-      setAgain('');
-      setMessage({ kind: 'ok', text: 'Your password was changed.' });
+      setMessage({ kind: 'ok', text: await work() });
+      setOpen(undefined);
     } catch (err) {
       setMessage({ kind: 'error', text: messageOf(err) });
     } finally {
       setBusy(false);
     }
   };
+
+  const saveContact = () =>
+    run(async () => {
+      const problem = contactProblem(contact);
+      if (problem) throw new Error(problem);
+      await members.setContact(account!.id, contact.trim());
+      await auth.refresh();
+      return 'Saved. The front desk gets your new number within a few minutes.';
+    });
+
+  const changePassword = () =>
+    run(async () => {
+      const problem = passwordProblem(password, again);
+      if (problem) throw new Error(problem);
+      await auth.changeMemberPassword(current, password);
+      setCurrent('');
+      setPassword('');
+      setAgain('');
+      return 'Your password was changed.';
+    });
 
   const signOut = async () => {
     if (!(await confirmAsync('Sign out?', 'You can sign in again with your email and password.', 'Sign out', true))) return;
@@ -67,50 +77,32 @@ export default function MemberAccountScreen() {
     }
   };
 
+  const shown = message ?? photo.message;
+
   return (
     <Screen brand>
-      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 }}>
-        <Avatar name={account?.name ?? ''} url={photoUrl} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text numberOfLines={1} style={{ color: colors.text, fontSize: 20, fontWeight: '800' }}>{account?.name ?? ''}</Text>
-          <Body muted>{account?.email ?? ''}</Body>
-          <Body muted>{account?.memberId ?? ''}</Body>
-        </View>
-      </Card>
+      <ProfileHeader name={account?.name ?? ''} email={account?.email ?? ''} tag={account?.memberId ?? ''} photoUrl={photoUrl} onPhoto={() => toggle('photo')} />
+
+      {shown ? <Notice kind={shown.kind}>{shown.text}</Notice> : null}
+
+      {open === 'photo' ? <PhotoChoices photo={photo} hasPhoto={!!account?.avatarPath} /> : null}
+
+      <Group title="My details">
+        <SettingRow icon="call-outline" title="Contact number" detail={account?.contact || 'Add your number'} open={open === 'contact'} onPress={() => toggle('contact')} last>
+          <Field label="Mobile number" value={contact} onChangeText={setContact} keyboardType="phone-pad" autoComplete="tel" placeholder="09171234567" />
+          <Button pill small title="Save number" onPress={saveContact} busy={busy} disabled={!account || contact.trim() === (account.contact ?? '').trim()} />
+        </SettingRow>
+      </Group>
       <Body muted>To change your name or email, ask at the front desk.</Body>
 
-      {account ? (
-        <PhotoCard
-          name={account.name}
-          path={account.avatarPath}
-          save={(path) => members.setAvatar(account.id, path)}
-          note="The front desk sees your new photo within a few minutes."
-        />
-      ) : null}
-
-      <Card>
-        <Label>Contact number</Label>
-        {contactMessage ? <Notice kind={contactMessage.kind}>{contactMessage.text}</Notice> : null}
-        <Field label="Mobile number" value={contact} onChangeText={setContact} keyboardType="phone-pad" autoComplete="tel" placeholder="09171234567" />
-        <Button
-          pill
-          small
-          kind="secondary"
-          title="Save number"
-          onPress={saveContact}
-          busy={savingContact}
-          disabled={!account || contact.trim() === (account.contact ?? '').trim()}
-        />
-      </Card>
-
-      <Card>
-        <Label>Change password</Label>
-        {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
-        <Field label="Current password" value={current} onChangeText={setCurrent} secureTextEntry autoComplete="password" />
-        <Field label="New password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" />
-        <Field label="Type the new one again" value={again} onChangeText={setAgain} secureTextEntry autoComplete="new-password" />
-        <Button pill small kind="secondary" title="Change password" onPress={change} busy={busy} disabled={!current || !password || !again} />
-      </Card>
+      <Group title="Security">
+        <SettingRow icon="lock-closed-outline" title="Password" detail="Change your password" open={open === 'password'} onPress={() => toggle('password')} last>
+          <Field label="Current password" value={current} onChangeText={setCurrent} secureTextEntry autoComplete="password" />
+          <Field label="New password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" />
+          <Field label="Type the new one again" value={again} onChangeText={setAgain} secureTextEntry autoComplete="new-password" />
+          <Button pill small title="Change password" onPress={changePassword} busy={busy} disabled={!current || !password || !again} />
+        </SettingRow>
+      </Group>
 
       <Button pill title="Sign Out" kind="danger" onPress={signOut} />
       <VersionLabel />

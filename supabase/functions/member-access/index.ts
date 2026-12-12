@@ -1,10 +1,12 @@
 // Edge Function: member-access. Called by the desktop with the owner's session.
+//   (invite: staff and the owner. remove: the owner only.)
 //   invite: creates the member's sign-in account already confirmed and emails a sign-in code. If the member already
 //           has an account, it is kept (and takes the member's current email address) and a new code is sent.
 //           Records user_id and invited_at.
 //   remove: deletes the member's cloud copy, sign-in account and profile photos.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { isAlreadyRegistered, mayManageMembers, parseAccessRequest } from '../_shared/access.ts';
+import { mayUseDesk } from '../_shared/desk.ts';
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -26,11 +28,12 @@ Deno.serve(async (req) => {
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
   const { data: profile } = await admin.from('profiles').select('role, is_active').eq('id', userData.user.id).maybeSingle();
-  if (!mayManageMembers(profile)) return json({ error: 'Only the owner can manage member access.' }, 403);
+  if (!mayUseDesk(profile)) return json({ error: 'Sign in as staff or the owner.' }, 403);
 
   const parsed = parseAccessRequest(await req.json().catch(() => null));
   if (!parsed.ok) return json({ error: parsed.error }, 400);
   const { action, accountId } = parsed.value;
+  if (action === 'remove' && !mayManageMembers(profile)) return json({ error: 'Only the owner can remove a member.' }, 403);
 
   const { data: account, error: accountError } = await admin
     .from('member_accounts')
@@ -39,6 +42,7 @@ Deno.serve(async (req) => {
     .maybeSingle();
   if (accountError) return json({ error: accountError.message }, 500);
   if (!account) return json({ error: 'Member account not found. Publish the member first.' }, 404);
+  if (action === 'invite' && !account.email) return json({ error: "Add the member's email address first." }, 400);
 
   if (action === 'remove') {
     if (account.user_id) {

@@ -36,11 +36,38 @@ export class MemberRepository extends Repository {
       .get(email, exceptId ?? null) as { memberId: string; name: string } | undefined;
   }
 
-  /** The next free ID in the form M-001. */
-  nextMemberId(): string {
+  /** The next free ID in the form M-001. `alsoTaken` are numbers known elsewhere (the cloud), not yet in this database. */
+  nextMemberId(alsoTaken: readonly (string | number)[] = []): string {
     const rows = this.db.prepare('SELECT member_id FROM members').all() as { member_id: string }[];
-    const highest = rows.reduce((max, r) => Math.max(max, Number(/^M-(\d+)$/.exec(r.member_id)?.[1] ?? 0)), 0);
+    const numberOf = (id: string | number) => (typeof id === 'number' ? id : Number(/^M-(\d+)$/.exec(id)?.[1] ?? 0));
+    const highest = [...rows.map((r) => r.member_id), ...alsoTaken].reduce<number>((max, id) => Math.max(max, numberOf(id)), 0);
     return `M-${String(highest + 1).padStart(3, '0')}`;
+  }
+
+  /** Gives a member a new ID, when the cloud already holds another member with the old one. */
+  setMemberId(id: number, memberId: string): void {
+    this.db.prepare("UPDATE members SET member_id = ?, updated_at = datetime('now','localtime') WHERE id = ?").run(memberId, id);
+  }
+
+  findByMemberId(memberId: string): MemberRecord | undefined {
+    const row = this.db.prepare('SELECT * FROM members WHERE member_id = ?').get(memberId) as MemberRow | undefined;
+    return row && toRecord(row);
+  }
+
+  /** Members that never reached the cloud (no cloud id yet). */
+  listUnpublished(): MemberRecord[] {
+    return (this.db.prepare('SELECT * FROM members WHERE cloud_id IS NULL ORDER BY id').all() as MemberRow[]).map(toRecord);
+  }
+
+  /** The plan and dates change when a renewal that staff entered on the phone is applied. */
+  setMembership(id: number, m: { plan: string; status: MemberStatus; expiryDate: string | null }): void {
+    this.db
+      .prepare("UPDATE members SET plan = @plan, status = @status, expiry_date = @expiryDate, updated_at = datetime('now','localtime') WHERE id = @id")
+      .run({ ...m, id });
+  }
+
+  setEmail(id: number, email: string): void {
+    this.db.prepare("UPDATE members SET email = ?, updated_at = datetime('now','localtime') WHERE id = ?").run(email, id);
   }
 
   insert(m: NewMember): MemberRecord {

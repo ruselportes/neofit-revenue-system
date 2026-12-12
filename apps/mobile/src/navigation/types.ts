@@ -12,6 +12,12 @@ export type ScanStackParams = {
   Success: { date: string; count: number; total: number; outcome: 'synced' | 'queued'; savedAt: string };
 };
 
+export type StaffMembersParams = {
+  MemberList: undefined;
+  MemberDetail: { member: import('../cloud/types').DeskMember };
+  AddMember: undefined;
+};
+
 export type OwnerHistoryParams = {
   OwnerHistory: undefined;
   UploadDetail: { uploadId: string; date: string; staffName: string | null; total: number; entries: number; savedAt: string; synced: boolean };

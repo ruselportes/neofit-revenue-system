@@ -168,7 +168,7 @@ describe('a day at NeoFit, end to end', () => {
 
     const account = cloud.accounts.get(invited.body.member.cloudId)!;
     expect(account).toMatchObject({ memberId: 'M-003', email: 'maria@example.com', expiryDate: '2026-12-03' });
-    const [payment] = [...cloud.payments.values()];
+    const payment = [...cloud.payments.values()].find((p) => p.accountId === account.id);
     expect(payment).toMatchObject({ accountId: account.id, amount: 700, receiptNo: '2026-1104-03' });
 
     // What Maria's phone works out from those cloud rows:
@@ -181,14 +181,15 @@ describe('a day at NeoFit, end to end', () => {
   });
 
   it('10. a month later the same member is told to renew, and renewing publishes the new period', async () => {
-    const account = [...cloud.accounts.values()][0]!;
+    const account = [...cloud.accounts.values()].find((a) => a.name === 'Maria Santos')!;
     const late = new MembershipSummary(account.joinedDate, account.expiryDate, '2026-11-30');
     expect([late.status, late.daysLeft, late.needsRenewalNotice]).toEqual(['Expiring Soon', 3, true]);
 
     const maria = (await api.request('GET', '/api/members', undefined, token)).body.find((m: { name: string }) => m.name === 'Maria Santos');
     await api.request('POST', `/api/members/${maria.id}/renew`, {}, token);
-    for (let i = 0; i < 100 && cloud.payments.size < 2; i++) await new Promise((r) => setTimeout(r, 10));
-    expect(cloud.payments.size).toBe(2);
-    expect([...cloud.accounts.values()][0]!.expiryDate).toBe('2027-01-03');
+    const hers = () => [...cloud.payments.values()].filter((p) => p.accountId === account.id);
+    for (let i = 0; i < 100 && hers().length < 2; i++) await new Promise((r) => setTimeout(r, 10));
+    expect(hers()).toHaveLength(2);
+    expect(cloud.accounts.get(account.id)!.expiryDate).toBe('2027-01-03');
   });
 });

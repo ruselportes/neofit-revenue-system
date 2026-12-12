@@ -234,7 +234,7 @@ describe('with a cloud connection', () => {
       const res = await api.request('POST', '/api/members/1/invite', {}, token);
       expect(res.status).toBe(400);
       expect(res.body.error).toMatch(/email/i);
-      expect(cloud.accounts.size).toBe(0);
+      expect(cloud.invites).toEqual([]);
     });
 
     it('publishes the member and the payments, then invites', async () => {
@@ -273,7 +273,8 @@ describe('with a cloud connection', () => {
       cloud.offline = true;
       const res = await api.request('POST', '/api/members/1/invite', {}, token);
       expect(res.status).toBe(503);
-      expect((await api.request('GET', '/api/members/1', undefined, token)).body).toMatchObject({ invitedAt: null, cloudId: null });
+      expect((await api.request('GET', '/api/members/1', undefined, token)).body).toMatchObject({ invitedAt: null });
+      expect(cloud.invites).toEqual([]);
     });
 
     it('publishes a renewal of an invited member to the cloud', async () => {
@@ -286,13 +287,15 @@ describe('with a cloud connection', () => {
       expect(cloud.accounts.get(invited.body.member.cloudId)?.expiryDate).toBe('2027-01-03');
     });
 
-    it('never publishes members who were not invited', async () => {
+    it('publishes every member and their payments, invited or not, so staff can find them on the phone', async () => {
       await api.request('POST', '/api/members', member(), token);
+      withoutEmail(); // a record saved before an email was required
       await api.request('POST', '/api/members/1/renew', {}, token);
-      await new Promise((r) => setTimeout(r, 50));
-      expect(cloud.accounts.size).toBe(0);
-      expect(cloud.payments.size).toBe(0);
-      expect(outbox().n).toBe(0);
+      await until(() => cloud.payments.size === 2);
+      await until(() => outbox().n === 0);
+      expect(cloud.accounts.size).toBe(1);
+      expect([...cloud.accounts.values()][0]).toMatchObject({ memberId: 'M-001', email: null, expiryDate: '2027-01-03' });
+      expect(cloud.invites).toEqual([]);
     });
 
     it('removes the cloud copy when an invited member is deleted', async () => {

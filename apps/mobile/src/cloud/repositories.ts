@@ -1,10 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { IUploadGateway, LogbookUpload, UploadTotal } from '@neofit/core';
+import { deskPaymentTotals, manilaDay, type IUploadGateway, type LogbookUpload, type UploadTotal } from '@neofit/core';
 import { v5 as uuidv5 } from 'uuid';
 import type { GymInfo } from '../gymInfo';
 import { avatarPathFor, base64ToBytes } from '../profileRules';
 import type {
   AnnouncementRow,
+  DeskMember,
+  DeskTermsResult,
   EntryRow,
   MemberAccount,
   MemberPaymentRecord,
@@ -27,6 +29,16 @@ export class CloudFailure extends Error {
 function check<T>(result: { data: T; error: { message: string } | null }): T {
   if (result.error) throw new CloudFailure(result.error.message);
   return result.data;
+}
+
+/** Calls an Edge Function. A refusal from the function comes back as its own message (such as "That email address belongs to a member"). */
+export async function invokeFunction<T>(db: SupabaseClient, name: string, body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await db.functions.invoke(name, { body });
+  if (!error) return data as T;
+  const response = (error as { context?: unknown }).context;
+  const message = response instanceof Response ? ((await response.json().catch(() => null)) as { error?: string } | null)?.error : undefined;
+  if (message) throw new CloudFailure(message);
+  throw new CloudFailure(/fetch|network/i.test(error.message) ? 'Cannot reach the server. Check your connection and try again.' : error.message);
 }
 
 type Row = Record<string, unknown>;
@@ -238,14 +250,8 @@ export class ProfileRepository {
     await this.callStaffAccess({ action: 'resend', profileId: id });
   }
 
-  private async callStaffAccess<T>(body: Record<string, unknown>): Promise<T> {
-    const { data, error } = await this.db.functions.invoke('staff-access', { body });
-    if (!error) return data as T;
-    // The function's own message (such as "That email address belongs to a member") is in the response body.
-    const response = (error as { context?: unknown }).context;
-    const message = response instanceof Response ? ((await response.json().catch(() => null)) as { error?: string } | null)?.error : undefined;
-    if (message) throw new CloudFailure(message);
-    throw new CloudFailure(/fetch|network/i.test(error.message) ? 'Cannot reach the server. Check your connection and try again.' : error.message);
+  private callStaffAccess<T>(body: Record<string, unknown>): Promise<T> {
+    return invokeFunction<T>(this.db, 'staff-access', body);
   }
 
   async rename(id: string, fullName: string): Promise<void> {
@@ -357,5 +363,97 @@ export class MemberRepository {
   /** The one field a member may change. */
   async savePushToken(accountId: string, token: string | null): Promise<void> {
     check(await this.db.from('member_accounts').update({ push_token: token }).eq('id', accountId));
+  }
+}
+
+const toDeskMember = (r: Row): DeskMember => ({
+  id: String(r.id),
+  memberId: String(r.member_id),
+  name: String(r.name),
+  contact: text(r.contact) ?? '',
+  email: text(r.email),
+  plan: String(r.plan),
+  status: String(r.status) as MembershipStatusText,
+  joinedDate: text(r.joined_date),
+  expiryDate: text(r.expiry_date),
+  invitedAt: text(r.invited_at),
+  hasSignedIn: r.has_signed_in === true,
+});
+
+/** Members and money at the front desk: staff add and renew members, the owner's Dashboard adds the desk payments. */
+export class DeskRepository {
+  constructor(private readonly db: SupabaseClient) {}
+
+  /** Every member (the staff_members view hides what staff do not need). */
+  async members(): Promise<DeskMember[]> {
+    const rows = await readAll((a, b) =>
+      this.db
+        .from('staff_members')
+        .select('id, member_id, name, contact, email, plan, status, joined_date, expiry_date, invited_at, has_signed_in')
+        .order('name')
+        .order('id')
+        .range(a, b),
+    );
+    return rows.map(toDeskMember);
+  }
+
+  /** Adds a member with the first payment. The server works out the price and the days, and hands out the numbers. */
+  async addMember(input: { name: string; contact: string; email: string; plan: string; startDate?: string }): Promise<{ account: DeskMember; terms: DeskTermsResult; receiptNo: string }> {
+    const data = await invokeFunction<{ account: Row; payment: Row; terms: DeskTermsResult }>(this.db, 'member-desk', { action: 'add', ...input });
+    return { account: toDeskMember(data.account), terms: data.terms, receiptNo: String(data.payment.receipt_no) };
+  }
+
+  async renewMember(accountId: string, plan?: string): Promise<{ account: DeskMember; terms: DeskTermsResult; receiptNo: string }> {
+    const data = await invokeFunction<{ account: Row; payment: Row; terms: DeskTermsResult }>(this.db, 'member-desk', { action: 'renew', accountId, plan });
+    return { account: toDeskMember(data.account), terms: data.terms, receiptNo: String(data.payment.receipt_no) };
+  }
+
+  async setEmail(accountId: string, email: string): Promise<void> {
+    await invokeFunction(this.db, 'member-desk', { action: 'setEmail', accountId, email });
+  }
+
+  /** Emails the member a sign-in code, which also makes their member-app account. */
+  async invite(accountId: string): Promise<{ status: 'invited' | 'resent' }> {
+    return invokeFunction(this.db, 'member-access', { action: 'invite', accountId });
+  }
+
+  /**
+   * The owner's Dashboard: payments recorded at the desk since a date, as one total per day, leaving out a payment whose
+   * member is already written in the logbook that day (the same rule as the desktop). Owner only: staff cannot read payments.
+   */
+  async paymentTotalsSince(from: string): Promise<UploadTotal[]> {
+    const rows = await readAll((a, b) =>
+      this.db
+        .from('member_payments')
+        .select('amount, paid_at, member_accounts(name)')
+        .gte('paid_at', `${from}T00:00:00+08:00`)
+        .order('paid_at')
+        .order('id')
+        .range(a, b),
+    );
+    const payments = rows.map((r) => ({
+      date: manilaDay(String(r.paid_at)),
+      amount: num(r.amount),
+      memberName: String((r.member_accounts as { name?: string } | null)?.name ?? ''),
+    }));
+    const dates = [...new Set(payments.map((p) => p.date))];
+    const names = new Map<string, string[]>();
+    for (let i = 0; i < dates.length; i += 40) {
+      const chunk = dates.slice(i, i + 40);
+      const entries = await readAll((a, b) =>
+        this.db
+          .from('logbook_entries')
+          .select('name, logbook_uploads!inner(date, is_synced)')
+          .in('logbook_uploads.date', chunk)
+          .eq('logbook_uploads.is_synced', true)
+          .order('id')
+          .range(a, b),
+      );
+      for (const e of entries) {
+        const date = String((e.logbook_uploads as { date?: string } | null)?.date ?? '');
+        names.set(date, [...(names.get(date) ?? []), String(e.name ?? '')]);
+      }
+    }
+    return deskPaymentTotals(payments, names);
   }
 }

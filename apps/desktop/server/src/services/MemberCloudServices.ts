@@ -1,19 +1,22 @@
 import { randomUUID } from 'node:crypto';
-import type { ICloudPublisher, OutboxItem } from '@neofit/core';
+import type { IClock, ICloudPublisher, OutboxItem } from '@neofit/core';
 import { ValidationError } from '@neofit/core';
-import type { Announcement, ICloudAnnouncements, ICloudMembers, MemberAccountRow, MemberPaymentRow, MemberSelfChange } from '../cloud/ports';
+import type { Announcement, DeskAccount, ICloudAnnouncements, ICloudMembers, MemberAccountRow, MemberPaymentRow, MemberSelfChange } from '../cloud/ports';
+import type { AppDatabase } from '../database/AppDatabase';
 import type { MemberRecord, PaymentRecord } from '../models';
 import type { MemberRepository } from '../repositories/MemberRepository';
 import type { PaymentRepository } from '../repositories/PaymentRepository';
 import type { RateRepository } from '../repositories/RateRepository';
 import { Body, contactProblem } from '../util/validate';
+import { formatDate, formatDateTime } from '../util/dates';
 import type { MemberService } from './MemberService';
+import { MemberStatusPolicy } from './MemberStatusPolicy';
 
 const accountRow = (m: MemberRecord, cloudId: string): MemberAccountRow => ({
   id: cloudId,
   memberId: m.memberId,
   name: m.name,
-  email: m.email ?? '',
+  email: m.email || null,
   plan: m.plan,
   status: m.status,
   joinedDate: m.joinedDate,
@@ -50,10 +53,15 @@ export class CloudPublisher implements ICloudPublisher {
       case 'member': {
         if (item.operation === 'delete') return this.cloud.removeAccount(item.entityId);
         const member = this.members.findById(Number(item.entityId));
-        if (member?.cloudId && member.email) {
-          await this.cloud.upsertAccount(accountRow(member, member.cloudId));
-          await this.cloud.publishContact(member.cloudId, member.contact);
-        }
+        if (!member) return;
+        // Every member goes to the cloud, so staff can find them on the phone. The cloud id is chosen at the first send
+        // and kept at once, so a retry after a failure sends to the same record.
+        const cloudId = member.cloudId ?? randomUUID();
+        if (!member.cloudId) this.members.setCloudId(member.id, cloudId);
+        await this.upsertAccount(member, cloudId);
+        await this.cloud.publishContact(cloudId, member.contact);
+        // The payments go with the member, oldest first: this also catches up a member who was only ever on this PC.
+        for (const payment of this.payments.listByMember(member.id).reverse()) await this.cloud.upsertPayment(paymentRow(payment, cloudId));
         return;
       }
       case 'payment': {
@@ -64,6 +72,22 @@ export class CloudPublisher implements ICloudPublisher {
       }
       case 'rate':
         return this.cloud.upsertRates(this.rates.all());
+    }
+  }
+
+  /**
+   * A member number is unique in the cloud. If staff on the phone took the same number first, this PC's member gets
+   * the next free one. Only the label changes; the member's records stay linked.
+   */
+  private async upsertAccount(member: MemberRecord, cloudId: string): Promise<void> {
+    try {
+      await this.cloud.upsertAccount(accountRow(member, cloudId));
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '';
+      if (!/member_accounts_member_id_key|member_id.*(duplicate|unique)|(duplicate|unique).*member_id/i.test(message)) throw err;
+      const memberId = this.members.nextMemberId([await this.cloud.highestMemberNumber()]);
+      this.members.setMemberId(member.id, memberId);
+      await this.cloud.upsertAccount(accountRow({ ...member, memberId }, cloudId));
     }
   }
 }
@@ -149,6 +173,137 @@ export class MemberSelfChangeService {
       }
       await this.cloud.clearChangeMark(row.accountId, 'avatar', row.avatarChangedAt);
     }
+  }
+}
+
+/**
+ * Copies down what staff add on the phone: new members and renewals. The cloud rows are marked as applied afterwards,
+ * so each is read once; applying is safe to repeat because a payment is found again by its id. A renewal moves the
+ * member's plan and end date only when it ends later than the desk's own record, so an older one never shortens a plan.
+ */
+export class StaffEntryService {
+  constructor(
+    private readonly database: AppDatabase,
+    private readonly cloud: ICloudMembers,
+    private readonly members: MemberRepository,
+    private readonly payments: PaymentRepository,
+    private readonly clock: IClock,
+    /** Sends the member to the cloud again, after the desk changed something the phone also holds. */
+    private readonly republish: (member: MemberRecord) => Promise<void>,
+  ) {}
+
+  private running: Promise<void> | null = null;
+
+  /** One run at a time: a call made while a run is in progress joins that run, so a row is never applied twice at once. */
+  pull(): Promise<void> {
+    this.running ??= this.run().finally(() => {
+      this.running = null;
+    });
+    return this.running;
+  }
+
+  private async run(): Promise<void> {
+    const waiting = await this.cloud.waitingForDesk();
+    let firstError: unknown;
+    const attempt = async (work: () => Promise<void> | void) => {
+      try {
+        await work();
+        return true;
+      } catch (err) {
+        firstError ??= err;
+        return false;
+      }
+    };
+
+    const taken = waiting.accounts.map((a) => a.memberId);
+    const appliedAccounts: string[] = [];
+    for (const account of waiting.accounts) {
+      if (await attempt(() => this.applyAccount(account, taken))) appliedAccounts.push(account.id);
+    }
+    await this.cloud.markApplied('accounts', appliedAccounts);
+
+    const appliedPayments: string[] = [];
+    for (const payment of waiting.payments) {
+      // A payment whose member is not here yet waits for the next run.
+      if (!this.members.findByCloudId(payment.accountId)) continue;
+      if (await attempt(() => this.applyPayment(payment))) appliedPayments.push(payment.id);
+    }
+    await this.cloud.markApplied('payments', appliedPayments);
+
+    if (firstError) throw firstError;
+  }
+
+  private async applyAccount(account: DeskAccount, takenNumbers: readonly string[]): Promise<void> {
+    const existing = this.members.findByCloudId(account.id);
+    if (existing) {
+      // A renewal arrives as a payment; the account row only matters here when staff added an email address.
+      if (account.email && !existing.email) this.members.setEmail(existing.id, account.email);
+      return;
+    }
+
+    // The same number on this PC for a member the cloud has not accepted yet (the cloud never holds two members with one
+    // number, so it cannot be this member's own record): this PC's member takes the next free number.
+    const clash = this.members.findByMemberId(account.memberId);
+    if (clash) {
+      this.members.setMemberId(clash.id, this.members.nextMemberId(takenNumbers));
+      await this.republish(this.members.findById(clash.id)!);
+    }
+
+    const created = this.members.insert({
+      memberId: account.memberId,
+      name: account.name,
+      contact: account.contact,
+      email: account.email,
+      plan: account.plan,
+      status: MemberStatusPolicy.statusFor(account.joinedDate, account.expiryDate, formatDate(this.clock.now())),
+      joinedDate: account.joinedDate,
+      expiryDate: account.expiryDate,
+      address: '',
+      photo: null,
+    });
+    this.members.setCloudId(created.id, account.id);
+    if (account.invitedAt) this.members.setInvited(created.id, account.id, account.invitedAt);
+  }
+
+  private async applyPayment(row: MemberPaymentRow): Promise<void> {
+    const member = this.members.findByCloudId(row.accountId)!;
+    if (this.payments.findById(row.id)) return;
+
+    let renewed = false;
+    this.database.transaction(() => {
+      this.payments.insert({
+        id: row.id,
+        memberId: member.id,
+        receiptNo: row.receiptNo,
+        amount: row.amount,
+        plan: row.plan,
+        periodStart: row.periodStart,
+        periodEnd: row.periodEnd,
+        // The cloud keeps an exact moment; the desk keeps the PC's local time without a zone.
+        paidAt: formatDateTime(new Date(row.paidAt)),
+      });
+      if (row.periodEnd && (!member.expiryDate || row.periodEnd > member.expiryDate)) {
+        this.members.setMembership(member.id, {
+          plan: row.plan,
+          status: MemberStatusPolicy.statusFor(member.joinedDate, row.periodEnd, formatDate(this.clock.now())),
+          expiryDate: row.periodEnd,
+        });
+        renewed = true;
+      }
+    });
+    if (renewed) await this.republish(this.members.findById(member.id)!);
+  }
+}
+
+/** Queues every member that never reached the cloud, once at start, so members made before this version are sent too. */
+export class MemberBackfill {
+  constructor(
+    private readonly members: MemberRepository,
+    private readonly queue: (member: MemberRecord) => Promise<void>,
+  ) {}
+
+  async run(): Promise<void> {
+    for (const member of this.members.listUnpublished()) await this.queue(member);
   }
 }
 

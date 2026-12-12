@@ -18,6 +18,9 @@ verify_jwt = true
 [functions.staff-access]
 verify_jwt = true
 
+[functions.member-desk]
+verify_jwt = true
+
 # pg_cron calls this with the service role key, which the function checks itself.
 [functions.send-reminders]
 verify_jwt = false

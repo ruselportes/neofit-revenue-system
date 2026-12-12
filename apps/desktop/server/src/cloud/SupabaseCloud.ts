@@ -20,6 +20,7 @@ import type {
   MemberPaymentRow,
   NewCloudEntry,
   MemberSelfChange,
+  WaitingForDesk,
 } from './ports';
 
 export interface CloudCredentials {
@@ -273,6 +274,8 @@ class SupabaseMembers implements ICloudMembers {
           joined_date: row.joinedDate,
           expiry_date: row.expiryDate,
           updated_at: new Date().toISOString(),
+          // The desktop wrote this row, so it has nothing to copy down from it.
+          desk_applied_at: new Date().toISOString(),
         },
         { onConflict: 'id' },
       ),
@@ -332,10 +335,68 @@ class SupabaseMembers implements ICloudMembers {
           period_start: row.periodStart,
           period_end: row.periodEnd,
           paid_at: row.paidAt,
+          desk_applied_at: new Date().toISOString(),
         },
         { onConflict: 'id' },
       ),
     );
+  }
+
+  async waitingForDesk(): Promise<WaitingForDesk> {
+    const db = await this.session.db();
+    const accounts = await db
+      .from('member_accounts')
+      .select('id, member_id, name, contact, email, plan, status, joined_date, expiry_date, invited_at')
+      .is('desk_applied_at', null)
+      .order('member_id')
+      .limit(200);
+    // The staff-members migration has not been applied yet: nothing to copy down.
+    if (accounts.error && missingColumn(accounts.error)) return { accounts: [], payments: [] };
+    if (accounts.error) throw wrap(accounts.error);
+    const payments = await db
+      .from('member_payments')
+      .select('id, account_id, receipt_no, amount, plan, period_start, period_end, paid_at')
+      .is('desk_applied_at', null)
+      .order('paid_at')
+      .limit(500);
+    if (payments.error) throw wrap(payments.error);
+    return {
+      accounts: (accounts.data ?? []).map((r: Record<string, unknown>) => ({
+        id: String(r.id),
+        memberId: String(r.member_id),
+        name: String(r.name),
+        contact: r.contact == null ? '' : String(r.contact),
+        email: r.email == null || r.email === '' ? null : String(r.email),
+        plan: String(r.plan),
+        status: String(r.status),
+        joinedDate: r.joined_date == null ? null : String(r.joined_date),
+        expiryDate: r.expiry_date == null ? null : String(r.expiry_date),
+        invitedAt: r.invited_at == null ? null : String(r.invited_at),
+      })),
+      payments: (payments.data ?? []).map((r: Record<string, unknown>) => ({
+        id: String(r.id),
+        accountId: String(r.account_id),
+        receiptNo: String(r.receipt_no),
+        amount: Number(r.amount),
+        plan: String(r.plan),
+        periodStart: r.period_start == null ? null : String(r.period_start),
+        periodEnd: r.period_end == null ? null : String(r.period_end),
+        paidAt: String(r.paid_at),
+      })),
+    };
+  }
+
+  async markApplied(table: 'accounts' | 'payments', ids: readonly string[]): Promise<void> {
+    if (ids.length === 0) return;
+    const db = await this.session.db();
+    const name = table === 'accounts' ? 'member_accounts' : 'member_payments';
+    await run(() => db.from(name).update({ desk_applied_at: new Date().toISOString() }).in('id', [...ids]).is('desk_applied_at', null));
+  }
+
+  async highestMemberNumber(): Promise<number> {
+    const db = await this.session.db();
+    const rows = await run(() => db.from('member_accounts').select('member_id').limit(20000));
+    return ((rows ?? []) as Array<{ member_id: string }>).reduce((max, r) => Math.max(max, Number(/^M-(\d+)$/.exec(r.member_id)?.[1] ?? 0)), 0);
   }
 
   async upsertRates(rates: readonly RateRecord[]): Promise<void> {
@@ -354,7 +415,13 @@ class SupabaseMembers implements ICloudMembers {
   }
 
   async removeAccount(accountId: string): Promise<void> {
-    await this.callFunction({ action: 'remove', accountId });
+    try {
+      await this.callFunction({ action: 'remove', accountId });
+    } catch (err) {
+      // A member who never reached the cloud has nothing to remove there.
+      if (err instanceof Error && /account not found/i.test(err.message)) return;
+      throw err;
+    }
   }
 
   private async callFunction<T>(body: unknown): Promise<T> {

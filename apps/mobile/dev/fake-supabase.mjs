@@ -1,12 +1,12 @@
 // Development only: a tiny stand-in for Supabase, so the app can be tried in a browser without a project.
-//   node dev/fake-supabase.mjs        (listens on http://localhost:54321)
+//   node dev/fake-supabase.mjs        (listens on http://localhost:54321; set PORT=55321 when Windows reserves that port)
 // Sign in with owner@neofit.test, staff@neofit.test or member@neofit.test, password "test-pass-1234".
 // Member sign-in code: any known email with the code 123456.
 // Data is in memory and lost when it stops. It implements only the calls the app makes.
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 
-const PORT = 54321;
+const PORT = Number(process.env.PORT ?? 54321);
 const PASSWORD = 'test-pass-1234';
 const today = new Date();
 const day = (offset) => {
@@ -36,9 +36,15 @@ const db = {
       plan: 'Regular Plan - Monthly (No Treadmill)', status: 'Active', joined_date: day(-25), expiry_date: day(5), push_token: null,
       contact: '09171234567', avatar_path: null,
     },
+    { id: randomUUID(), member_id: 'M-002', user_id: null, name: 'Ian Cruz', email: 'ian@example.com', plan: 'Regular Plan - Monthly (With Treadmill)', status: 'Active', joined_date: day(-40), expiry_date: day(-10), contact: '09181112222', invited_at: iso(-40) },
+    { id: randomUUID(), member_id: 'M-003', user_id: null, name: 'Ann Lee', email: null, plan: 'Student/Senior Plan - Semi-Monthly (No Treadmill)', status: 'Active', joined_date: day(-10), expiry_date: day(4), contact: '', invited_at: null },
+    { id: randomUUID(), member_id: 'M-004', user_id: randomUUID(), name: 'Jiani Santos', email: 'jiani@example.com', plan: 'Regular Plan - Daily (No Treadmill)', status: 'Active', joined_date: day(0), expiry_date: day(0), contact: '09175556666', invited_at: iso(-3) },
   ],
   member_payments: [
     { id: randomUUID(), account_id: ids.account, receipt_no: '2026-0101-01', amount: 700, plan: 'Regular Plan - Monthly (No Treadmill)', period_start: day(-25), period_end: day(5), paid_at: iso(-25) },
+    // Desk payments for the owner's Dashboard: Ian is also written in today's logbook (so he is not counted twice), Ann is not.
+    { id: randomUUID(), account_id: 'ian', receipt_no: '2026-0101-03', amount: 900, plan: 'Regular Plan - Monthly (With Treadmill)', period_start: day(-40), period_end: day(-10), paid_at: iso(0, 8) },
+    { id: randomUUID(), account_id: 'ann', receipt_no: '2026-0101-04', amount: 350, plan: 'Student/Senior Plan - Semi-Monthly (No Treadmill)', period_start: day(-10), period_end: day(4), paid_at: iso(0, 10) },
     { id: randomUUID(), account_id: ids.account, receipt_no: '2026-0101-02', amount: 700, plan: 'Regular Plan - Monthly (No Treadmill)', period_start: day(-56), period_end: day(-26), paid_at: iso(-56) },
   ],
   rates: [
@@ -73,6 +79,12 @@ addPage(-1, ids.staff, [['Dimple', 20], ['AJ', 20]]);
 addPage(-2, ids.staff, [['Matthew', 60], ['Lorraine', 70], ['Nathalie', 70]]);
 addPage(-3, ids.owner, [['Walk-in', 70]]);
 addPage(-5, ids.staff, [['Janice', 900], ['Scott', 700]]);
+
+// Link the demo payments to the demo members by name.
+for (const [key, name] of [['ian', 'Ian Cruz'], ['ann', 'Ann Lee']]) {
+  const account = db.member_accounts.find((a) => a.name === name);
+  for (const p of db.member_payments) if (p.account_id === key) p.account_id = account.id;
+}
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 function sessionFor(email) {
@@ -113,17 +125,19 @@ function bearerUser(req) {
 }
 
 /** Applies PostgREST-style filters like id=eq.X and role=eq.staff. */
+const pick = (r, key) => key.split('.').reduce((o, k) => (o == null ? undefined : o[k]), r);
+
 function filterRows(rows, params) {
   let out = rows;
   for (const [key, value] of params) {
     const m = /^eq\.(.*)$/.exec(value);
     if (m && !['select', 'order', 'limit'].includes(key)) {
-      out = out.filter((r) => String(r[key]) === m[1] || (m[1] === 'true' && r[key] === true) || (m[1] === 'false' && r[key] === false));
-    } else if (/^gte\./.test(value)) out = out.filter((r) => String(r[key]) >= value.slice(4));
-    else if (/^lte\./.test(value)) out = out.filter((r) => String(r[key]) <= value.slice(4));
+      out = out.filter((r) => String(pick(r, key)) === m[1] || (m[1] === 'true' && pick(r, key) === true) || (m[1] === 'false' && pick(r, key) === false));
+    } else if (/^gte\./.test(value)) out = out.filter((r) => String(pick(r, key)) >= value.slice(4));
+    else if (/^lte\./.test(value)) out = out.filter((r) => String(pick(r, key)) <= value.slice(4));
     else if (/^in\./.test(value)) {
       const set = value.slice(3).replace(/^\(|\)$/g, '').split(',');
-      out = out.filter((r) => set.includes(String(r[key])));
+      out = out.filter((r) => set.includes(String(pick(r, key))));
     }
   }
   const order = params.get('order');
@@ -195,6 +209,66 @@ createServer(async (req, res) => {
     return send(res, 200, { status: 'added', profileId: id, codeSent: true });
   }
 
+  // Staff and the owner add and renew members. The price and the days follow the same rules as the real function.
+  if (url.pathname === '/functions/v1/member-desk') {
+    const caller = db.profiles.find((p) => p.id === bearerUser(req) && p.is_active);
+    if (!caller) return send(res, 403, { error: 'Only staff and the owner can add or renew members.' });
+    const request = (await body(req)) ?? {};
+    const plan = (t) => ({
+      category: /student|senior/i.test(t) ? 'Student/Senior Plan' : 'Regular Plan',
+      period: /daily/i.test(t) ? 'Daily' : /semi/i.test(t) ? 'Semi-Monthly' : 'Monthly',
+      treadmill: /with treadmill/i.test(t) ? 'With Treadmill' : 'No Treadmill',
+    });
+    const termsFor = (text, start) => {
+      const p = plan(text);
+      const rate = db.rates.find((r) => r.category === p.category && r.type === p.treadmill);
+      const amount = p.period === 'Monthly' ? rate.monthly : p.period === 'Semi-Monthly' ? rate.semi : rate.daily;
+      const at = new Date(`${start}T00:00:00Z`);
+      const end = new Date(at);
+      if (p.period === 'Monthly') { end.setUTCMonth(end.getUTCMonth() + 1); end.setUTCDate(end.getUTCDate() - 1); }
+      else if (p.period === 'Semi-Monthly') end.setUTCDate(end.getUTCDate() + 14);
+      return { plan: `${p.category} - ${p.period} (${p.treadmill})`, amount, start, end: end.toISOString().slice(0, 10), status: 'Active' };
+    };
+    const receipt = () => `${day(0).slice(0, 4)}-${day(0).slice(5, 7)}${day(0).slice(8, 10)}-S${String(db.member_payments.filter((x) => String(x.receipt_no).includes('-S')).length + 1).padStart(2, '0')}`;
+
+    if (request.action === 'add') {
+      const email = String(request.email ?? '').toLowerCase();
+      if (email && db.member_accounts.some((a) => a.email === email)) return send(res, 409, { error: 'That email address already belongs to another member. Use a different one.' });
+      const terms = termsFor(String(request.plan), request.startDate || day(0));
+      const next = db.member_accounts.reduce((max, a) => Math.max(max, Number(/^M-(\d+)$/.exec(a.member_id)?.[1] ?? 0)), 0) + 1;
+      const account = { id: randomUUID(), member_id: `M-${String(next).padStart(3, '0')}`, user_id: null, name: request.name, email: email || null, contact: request.contact || '', plan: terms.plan, status: terms.status, joined_date: terms.start, expiry_date: terms.end, invited_at: null };
+      db.member_accounts.push(account);
+      const payment = { id: randomUUID(), account_id: account.id, receipt_no: receipt(), amount: terms.amount, plan: terms.plan, period_start: terms.start, period_end: terms.end, paid_at: new Date().toISOString() };
+      db.member_payments.push(payment);
+      return send(res, 200, { account, payment, terms });
+    }
+    const account = db.member_accounts.find((a) => a.id === request.accountId);
+    if (!account) return send(res, 404, { error: 'Member not found.' });
+    if (request.action === 'setEmail') {
+      account.email = String(request.email).toLowerCase();
+      return send(res, 200, { account });
+    }
+    const start = account.expiry_date && account.expiry_date >= day(0) ? new Date(new Date(`${account.expiry_date}T00:00:00Z`).getTime() + 86_400_000).toISOString().slice(0, 10) : day(0);
+    const terms = termsFor(String(request.plan || account.plan), start);
+    Object.assign(account, { plan: terms.plan, expiry_date: terms.end });
+    const payment = { id: randomUUID(), account_id: account.id, receipt_no: receipt(), amount: terms.amount, plan: terms.plan, period_start: terms.start, period_end: terms.end, paid_at: new Date().toISOString() };
+    db.member_payments.push(payment);
+    return send(res, 200, { account, payment, terms });
+  }
+
+  // Staff send a member the app invite.
+  if (url.pathname === '/functions/v1/member-access') {
+    const caller = db.profiles.find((p) => p.id === bearerUser(req) && p.is_active);
+    if (!caller) return send(res, 403, { error: 'Sign in as staff or the owner.' });
+    const request = (await body(req)) ?? {};
+    const account = db.member_accounts.find((a) => a.id === request.accountId);
+    if (!account) return send(res, 404, { error: 'Member account not found. Publish the member first.' });
+    if (!account.email) return send(res, 400, { error: "Add the member's email address first." });
+    const again = !!account.invited_at;
+    account.invited_at = new Date().toISOString();
+    return send(res, 200, { status: again ? 'resent' : 'invited', invitedAt: account.invited_at });
+  }
+
   // Profile photos (the private "avatars" bucket): upload, signed addresses, download, delete.
   const storage = /^\/storage\/v1\/object\/(sign\/)?avatars(?:\/(.+))?$/.exec(url.pathname);
   if (storage) {
@@ -229,14 +303,30 @@ createServer(async (req, res) => {
   const m = /^\/rest\/v1\/(\w+)$/.exec(url.pathname);
   if (!m || !bearerUser(req)) return send(res, 401, { message: 'Not signed in' });
   const table = m[1];
+  // The staff view of members: no sign-in ids or push tokens, and only for staff and the owner.
+  if (table === 'staff_members') {
+    const caller = db.profiles.find((p) => p.id === bearerUser(req) && p.is_active);
+    const view = caller ? db.member_accounts.map(({ id, member_id, name, contact, email, plan, status, joined_date, expiry_date, invited_at, user_id }) => ({ id, member_id, name, contact, email, plan, status, joined_date, expiry_date, invited_at, has_signed_in: !!user_id })) : [];
+    let out = filterRows(view, url.searchParams);
+    const range = /^(\d+)-(\d+)$/.exec(req.headers.range ?? '');
+    if (range) out = out.slice(Number(range[1]), Number(range[2]) + 1);
+    return send(res, 200, out);
+  }
   const rows = db[table];
   if (!rows) return send(res, 404, { message: `Unknown table ${table}` });
 
   if (req.method === 'GET') {
-    let out = filterRows(rows, url.searchParams);
     const select = url.searchParams.get('select') ?? '*';
+    // An inner join to the page: the entry carries its page, and the filters on "logbook_uploads.date" can read it.
+    const source = table === 'logbook_entries' && select.includes('logbook_uploads!inner')
+      ? rows.map((e) => ({ ...e, logbook_uploads: db.logbook_uploads.find((u) => u.id === e.upload_id) ?? null }))
+      : rows;
+    let out = filterRows(source, url.searchParams);
     if (table === 'logbook_uploads' && select.includes('profiles(')) {
       out = out.map((r) => ({ ...r, profiles: { full_name: db.profiles.find((p) => p.id === r.staff_id)?.full_name ?? null } }));
+    }
+    if (table === 'member_payments' && select.includes('member_accounts(')) {
+      out = out.map((r) => ({ ...r, member_accounts: { name: db.member_accounts.find((a) => a.id === r.account_id)?.name ?? null } }));
     }
     const range = /^(\d+)-(\d+)$/.exec(req.headers.range ?? '');
     if (range) out = out.slice(Number(range[1]), Number(range[2]) + 1);

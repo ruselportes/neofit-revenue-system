@@ -1,10 +1,10 @@
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { useEffect, useState } from 'react';
-import { Image, View } from 'react-native';
+import { Image } from 'react-native';
 import { confirmAsync } from './platform/confirm';
 import { messageOf, useServices } from './state';
-import { Button, Card, InitialsTile, Label, Notice } from './ui';
+import { InitialsTile } from './ui';
 
 /** A round profile photo, or the person's initials when there is none (or it cannot be shown). */
 export function Avatar({ name, url, size = 52 }: { name: string; url?: string | null; size?: number }) {
@@ -68,22 +68,11 @@ async function pickPhoto(source: 'library' | 'camera'): Promise<string | null> {
 }
 
 /**
- * The "Profile photo" card: shows the photo and lets the person choose, take or remove one.
- * `save` stores the new path (or null) on the person's row; the old file is deleted afterwards.
+ * Choosing, taking and removing the person's own photo. `save` stores the new path (or null) on the person's row;
+ * the old file is deleted afterwards.
  */
-export function PhotoCard({
-  name,
-  path,
-  save,
-  note,
-}: {
-  name: string;
-  path: string | null | undefined;
-  save: (path: string | null) => Promise<void>;
-  note?: string;
-}) {
+export function usePhotoActions(path: string | null | undefined, save: (path: string | null) => Promise<void>) {
   const { avatars, auth } = useServices();
-  const url = useAvatarUrls([path]).get(path ?? '');
   const [busy, setBusy] = useState<'library' | 'camera' | 'remove'>();
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string }>();
 
@@ -126,19 +115,5 @@ export function PhotoCard({
     }
   };
 
-  return (
-    <Card>
-      <Label>Profile photo</Label>
-      {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <Avatar name={name} url={url} size={72} />
-        <View style={{ flex: 1, gap: 8 }}>
-          <Button pill small kind="secondary" title="Choose photo" onPress={() => change('library')} busy={busy === 'library'} disabled={!!busy} />
-          <Button pill small kind="secondary" title="Take photo" onPress={() => change('camera')} busy={busy === 'camera'} disabled={!!busy} />
-          {path ? <Button pill small kind="danger" title="Remove photo" onPress={remove} busy={busy === 'remove'} disabled={!!busy} /> : null}
-        </View>
-      </View>
-      {note ? <Notice kind="info">{note}</Notice> : null}
-    </Card>
-  );
+  return { busy, message, change, remove };
 }

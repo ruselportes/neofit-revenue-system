@@ -10,6 +10,9 @@ import {
   NameMatcher,
   PlanParser,
   RevenueEngine,
+  deskPaymentTotals,
+  manilaDay,
+  OwnerStats,
 } from '../src';
 
 describe('NameMatcher', () => {
@@ -105,5 +108,58 @@ describe('RevenueEngine', () => {
   it('gives no percentage when the previous month had no revenue', async () => {
     const cmp = await new RevenueEngine(new FakeSource([page('2026-10-10', [['A', 100]])])).compareWithPrevious(2026, 10);
     expect(cmp.changePercent).toBeNull();
+  });
+});
+
+describe('desk payments on the owner phone', () => {
+  it('uses the gym day (UTC+8) for a moment', () => {
+    expect(manilaDay('2026-12-11T23:30:00Z')).toBe('2026-12-12');
+    expect(manilaDay('2026-12-12T15:59:00Z')).toBe('2026-12-12');
+    expect(manilaDay('2026-12-12T16:00:00Z')).toBe('2026-12-13');
+  });
+
+  it('adds the payments that are not already in the logbook, per day', () => {
+    const logbook = new Map([['2026-12-12', ['Rose Garcia', 'Walk-in']]]);
+    const totals = deskPaymentTotals(
+      [
+        { date: '2026-12-12', amount: 700, memberName: 'Rose Garcia' }, // written in the logbook: already counted
+        { date: '2026-12-12', amount: 70, memberName: 'Ian Cruz' },
+        { date: '2026-12-12', amount: 350, memberName: 'Ann Lee' },
+        { date: '2026-12-13', amount: 700, memberName: 'Rose Garcia' }, // another day: counts
+      ],
+      logbook,
+    );
+    expect(totals).toEqual([
+      { date: '2026-12-12', total: 420, entries: 0 },
+      { date: '2026-12-13', total: 700, entries: 0 },
+    ]);
+  });
+
+  it('gives the same year total as the desktop engine', async () => {
+    const entries = [new LogbookEntry('Rose', 700), new LogbookEntry('Walk-in', 70)];
+    const records: LogbookRecord[] = [{ date: '2026-12-12', totalAmount: Money.pesos(770), entryCount: 2, entries }];
+    const payments = [
+      new MemberPayment('p1', 'Rose Garcia', Money.pesos(700), '2026-12-12', PlanParser.parse('Regular Plan - Monthly (No Treadmill)')),
+      new MemberPayment('p2', 'Ian Cruz', Money.pesos(350), '2026-12-12', PlanParser.parse('Regular Plan - Semi-Monthly (No Treadmill)')),
+      new MemberPayment('p3', 'Ann Lee', Money.pesos(70), '2026-12-20', PlanParser.parse('Regular Plan - Daily (No Treadmill)')),
+    ];
+    const source: IRevenueDataSource = {
+      logbookRecords: async (r: DateRange) => records.filter((x) => x.date >= r.start && x.date <= r.end),
+      memberPayments: async (r: DateRange) => payments.filter((x) => x.date >= r.start && x.date <= r.end),
+    };
+    const desktop = await new RevenueEngine(source).year(2026);
+
+    const phone = OwnerStats.compute(
+      [
+        { date: '2026-12-12', total: 770, entries: 2 },
+        ...deskPaymentTotals(
+          payments.map((p) => ({ date: p.date, amount: p.amount.pesos, memberName: p.memberName })),
+          new Map([['2026-12-12', ['Rose', 'Walk-in']]]),
+        ),
+      ],
+      '2026-12-31',
+    );
+    expect(phone.year).toBe(desktop.pesos);
+    expect(phone.year).toBe(770 + 350 + 70);
   });
 });

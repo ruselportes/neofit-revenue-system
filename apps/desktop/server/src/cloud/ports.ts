@@ -44,11 +44,24 @@ export interface MemberAccountRow {
   id: string;
   memberId: string;
   name: string;
-  email: string;
+  /** Null for a member who has no email address yet. */
+  email: string | null;
   plan: string;
   status: string;
   joinedDate: string | null;
   expiryDate: string | null;
+}
+
+/** A member account that staff created on the phone and the desktop has not copied down yet. */
+export interface DeskAccount extends MemberAccountRow {
+  contact: string;
+  invitedAt: string | null;
+}
+
+/** What staff entered on the phone and the desktop has not applied yet. */
+export interface WaitingForDesk {
+  accounts: DeskAccount[];
+  payments: MemberPaymentRow[];
 }
 
 export interface MemberPaymentRow {
@@ -94,6 +107,12 @@ export interface ICloudMembers {
   clearChangeMark(accountId: string, field: 'contact' | 'avatar', changedAt: string): Promise<void>;
   /** Sends the desk's contact number, unless the member has a newer one waiting to be applied. */
   publishContact(accountId: string, contact: string): Promise<void>;
+  /** Members and payments that staff added on the phone, not yet copied down. Empty before the staff-members migration. */
+  waitingForDesk(): Promise<WaitingForDesk>;
+  /** Marks rows as copied down, so they are not read again. */
+  markApplied(table: 'accounts' | 'payments', ids: readonly string[]): Promise<void>;
+  /** The highest member number in the cloud (7 for M-007), to give a new member a free one. */
+  highestMemberNumber(): Promise<number>;
 }
 
 export interface Announcement {

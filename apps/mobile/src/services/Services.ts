@@ -5,7 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
 import { AppState, Platform } from 'react-native';
 import type { AppConfig } from '../config';
-import { MemberRepository, ProfileRepository, UploadRepository, AvatarStore } from '../cloud/repositories';
+import { DeskRepository, MemberRepository, ProfileRepository, UploadRepository, AvatarStore } from '../cloud/repositories';
 import { AsyncStorageStore, NetInfoConnectivity } from '../platform/adapters';
 import { ChunkedSecureStorage } from '../platform/ChunkedStorage';
 import { AuthService } from './AuthService';
@@ -34,6 +34,7 @@ export class Services {
   readonly profiles: ProfileRepository;
   readonly members: MemberRepository;
   readonly avatars: AvatarStore;
+  readonly desk: DeskRepository;
   readonly auth: AuthService;
   readonly scan: ScanService;
   readonly queue: OfflineQueue;
@@ -52,6 +53,7 @@ export class Services {
     this.profiles = new ProfileRepository(this.client);
     this.members = new MemberRepository(this.client);
     this.avatars = new AvatarStore(this.client);
+    this.desk = new DeskRepository(this.client);
     // The same store also remembers who was last signed in, so a launch without signal does not look like a sign-out.
     this.auth = new AuthService(this.client, this.profiles, this.members, redirectUrl, storage);
     this.keepSignedIn();

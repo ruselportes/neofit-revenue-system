@@ -1,17 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useState } from 'react';
-import { Text } from 'react-native';
 import { todayText } from './format';
 import { latestSync, syncedAtText } from './historyView';
 import { LAST_SYNC_KEY } from './services/Services';
 import { messageOf, useAsync, useAuthState, useServices } from './state';
-import { Body, Button, Card, Label, Notice, Row, colors } from './ui';
 
-/**
- * Pages waiting to upload, when a page last reached the cloud, and a button to upload now. It lives on the staff
- * Account screen and in the owner's Settings: staff phones are where pages queue when there is no signal.
- */
-export function SyncCard() {
+/** Pages waiting to upload, when a page last reached the cloud, and uploading them now. */
+export function useSyncStatus() {
   const { queue, uploads } = useServices();
   const state = useAuthState();
   const profile = state.kind === 'staff' ? state.profile : null;
@@ -47,20 +42,11 @@ export function SyncCard() {
     }
   };
 
-  const waiting = sync.data?.waiting;
-  return (
-    <Card>
-      <Label>Sync status</Label>
-      {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
-      <Row>
-        <Body muted>Pages waiting to upload</Body>
-        <Text style={{ color: waiting ? colors.warn : colors.text, fontSize: 16, fontWeight: '700' }}>{waiting === undefined ? '—' : String(waiting)}</Text>
-      </Row>
-      <Row>
-        <Body muted>Last upload</Body>
-        <Body strong>{sync.data?.last ? syncedAtText(sync.data.last, todayText()) : '—'}</Body>
-      </Row>
-      <Button small kind="secondary" title="Upload waiting pages now" busy={busy} onPress={upload} />
-    </Card>
-  );
+  return {
+    waiting: sync.data?.waiting,
+    last: sync.data?.last ? syncedAtText(sync.data.last, todayText()) : '—',
+    message,
+    busy,
+    upload,
+  };
 }

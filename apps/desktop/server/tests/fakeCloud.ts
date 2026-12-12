@@ -107,9 +107,40 @@ export class FakeCloud implements ICloud {
     },
   };
 
+  /** Rows staff made on the phone that the desktop has not applied yet (desk_applied_at is null). */
+  waitingAccounts = new Set<string>();
+  waitingPayments = new Set<string>();
+  accountExtras = new Map<string, { contact: string; invitedAt: string | null }>();
+
   readonly members: ICloudMembers = {
-    upsertAccount: async (row: MemberAccountRow) => (this.guard(), void this.accounts.set(row.id, row)),
-    upsertPayment: async (row: MemberPaymentRow) => (this.guard(), void this.payments.set(row.id, row)),
+    upsertAccount: async (row: MemberAccountRow) => {
+      this.guard();
+      // member_id is unique in the cloud.
+      const taken = [...this.accounts.values()].some((a) => a.memberId === row.memberId && a.id !== row.id);
+      if (taken) throw new CloudError('Cloud request failed: duplicate key value violates unique constraint "member_accounts_member_id_key"');
+      this.accounts.set(row.id, row);
+      this.waitingAccounts.delete(row.id);
+    },
+    upsertPayment: async (row: MemberPaymentRow) => {
+      this.guard();
+      this.payments.set(row.id, row);
+      this.waitingPayments.delete(row.id);
+    },
+    waitingForDesk: async () => {
+      this.guard();
+      return {
+        accounts: [...this.waitingAccounts].map((id) => ({ ...this.accounts.get(id)!, contact: this.accountExtras.get(id)?.contact ?? '', invitedAt: this.accountExtras.get(id)?.invitedAt ?? null })),
+        payments: [...this.waitingPayments].map((id) => this.payments.get(id)!),
+      };
+    },
+    markApplied: async (table, ids) => {
+      this.guard();
+      for (const id of ids) (table === 'accounts' ? this.waitingAccounts : this.waitingPayments).delete(id);
+    },
+    highestMemberNumber: async () => {
+      this.guard();
+      return [...this.accounts.values()].reduce((max, a) => Math.max(max, Number(/^M-(\d+)$/.exec(a.memberId)?.[1] ?? 0)), 0);
+    },
     upsertRates: async (rates) => (this.guard(), void (this.rates = [...rates])),
     invite: async (accountId): Promise<InviteResult> => {
       this.guard();
@@ -146,6 +177,32 @@ export class FakeCloud implements ICloud {
       if (!p.contactChangedAt) p.contact = contact;
     },
   };
+
+  /** Test helper: what the member-desk function does when staff add a member on the phone (number and receipt from the cloud). */
+  staffAddsMember(m: { name: string; plan: string; start: string; end: string; amount: number; email?: string | null; contact?: string; paidAt?: string }): { accountId: string; paymentId: string } {
+    const next = [...this.accounts.values()].reduce((max, a) => Math.max(max, Number(/^M-(\d+)$/.exec(a.memberId)?.[1] ?? 0)), 0) + 1;
+    const accountId = randomUUID();
+    this.accounts.set(accountId, { id: accountId, memberId: `M-${String(next).padStart(3, '0')}`, name: m.name, email: m.email ?? null, plan: m.plan, status: 'Active', joinedDate: m.start, expiryDate: m.end });
+    this.accountExtras.set(accountId, { contact: m.contact ?? '', invitedAt: null });
+    this.waitingAccounts.add(accountId);
+    return { accountId, paymentId: this.staffPays(accountId, { plan: m.plan, start: m.start, end: m.end, amount: m.amount, paidAt: m.paidAt }) };
+  }
+
+  /** Test helper: a staff renewal (the function moves the account's plan and end date and adds a payment). */
+  staffRenews(accountId: string, r: { plan: string; start: string; end: string; amount: number; paidAt?: string }): string {
+    const account = this.accounts.get(accountId)!;
+    this.accounts.set(accountId, { ...account, plan: r.plan, expiryDate: r.end });
+    this.waitingAccounts.add(accountId);
+    return this.staffPays(accountId, r);
+  }
+
+  private staffPays(accountId: string, r: { plan: string; start: string; end: string; amount: number; paidAt?: string }): string {
+    const id = randomUUID();
+    const n = [...this.payments.values()].filter((p) => p.receiptNo.includes('-S')).length + 1;
+    this.payments.set(id, { id, accountId, receiptNo: `2026-1212-S${String(n).padStart(2, '0')}`, amount: r.amount, plan: r.plan, periodStart: r.start, periodEnd: r.end, paidAt: r.paidAt ?? '2026-12-12T02:00:00.000Z' });
+    this.waitingPayments.add(id);
+    return id;
+  }
 
   /** The cloud-only columns of member_accounts (what the member changes on the phone). */
   phoneSide = new Map<string, Omit<MemberSelfChange, 'accountId'>>();

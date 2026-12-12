@@ -19,10 +19,11 @@ import CameraScreen from '../screens/staff/CameraScreen';
 import StaffAccountScreen from '../screens/staff/StaffAccountScreen';
 import ReviewScreen from '../screens/staff/ReviewScreen';
 import StaffHistoryScreen from '../screens/staff/StaffHistoryScreen';
+import { AddMemberScreen, MemberDetailScreen, MemberListScreen } from '../screens/staff/MembersScreens';
 import SuccessScreen from '../screens/staff/SuccessScreen';
 import { useAuthState, useServices } from '../state';
 import { Loading, Screen, colors } from '../ui';
-import type { AuthStackParams, MemberStackParams, MemberTabParams, OwnerHistoryParams, ScanStackParams } from './types';
+import type { AuthStackParams, MemberStackParams, MemberTabParams, OwnerHistoryParams, ScanStackParams, StaffMembersParams } from './types';
 
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.bg, card: colors.surface, border: colors.border, primary: colors.accent, text: colors.text } };
 const headerless = { headerShown: false } as const;
@@ -87,11 +88,23 @@ function OwnerHistoryNavigator() {
   );
 }
 
+const MembersStack = createNativeStackNavigator<StaffMembersParams>();
+function StaffMembersNavigator() {
+  return (
+    <MembersStack.Navigator screenOptions={stackOptions}>
+      <MembersStack.Screen name="MemberList" component={MemberListScreen} options={{ headerShown: false }} />
+      <MembersStack.Screen name="MemberDetail" component={MemberDetailScreen} options={{ title: 'Member' }} />
+      <MembersStack.Screen name="AddMember" component={AddMemberScreen} options={{ title: 'New member' }} />
+    </MembersStack.Navigator>
+  );
+}
+
 const StaffTab = createBottomTabNavigator();
 function StaffTabs() {
   return (
     <StaffTab.Navigator screenOptions={useTabOptions()}>
       <StaffTab.Screen name="Scan" component={ScanNavigator} options={{ tabBarIcon: icon('camera') }} />
+      <StaffTab.Screen name="Members" component={StaffMembersNavigator} options={{ tabBarIcon: icon('people') }} />
       <StaffTab.Screen name="History" component={StaffHistoryScreen} options={{ tabBarIcon: icon('time') }} />
       <StaffTab.Screen name="Account" component={StaffAccountScreen} options={{ tabBarIcon: icon('person-circle') }} />
     </StaffTab.Navigator>

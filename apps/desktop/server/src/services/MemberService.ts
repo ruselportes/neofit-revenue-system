@@ -58,6 +58,8 @@ export class MemberService {
 
   /** Adds a member and records the first payment, together or not at all. */
   async create(raw: unknown): Promise<{ member: MemberRecord; payment: PaymentRecord }> {
+    // Staff may have added members on the phone: take them in first, so the new member's number is free.
+    await this.cloud.refresh();
     const body = new Body(raw);
     const plan = PlanParser.parse(body.string('plan', 60)).toString();
     const planParsed = PlanParser.parse(plan);
@@ -120,6 +122,8 @@ export class MemberService {
    * or today if the plan has already expired.
    */
   async renew(id: number, raw: unknown): Promise<{ member: MemberRecord; payment: PaymentRecord }> {
+    // Staff may have renewed this member on the phone: take that in first, so the new period follows it.
+    await this.cloud.refresh();
     const current = this.get(id);
     const body = new Body(raw ?? {});
     const plan = body.has('plan') ? PlanParser.parse(body.string('plan', 60)).toString() : current.plan;

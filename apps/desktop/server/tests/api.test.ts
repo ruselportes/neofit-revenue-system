@@ -216,7 +216,7 @@ describe('local API', () => {
     const outbox = () =>
       api.container.database.connection.prepare('SELECT entity, record_id, action FROM sync_outbox ORDER BY id').all();
 
-    it('queues rate changes, and nothing for members who were never invited', async () => {
+    it('queues rate changes, and nothing for members while no cloud is connected', async () => {
       api.container.database.connection.prepare('DELETE FROM sync_outbox').run();
       await api.request('POST', '/api/members', newMember({ name: 'Not Invited' }), token);
       expect(outbox()).toEqual([]);
@@ -224,18 +224,14 @@ describe('local API', () => {
       expect(outbox()).toEqual([{ entity: 'rates', record_id: 'rates', action: 'upsert' }]);
     });
 
-    it('queues member and payment changes once the member is invited', async () => {
-      const created = await api.request('POST', '/api/members', newMember({ name: 'Invited One' }), token);
+    it('queues nothing for members, renewals and deletes while no cloud is connected', async () => {
+      const created = await api.request('POST', '/api/members', newMember({ name: 'Local Only' }), token);
       const id = created.body.member.id;
-      api.container.database.connection.prepare('UPDATE members SET cloud_id = ? WHERE id = ?').run('cloud-1', id);
       api.container.database.connection.prepare('DELETE FROM sync_outbox').run();
 
       await api.request('POST', `/api/members/${id}/renew`, {}, token);
-      expect((outbox() as { entity: string }[]).map((r) => r.entity)).toEqual(['member', 'payment']);
-
-      api.container.database.connection.prepare('DELETE FROM sync_outbox').run();
       await api.request('DELETE', `/api/members/${id}`, undefined, token);
-      expect(outbox()).toEqual([{ entity: 'member', record_id: 'cloud-1', action: 'delete' }]);
+      expect(outbox()).toEqual([]);
     });
   });
 });
