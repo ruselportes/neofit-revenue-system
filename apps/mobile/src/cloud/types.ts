@@ -87,6 +87,8 @@ export interface DeskMember {
   invitedAt: string | null;
   /** The member has signed in to the member app at least once. */
   hasSignedIn: boolean;
+  /** Path of the member's own photo in the private photo store, if they added one. */
+  avatarPath: string | null;
 }
 
 /** What the member-desk function answers after adding or renewing: the price and days it worked out. */

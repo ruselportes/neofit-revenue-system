@@ -11,7 +11,8 @@ import { confirmAsync } from '../../platform/confirm';
 import { contactProblem } from '../../profileRules';
 import { messageOf, useAsync, useServices } from '../../state';
 import { splitPlan } from '../../memberView';
-import { Badge, Body, Button, Card, EmptyState, Field, FilterChips, InitialsTile, Label, Loading, Notice, Row, Screen, StatusTone, Title, colors } from '../../ui';
+import { Avatar, useAvatarUrls } from '../../ProfilePhoto';
+import { Badge, Body, Button, Card, EmptyState, Field, FilterChips, Label, Loading, Notice, Row, Screen, StatusTone, Title, colors } from '../../ui';
 
 type Nav = NativeStackNavigationProp<StaffMembersParams>;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -52,6 +53,7 @@ export function MemberListScreen() {
   // Back from adding or renewing: show the new state.
   useFocusEffect(useCallback(() => void list.reload(), [list.reload])); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const photos = useAvatarUrls((list.data ?? []).map((m) => m.avatarPath));
   const shown = useMemo(() => filterMembers(list.data ?? [], query, filter, today), [list.data, query, filter, today]);
 
   return (
@@ -75,7 +77,7 @@ export function MemberListScreen() {
           <Pressable key={m.id} accessibilityRole="button" accessibilityLabel={`${m.name}, ${m.memberId}, ${status}`} onPress={() => navigation.navigate('MemberDetail', { member: m })}>
             <Card>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <InitialsTile name={m.name} muted={status === 'Expired'} />
+                <Avatar name={m.name} url={m.avatarPath ? photos.get(m.avatarPath) : null} />
                 <View style={{ flex: 1, gap: 3 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                     <Text style={{ color: colors.text, fontSize: 16, fontWeight: '800', flexShrink: 1 }} numberOfLines={1}>{m.name}</Text>
@@ -103,6 +105,7 @@ export function MemberDetailScreen() {
   const [busy, setBusy] = useState<'renew' | 'invite' | 'email'>();
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string; where: 'renew' | 'invite' }>();
   const today = todayText();
+  const photo = useAvatarUrls([member.avatarPath]);
 
   const rates = useAsync(() => cloudMembers.rates(), []);
   const preview = rates.data ? renewTerms(rates.data, plan, { expiryDate: member.expiryDate, joinedDate: member.joinedDate }, today) : undefined;
@@ -157,7 +160,7 @@ export function MemberDetailScreen() {
   return (
     <Screen>
       <View style={{ alignItems: 'center', gap: 6 }}>
-        <InitialsTile name={member.name} muted={status === 'Expired'} />
+        <Avatar name={member.name} size={84} url={member.avatarPath ? photo.get(member.avatarPath) : null} />
         <Text accessibilityRole="header" style={{ color: colors.text, fontSize: 22, fontWeight: '900', textAlign: 'center' }}>{member.name}</Text>
         <Text style={{ color: colors.muted }}>{member.memberId}</Text>
         <Badge text={status} tone={StatusTone(status)} />

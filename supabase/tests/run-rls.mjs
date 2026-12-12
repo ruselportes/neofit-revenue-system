@@ -41,6 +41,7 @@ const script = [
   readFileSync(join(here, '..', 'migrations', '0001_schema.sql'), 'utf8'),
   readFileSync(join(here, '..', 'migrations', '0004_profile_photos.sql'), 'utf8'),
   readFileSync(join(here, '..', 'migrations', '0005_staff_members.sql'), 'utf8'),
+  readFileSync(join(here, '..', 'migrations', '0006_staff_see_member_photos.sql'), 'utf8'),
   sql('rls/10_rls_tests.sql'),
   sql('rls/20_profile_tests.sql'),
   sql('rls/30_staff_member_tests.sql'),

@@ -5,7 +5,7 @@ import { choicesOf, filterMembers, inviteAction, matchesSearch, planTextOf, show
 const member = (over: Partial<DeskMember> = {}): DeskMember => ({
   id: 'a1', memberId: 'M-001', name: 'Rose Garcia', contact: '0917 123 4567', email: 'rose@example.com',
   plan: 'Regular Plan - Monthly (No Treadmill)', status: 'Active', joinedDate: '2026-11-16', expiryDate: '2026-12-16',
-  invitedAt: null, hasSignedIn: false, ...over,
+  invitedAt: null, hasSignedIn: false, avatarPath: null, ...over,
 });
 
 describe('plan choices', () => {

@@ -59,7 +59,8 @@ do $$ begin
 
   -- staffa, not staffb: the earlier tests promote staffb to owner.
   perform t.login('staffa');
-  perform t.eq(t.count('select 1 from storage.objects where bucket_id = ''avatars'''), 1, 'staff see only their own photo, not other people''s');
+  perform t.eq(t.count('select 1 from storage.objects where bucket_id = ''avatars'''), 3, 'staff see their own photo and both of the member''s photos');
+  perform t.eq(t.count(format('select 1 from storage.objects where bucket_id = ''avatars'' and name = %L', t.id('staffa')::text || '/1.jpg')), 1, 'staff see their own photo');
   perform t.logout();
 
   perform t.login('owner');

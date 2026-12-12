@@ -378,6 +378,7 @@ const toDeskMember = (r: Row): DeskMember => ({
   expiryDate: text(r.expiry_date),
   invitedAt: text(r.invited_at),
   hasSignedIn: r.has_signed_in === true,
+  avatarPath: text(r.avatar_path),
 });
 
 /** Members and money at the front desk: staff add and renew members, the owner's Dashboard adds the desk payments. */
@@ -389,7 +390,7 @@ export class DeskRepository {
     const rows = await readAll((a, b) =>
       this.db
         .from('staff_members')
-        .select('id, member_id, name, contact, email, plan, status, joined_date, expiry_date, invited_at, has_signed_in')
+        .select('id, member_id, name, contact, email, plan, status, joined_date, expiry_date, invited_at, has_signed_in, avatar_path')
         .order('name')
         .order('id')
         .range(a, b),

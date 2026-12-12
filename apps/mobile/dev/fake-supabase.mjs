@@ -306,7 +306,7 @@ createServer(async (req, res) => {
   // The staff view of members: no sign-in ids or push tokens, and only for staff and the owner.
   if (table === 'staff_members') {
     const caller = db.profiles.find((p) => p.id === bearerUser(req) && p.is_active);
-    const view = caller ? db.member_accounts.map(({ id, member_id, name, contact, email, plan, status, joined_date, expiry_date, invited_at, user_id }) => ({ id, member_id, name, contact, email, plan, status, joined_date, expiry_date, invited_at, has_signed_in: !!user_id })) : [];
+    const view = caller ? db.member_accounts.map(({ id, member_id, name, contact, email, plan, status, joined_date, expiry_date, invited_at, user_id, avatar_path }) => ({ id, member_id, name, contact, email, plan, status, joined_date, expiry_date, invited_at, has_signed_in: !!user_id, avatar_path: avatar_path ?? null })) : [];
     let out = filterRows(view, url.searchParams);
     const range = /^(\d+)-(\d+)$/.exec(req.headers.range ?? '');
     if (range) out = out.slice(Number(range[1]), Number(range[2]) + 1);
