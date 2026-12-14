@@ -71,7 +71,8 @@ export class MembersApi {
   create(input: MemberInput): Promise<{ member: Member; payment: Payment }> {
     return this.http.post('/api/members', input);
   }
-  update(id: number, input: Partial<MemberInput>): Promise<Member> {
+  /** `replaces` is the email the form showed, so a change made meanwhile is not overwritten. */
+  update(id: number, input: Partial<MemberInput> & { replaces?: string }): Promise<Member> {
     return this.http.put(`/api/members/${id}`, input);
   }
   renew(id: number, input: { plan?: string; amount?: number } = {}): Promise<{ member: Member; payment: Payment }> {
@@ -115,8 +116,9 @@ export class CloudApi {
   status(): Promise<{ configured: boolean }> {
     return this.http.get('/api/cloud/status');
   }
-  invite(memberId: number, email?: string): Promise<{ member: Member; status: 'invited' | 'resent' }> {
-    return this.http.post(`/api/members/${memberId}/invite`, email ? { email } : {});
+  /** `replaces` is the address shown when a new one was typed, so a change made meanwhile is not overwritten. */
+  invite(memberId: number, email?: string, replaces?: string): Promise<{ member: Member; status: 'invited' | 'resent' }> {
+    return this.http.post(`/api/members/${memberId}/invite`, email ? { email, replaces } : {});
   }
 
   gymInfo(): Promise<GymInfo> {

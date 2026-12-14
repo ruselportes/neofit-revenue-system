@@ -141,6 +141,57 @@ export class AuthService {
   }
 
   /**
+   * First step of a member changing their own sign-in email: the password is checked, then the server emails a code to
+   * the new address (and, when "secure email change" is on in Supabase, one to the current address too).
+   */
+  async requestEmailChange(currentPassword: string, newEmail: string): Promise<void> {
+    const address = newEmail.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) throw new AuthError('Enter a valid email address.');
+    const { data } = await this.client.auth.getSession();
+    const email = data.session?.user.email;
+    if (!email) throw new AuthError(CONNECTION);
+    if (email.toLowerCase() === address) throw new AuthError('That is already your email address.');
+    const check = await this.client.auth.signInWithPassword({ email, password: currentPassword });
+    if (check.error) throw new AuthError(this.couldBeTemporary(check.error) ? CONNECTION : 'Your current password is wrong.');
+    const { error } = await this.client.auth.updateUser({ email: address });
+    if (!error) return;
+    if (error.code === 'email_exists' || /already been registered/i.test(error.message)) throw new AuthError('That email address is already used by another account.');
+    if (error.status === 429 || /rate_limit/i.test(error.code ?? '')) throw new AuthError('Too many codes were asked for. Wait a minute and try again.');
+    throw new AuthError(this.couldBeTemporary(error) ? CONNECTION : error.message);
+  }
+
+  /**
+   * Second step: the code from the new address and, if one was sent, the one from the current address. Either may be
+   * given first. A code works once, so the answer says which one is still needed and the accepted one is not sent again.
+   */
+  async confirmEmailChange(newEmail: string, newCode: string, currentCode = ''): Promise<'changed' | 'need-new' | 'need-current'> {
+    const address = newEmail.trim().toLowerCase();
+    const { data } = await this.client.auth.getSession();
+    const current = data.session?.user.email;
+    if (!current) throw new AuthError(CONNECTION);
+
+    const checks: Array<{ kind: 'new' | 'current'; email: string; token: string }> = [];
+    if (cleanCode(currentCode) !== '') checks.push({ kind: 'current', email: current, token: cleanCode(currentCode) });
+    if (cleanCode(newCode) !== '') checks.push({ kind: 'new', email: address, token: cleanCode(newCode) });
+    if (checks.length === 0 || checks.some((check) => !isCompleteCode(check.token))) throw new AuthError('Enter the full code from the email.');
+
+    const accepted: Array<'new' | 'current'> = [];
+    for (const { kind, email, token } of checks) {
+      const { error } = await this.client.auth.verifyOtp({ email, token, type: 'email_change' });
+      // The server may already have made the change, even when it says no to a code sent twice.
+      const user = await this.client.auth.getUser();
+      if (user.data.user?.email?.toLowerCase() === address) {
+        await this.refresh();
+        return 'changed';
+      }
+      if (!error) accepted.push(kind);
+      else if (this.couldBeTemporary(error)) throw new AuthError(/database/i.test(error.message) ? 'That email address cannot be used. Ask at the front desk.' : CONNECTION);
+    }
+    if (accepted.length === 0) throw new AuthError('That code is wrong or has expired. Ask for new codes.');
+    return accepted.includes('new') ? 'need-current' : 'need-new';
+  }
+
+  /**
    * Emails a one-time sign-in code (the Supabase email template decides what the message holds). The answer is the same
    * whether or not the address was invited, so nobody can use this screen to find out who is a member.
    * `emailRedirectTo` only matters while the template still has a link, so an old template keeps working.

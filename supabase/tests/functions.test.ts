@@ -8,7 +8,7 @@ import {
   readTickets,
   type DueAccount,
 } from '../functions/_shared/reminders';
-import { isAlreadyRegistered, mayManageMembers, parseAccessRequest } from '../functions/_shared/access';
+import { emailChangeConflict, inviteAddress, isAlreadyRegistered, mayManageMembers, parseAccessRequest } from '../functions/_shared/access';
 import { emailTakenMessage, parseStaffRequest } from '../functions/_shared/staff';
 
 const account = (over: Partial<DueAccount> = {}): DueAccount => ({
@@ -96,6 +96,30 @@ describe('member-access rules', () => {
     expect(parseAccessRequest(null).ok).toBe(false);
     expect(parseAccessRequest({ action: 'promote', accountId: id }).ok).toBe(false);
     expect(parseAccessRequest({ action: 'invite', accountId: "1'; drop table" }).ok).toBe(false);
+  });
+  it('takes a new email only together with the one it replaces', () => {
+    expect(parseAccessRequest({ action: 'invite', accountId: id, email: ' New@Example.com ', replaces: 'old@example.com' })).toEqual({
+      ok: true,
+      value: { action: 'invite', accountId: id, email: 'new@example.com', replaces: 'old@example.com' },
+    });
+    expect(parseAccessRequest({ action: 'invite', accountId: id, email: 'new@example.com' }).ok).toBe(false);
+    expect(parseAccessRequest({ action: 'invite', accountId: id, email: 'nope', replaces: '' }).ok).toBe(false);
+  });
+  it('refuses to overwrite an address that changed in the meantime', () => {
+    expect(emailChangeConflict('old@example.com', 'new@example.com', 'old@example.com')).toBeNull();
+    expect(emailChangeConflict(null, 'new@example.com', '')).toBeNull();
+    expect(emailChangeConflict('new@example.com', 'new@example.com', 'old@example.com')).toBeNull();
+    expect(emailChangeConflict('members.own@example.com', 'new@example.com', 'old@example.com')).toMatch('members.own@example.com');
+  });
+  it('never moves a sign-in on a staff resend', () => {
+    expect(inviteAddress({ signIn: 'a@x.com', record: 'b@x.com', isOwner: false })).toEqual({ address: 'a@x.com', writeRecord: false });
+    expect(inviteAddress({ signIn: 'a@x.com', record: 'a@x.com', isOwner: false })).toEqual({ address: 'a@x.com', writeRecord: false });
+  });
+  it("applies an older desktop's saved edit only on the owner's call, and a typed change writes the row", () => {
+    expect(inviteAddress({ signIn: 'a@x.com', record: 'b@x.com', isOwner: true })).toEqual({ address: 'b@x.com', writeRecord: false });
+    expect(inviteAddress({ signIn: 'a@x.com', record: 'a@x.com', requested: 'c@x.com', isOwner: true })).toEqual({ address: 'c@x.com', writeRecord: true });
+    expect(inviteAddress({ signIn: null, record: null, requested: 'c@x.com', isOwner: true })).toEqual({ address: 'c@x.com', writeRecord: true });
+    expect(inviteAddress({ signIn: null, record: 'b@x.com', isOwner: false })).toEqual({ address: 'b@x.com', writeRecord: false });
   });
   it('lets only an active owner manage members', () => {
     expect(mayManageMembers({ role: 'owner', is_active: true })).toBe(true);

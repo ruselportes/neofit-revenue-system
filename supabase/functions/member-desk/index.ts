@@ -2,7 +2,8 @@
 //   add:   saves a new member and the first payment together. The price comes from the rates table, never from the
 //          caller. The member number (M-007) and the receipt number (2026-1212-S01) are handed out in the database under
 //          a lock, so two phones can never get the same one. The caller then asks member-access to invite the member.
-//   setEmail: gives a member without an email address one (so the member can be invited later).
+//   setEmail: gives a member without an email address one (so the member can be invited later). It never replaces
+//          an address: only the member (in the app) or the owner (on the desktop) may change one.
 //   renew: records a payment for an existing member and moves the plan end date. Same price rule.
 // The desktop copies both down within a few minutes. Staff cannot write these tables themselves.
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -79,10 +80,12 @@ Deno.serve(async (req) => {
       .from('member_accounts')
       .update({ email: request.email, desk_applied_at: null, updated_at: now.toISOString() })
       .eq('id', request.accountId)
+      .is('email', null)
+      .is('user_id', null)
       .select('id, member_id, name, email')
       .maybeSingle();
     if (error) return fail(error);
-    if (!data) return json({ error: 'Member not found.' }, 404);
+    if (!data) return json({ error: 'This member already has an email address. Only the member or the owner can change it.' }, 409);
     return json({ account: data });
   }
 

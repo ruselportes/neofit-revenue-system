@@ -8,9 +8,9 @@ import { messageOf, useAuthState, useServices } from '../../state';
 import { VersionLabel } from '../../UpdateModal';
 import { Body, Button, Field, Notice, Screen } from '../../ui';
 
-type Panel = 'photo' | 'contact' | 'password';
+type Panel = 'photo' | 'contact' | 'email' | 'password';
 
-/** A member's own page: photo, contact number, password, the app version and Sign Out. */
+/** A member's own page: photo, contact number, email, password, the app version and Sign Out. */
 export default function MemberAccountScreen() {
   const { auth, members } = useServices();
   const state = useAuthState();
@@ -18,6 +18,14 @@ export default function MemberAccountScreen() {
 
   const [open, setOpen] = useState<Panel>();
   const [contact, setContact] = useState(account?.contact ?? '');
+  const [newEmail, setNewEmail] = useState('');
+  const [emailPassword, setEmailPassword] = useState('');
+  /** Set once the codes are on their way: the address they were asked for. */
+  const [sentTo, setSentTo] = useState<string>();
+  const [newCode, setNewCode] = useState('');
+  const [oldCode, setOldCode] = useState('');
+  /** A code that was accepted while the other one is still needed. */
+  const [accepted, setAccepted] = useState<'new' | 'current'>();
   const [current, setCurrent] = useState('');
   const [password, setPassword] = useState('');
   const [again, setAgain] = useState('');
@@ -57,6 +65,49 @@ export default function MemberAccountScreen() {
       return 'Saved. The front desk gets your new number within a few minutes.';
     });
 
+  const sendEmailCode = async () => {
+    setBusy(true);
+    setMessage(undefined);
+    try {
+      await auth.requestEmailChange(emailPassword, newEmail);
+      setSentTo(newEmail.trim().toLowerCase());
+      setEmailPassword('');
+      setMessage({ kind: 'ok', text: 'Check your email for the code. Look in your new inbox and in your current one.' });
+    } catch (err) {
+      setMessage({ kind: 'error', text: messageOf(err) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confirmEmail = async () => {
+    setBusy(true);
+    setMessage(undefined);
+    try {
+      const result = await auth.confirmEmailChange(sentTo!, accepted === 'new' ? '' : newCode, accepted === 'current' ? '' : oldCode);
+      if (result !== 'changed') {
+        setAccepted(result === 'need-current' ? 'new' : 'current');
+        setMessage({ kind: 'ok', text: `That code was accepted. Now enter the code from your ${result === 'need-current' ? 'current' : 'new'} email.` });
+        return;
+      }
+      setMessage({ kind: 'ok', text: `Your email is now ${sentTo}. Use it the next time you sign in.` });
+      cancelEmail();
+      setOpen(undefined);
+    } catch (err) {
+      setMessage({ kind: 'error', text: messageOf(err) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const cancelEmail = () => {
+    setSentTo(undefined);
+    setNewEmail('');
+    setNewCode('');
+    setOldCode('');
+    setAccepted(undefined);
+  };
+
   const changePassword = () =>
     run(async () => {
       const problem = passwordProblem(password, again);
@@ -88,12 +139,29 @@ export default function MemberAccountScreen() {
       {open === 'photo' ? <PhotoChoices photo={photo} hasPhoto={!!account?.avatarPath} /> : null}
 
       <Group title="My details">
-        <SettingRow icon="call-outline" title="Contact number" detail={account?.contact || 'Add your number'} open={open === 'contact'} onPress={() => toggle('contact')} last>
+        <SettingRow icon="call-outline" title="Contact number" detail={account?.contact || 'Add your number'} open={open === 'contact'} onPress={() => toggle('contact')}>
           <Field label="Mobile number" value={contact} onChangeText={setContact} keyboardType="phone-pad" autoComplete="tel" placeholder="09171234567" />
           <Button pill small title="Save number" onPress={saveContact} busy={busy} disabled={!account || contact.trim() === (account.contact ?? '').trim()} />
         </SettingRow>
+        <SettingRow icon="mail-outline" title="Email" detail={account?.email || ''} open={open === 'email'} onPress={() => toggle('email')} last>
+          {sentTo ? (
+            <>
+              <Body muted>{`Codes for changing to ${sentTo}.`}</Body>
+              {accepted === 'new' ? null : <Field label="Code from your new email" value={newCode} onChangeText={setNewCode} keyboardType="number-pad" autoComplete="one-time-code" />}
+              {accepted === 'current' ? null : <Field label="Code from your current email" value={oldCode} onChangeText={setOldCode} keyboardType="number-pad" />}
+              <Button pill small title="Confirm new email" onPress={confirmEmail} busy={busy} disabled={(accepted === 'new' || !newCode) && (accepted === 'current' || !oldCode)} />
+              <Button pill small kind="secondary" title="Start again" onPress={cancelEmail} disabled={busy} />
+            </>
+          ) : (
+            <>
+              <Field label="New email" value={newEmail} onChangeText={setNewEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
+              <Field label="Current password" value={emailPassword} onChangeText={setEmailPassword} secureTextEntry autoComplete="password" />
+              <Button pill small title="Send code" onPress={sendEmailCode} busy={busy} disabled={!newEmail || !emailPassword} />
+            </>
+          )}
+        </SettingRow>
       </Group>
-      <Body muted>To change your name or email, ask at the front desk.</Body>
+      <Body muted>To change your name, ask at the front desk.</Body>
 
       <Group title="Security">
         <SettingRow icon="lock-closed-outline" title="Password" detail="Change your password" open={open === 'password'} onPress={() => toggle('password')} last>

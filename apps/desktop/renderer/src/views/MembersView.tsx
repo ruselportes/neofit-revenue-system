@@ -186,10 +186,8 @@ function MemberForm({ member, rates, onClose, onSaved }: { member?: Member; rate
     try {
       const common = { name: cleanedName, contact: contact.trim(), email: email.trim(), address, plan: planText(plan), ...(photo ? { photo } : {}) };
       if (editing) {
-        await api.members.update(member.id, { ...common, joinedDate: joined });
-        // The app account takes a new address only when a new code is sent.
-        const moved = member.invitedAt && member.email?.toLowerCase() !== email.trim().toLowerCase();
-        onSaved(moved ? `${name} was updated. Open Details and send a new code, so they can sign in with the new email.` : `${name} was updated.`);
+        await api.members.update(member.id, { ...common, joinedDate: joined, replaces: member.email ?? '' });
+        onSaved(`${name} was updated.`);
       } else {
         const result = await api.members.create({
           ...common,
@@ -230,7 +228,7 @@ function MemberForm({ member, rates, onClose, onSaved }: { member?: Member; rate
         <div className="grid-2">
           <label className="field">
             <span>Email (for the member app)</span>
-            <input className="input" type="email" placeholder="member@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={255} required />
+            <input className="input" type="email" placeholder="member@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={255} required readOnly={!!member?.invitedAt} title={member?.invitedAt ? 'This member signs in with this address. Change it under Details, in the invite box.' : undefined} />
           </label>
           <label className="field"><span>Address</span><input className="input" value={address} onChange={(e) => setAddress(e.target.value)} /></label>
         </div>
@@ -278,8 +276,9 @@ function InviteSection({ member: initial, onInvited }: { member: Member; onInvit
     setBusy(true);
     setResult(undefined);
     try {
-      const sent = await api.cloud.invite(member.id, email.trim() || undefined);
+      const sent = await api.cloud.invite(member.id, email.trim() || undefined, member.email || undefined);
       setMember(sent.member);
+      setEmail(sent.member.email ?? '');
       setResult({ kind: 'ok', text: sent.status === 'resent' ? `A new sign-in code was sent to ${sent.member.email}.` : `An invite was sent to ${sent.member.email}: a sign-in code is in their email.` });
       onInvited();
     } catch (err) {

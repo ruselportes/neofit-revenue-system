@@ -99,6 +99,7 @@ function sessionFor(email) {
 
 // Changes made while the fake runs: new passwords, and the "has a password" mark the app saves.
 const passwords = {};
+const emailChanges = {};
 const metadata = { 'member@neofit.test': { has_password: true } };
 
 const avatarFiles = new Map();
@@ -175,6 +176,8 @@ createServer(async (req, res) => {
     if (!email) return send(res, 401, { message: 'invalid JWT' });
     if (req.method === 'PUT') {
       const change = (await body(req)) ?? {};
+      // Changing the email: the code 123456 sent to the new address confirms it (see /auth/v1/verify).
+      if (change.email) emailChanges[String(change.email).toLowerCase()] = email;
       if (change.password) passwords[email] = change.password;
       if (change.data) metadata[email] = { ...metadata[email], ...change.data };
     }
@@ -185,6 +188,16 @@ createServer(async (req, res) => {
   // The email sign-in code: the fake accepts the code 123456 for any known account and refuses every other code.
   if (url.pathname === '/auth/v1/verify') {
     const { email, token, type } = (await body(req)) ?? {};
+    if (type === 'email_change' && token === '123456' && emailChanges[email]) {
+      const old = emailChanges[email];
+      delete emailChanges[email];
+      users[email] = users[old];
+      passwords[email] = passwords[old] ?? PASSWORD;
+      metadata[email] = metadata[old];
+      delete users[old];
+      for (const a of db.member_accounts) if (a.email === old) a.email = email;
+      return send(res, 200, sessionFor(email));
+    }
     if (type !== 'email' || !users[email] || token !== '123456') {
       return send(res, 403, { code: 403, error_code: 'otp_expired', msg: 'Token has expired or is invalid' });
     }

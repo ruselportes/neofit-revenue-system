@@ -118,6 +118,78 @@ describe('members and renewals that staff enter on the phone', () => {
     expect([...cloud.accounts.values()].find((a) => a.name === 'Desk Member')!.memberId).toBe('M-002');
   });
 
+  it('takes in an email address that the member changed in the app', async () => {
+    await api.request('POST', '/api/members', member(), token);
+    const m = (await members())[0]!;
+    cloud.memberChangesEmail(m.cloudId, 'fixed@example.com');
+    await pull();
+    await settle();
+    expect((await members())[0]!.email).toBe('fixed@example.com');
+    expect(cloud.accounts.get(m.cloudId)!.email).toBe('fixed@example.com');
+  });
+
+  describe('the owner and the member changing the same email', () => {
+    const invited = async () => {
+      await api.request('POST', '/api/members', member(), token);
+      await api.request('POST', '/api/members/1/invite', {}, token);
+      return (await members())[0]!;
+    };
+
+    it('does not send the old address back when the owner asks for a new code from a stale screen', async () => {
+      const m = await invited();
+      cloud.memberChangesEmail(m.cloudId, 'own@example.com');
+      const res = await api.request('POST', `/api/members/${m.id}/invite`, { email: 'rose@example.com', replaces: 'rose@example.com' }, token);
+      expect(res.status).toBe(200);
+      expect(res.body.member.email).toBe('own@example.com');
+      expect(cloud.signInEmails.get(m.cloudId)).toBe('own@example.com');
+    });
+
+    it("refuses the owner's change when the member changed it first", async () => {
+      const m = await invited();
+      cloud.memberChangesEmail(m.cloudId, 'own@example.com');
+      const res = await api.request('POST', `/api/members/${m.id}/invite`, { email: 'owner.choice@example.com', replaces: 'rose@example.com' }, token);
+      expect(res.status).toBe(400);
+      expect(JSON.stringify(res.body)).toMatch('own@example.com');
+      expect(cloud.signInEmails.get(m.cloudId)).toBe('own@example.com');
+      expect((await members())[0]!.email).toBe('own@example.com');
+    });
+
+    it('saves other details from a form that still shows the old address', async () => {
+      const m = await invited();
+      cloud.memberChangesEmail(m.cloudId, 'own@example.com');
+      const res = await api.request('PUT', `/api/members/${m.id}`, { email: 'rose@example.com', contact: '09998887777' }, token);
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ email: 'own@example.com', contact: '09998887777' });
+    });
+
+    it('does not overwrite an address staff added while the form was open', async () => {
+      await api.request('POST', '/api/members', member(), token);
+      const m = (await members())[0]!;
+      api.container.database.connection.prepare('UPDATE members SET email = NULL').run();
+      cloud.memberChangesEmail(m.cloudId, 'added.by.staff@example.com');
+      const res = await api.request('PUT', `/api/members/${m.id}`, { email: 'typed@example.com', replaces: '' }, token);
+      expect(res.status).toBe(400);
+      expect((await members())[0]!.email).toBe('added.by.staff@example.com');
+    });
+
+    it('still edits a member when the internet is down', async () => {
+      const m = await invited();
+      cloud.offline = true;
+      const res = await api.request('PUT', `/api/members/${m.id}`, { contact: '09998887777' }, token);
+      expect(res.status).toBe(200);
+      cloud.offline = false;
+    });
+
+    it('lets the owner change it on purpose, and only through the invite', async () => {
+      const m = await invited();
+      const form = await api.request('PUT', `/api/members/${m.id}`, { email: 'new@example.com' }, token);
+      expect(form.status).toBe(400);
+      const res = await api.request('POST', `/api/members/${m.id}/invite`, { email: 'new@example.com', replaces: 'rose@example.com' }, token);
+      expect(res.body.member.email).toBe('new@example.com');
+      expect(cloud.signInEmails.get(m.cloudId)).toBe('new@example.com');
+    });
+  });
+
   it('takes in an email address that staff added to a member who had none', async () => {
     await api.request('POST', '/api/members', member(), token);
     await settle();

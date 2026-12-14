@@ -186,3 +186,51 @@ describe('a staff member and the password', () => {
     expect(staffNeeds(reopened.auth)).toBe(false);
   });
 });
+
+describe('a member changing their own email', () => {
+  it('checks the password first, then asks for a code at the new address', async () => {
+    const { auth, client } = build({ saved: true });
+    await auth.requestEmailChange('my-password-1', ' Rose.New@Example.com ');
+    expect(client.auth.signInWithPassword).toHaveBeenCalledWith({ email: 'rose@example.com', password: 'my-password-1' });
+    expect(client.auth.updateUser).toHaveBeenCalledWith({ email: 'rose.new@example.com' });
+  });
+
+  it('changes nothing when the password is wrong or the address is not new', async () => {
+    const wrong = build({ saved: true, signInError: new AuthApiError('Invalid login credentials', 400, 'invalid_credentials') });
+    await expect(wrong.auth.requestEmailChange('nope', 'new@example.com')).rejects.toThrow('current password is wrong');
+    await expect(wrong.auth.requestEmailChange('x', 'rose@example.com')).rejects.toThrow('already your email');
+    await expect(wrong.auth.requestEmailChange('x', 'not-an-address')).rejects.toThrow('valid email');
+    expect(wrong.client.auth.updateUser).not.toHaveBeenCalled();
+  });
+
+  /** A server with "secure email change": both codes are needed and each works once. */
+  const secureServer = () => {
+    const { auth, client } = build({ saved: true });
+    const used = new Set<string>();
+    const verifyOtp = vi.fn(async ({ email, token }: { email: string; token: string }) => {
+      const good = (email === 'rose@example.com' && token === '654321') || (email === 'new@example.com' && token === '123456');
+      if (!good || used.has(email)) return { data: { user: null }, error: new AuthApiError('Token has expired or is invalid', 403, 'otp_expired') };
+      used.add(email);
+      return { data: { user: null }, error: null };
+    });
+    const getUser = vi.fn(async () => ({ data: { user: { ...userWith({}), email: used.size === 2 ? 'new@example.com' : 'rose@example.com' } }, error: null }));
+    Object.assign(client.auth, { verifyOtp, getUser });
+    return { auth, verifyOtp };
+  };
+
+  it('takes the two codes one at a time, in either order', async () => {
+    const first = secureServer();
+    expect(await first.auth.confirmEmailChange('new@example.com', '123456')).toBe('need-current');
+    expect(await first.auth.confirmEmailChange('new@example.com', '', '654321')).toBe('changed');
+    const second = secureServer();
+    expect(await second.auth.confirmEmailChange('new@example.com', '', '654321')).toBe('need-new');
+    expect(await second.auth.confirmEmailChange('new@example.com', '123456')).toBe('changed');
+  });
+
+  it('keeps the code that was right when the other one is mistyped', async () => {
+    const { auth } = secureServer();
+    expect(await auth.confirmEmailChange('new@example.com', '123456', '111111')).toBe('need-current');
+    expect(await auth.confirmEmailChange('new@example.com', '', '654321')).toBe('changed');
+    await expect(secureServer().auth.confirmEmailChange('new@example.com', '000000')).rejects.toThrow('wrong or has expired');
+  });
+});

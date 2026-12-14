@@ -91,15 +91,30 @@ export class MemberService {
 
   /** Edits a member's details. Dates and plan change only through renewal, unless sent explicitly. */
   async update(id: number, raw: unknown): Promise<MemberRecord> {
+    // Staff may have changed this member's email on the phone: take that in first, so this edit is not undone by it.
+    const form = new Body(raw);
+    // The address the form showed when it was opened (the screen may be older than this PC's copy).
+    const shownEmail = (form.has('replaces') ? (form.optionalString('replaces', 255) ?? '') : (this.get(id).email ?? '')).toLowerCase();
+    await this.cloud.refresh();
     const current = this.get(id);
     const body = new Body(raw);
     const plan = body.has('plan') ? PlanParser.parse(body.string('plan', 60)).toString() : current.plan;
     const joinedDate = body.optionalDate('joinedDate') ?? current.joinedDate;
     const expiryDate = body.optionalDate('expiryDate') ?? current.expiryDate;
 
-    const email = body.has('email') ? body.email('email') : current.email;
+    const sent = body.has('email') ? body.email('email') : current.email;
+    // The form sends back the address it showed: that is not a change, even if the member has changed it since.
+    const email = (sent ?? '').toLowerCase() === shownEmail ? current.email : sent;
+    const emailChanged = (email ?? '').toLowerCase() !== (current.email ?? '').toLowerCase();
+    if (emailChanged && (current.email ?? '').toLowerCase() !== shownEmail) {
+      throw new ValidationError(`This member's email was changed to ${current.email ?? 'nothing'} in the meantime. Close the member, open it again and check the address.`);
+    }
+    // An invited member signs in with this address: it changes only through the invite, which checks the cloud first.
+    if (emailChanged && current.invitedAt) {
+      throw new ValidationError(`This member signs in with ${current.email}. To change it, open the member and type the new address in the invite box.`);
+    }
     // Checked only when the address changes, so an older pair that shares one can still have other details edited.
-    if (email && email.toLowerCase() !== current.email?.toLowerCase()) this.requireOwnEmail(email, id);
+    if (email && emailChanged) this.requireOwnEmail(email, id);
 
     this.members.update(id, {
       name: body.has('name') ? body.personName('name', 100) : current.name,
@@ -115,6 +130,11 @@ export class MemberService {
     const updated = this.get(id);
     await this.queueMember(updated);
     return updated;
+  }
+
+  /** Takes in what staff and members changed on their phones. */
+  refreshFromCloud(): Promise<void> {
+    return this.cloud.refresh();
   }
 
   /**

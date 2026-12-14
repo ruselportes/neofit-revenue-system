@@ -106,13 +106,23 @@ export class MemberAccessService {
    * Inviting again sends a new sign-in code instead of creating a second account.
    */
   async invite(id: number, raw: unknown): Promise<{ member: MemberRecord; status: 'invited' | 'resent' }> {
-    const email = new Body(raw ?? {}).optionalEmail('email');
-    if (email) await this.memberService.update(id, { email });
+    const body = new Body(raw ?? {});
+    const wanted = body.optionalEmail('email')?.toLowerCase();
+    // The address the owner was looking at when they asked.
+    const shown = (body.optionalEmail('replaces') ?? this.memberService.get(id).email ?? '').toLowerCase();
 
+    // The member may have changed it in the app since: take that in before anything is sent.
+    await this.memberService.refreshFromCloud();
     const member = this.memberService.get(id);
-    if (!member.email) throw new ValidationError("Add the member's email address first.");
+    const current = (member.email ?? '').toLowerCase();
+    const change = wanted && wanted !== shown ? wanted : undefined;
+    if (change && current !== shown && current !== change) {
+      throw new ValidationError(`This member's email was changed to ${member.email} in the meantime. Nothing was changed: close the member, open it again and check the address.`);
+    }
+    const address = change ?? member.email;
+    if (!address) throw new ValidationError("Add the member's email address first.");
     // Records saved before duplicates were refused: the cloud would reject them and hold up other changes.
-    this.memberService.requireOwnEmail(member.email, id);
+    this.memberService.requireOwnEmail(address, id);
 
     const cloudId = member.cloudId ?? randomUUID();
     await this.cloud.upsertAccount(accountRow(member, cloudId));
@@ -122,7 +132,8 @@ export class MemberAccessService {
       await this.cloud.upsertPayment(paymentRow(payment, cloudId));
     }
 
-    const result = await this.cloud.invite(cloudId);
+    const result = await this.cloud.invite(cloudId, change ? { email: change, replaces: current } : undefined);
+    if (change) this.members.setEmail(id, change);
     this.members.setInvited(id, cloudId, result.invitedAt);
     return { member: this.memberService.get(id), status: result.status };
   }
@@ -220,7 +231,7 @@ export class StaffEntryService {
     for (const account of waiting.accounts) {
       if (await attempt(() => this.applyAccount(account, taken))) appliedAccounts.push(account.id);
     }
-    await this.cloud.markApplied('accounts', appliedAccounts);
+    await this.cloud.markApplied('accounts', appliedAccounts, new Map(waiting.accounts.map((a) => [a.id, a.email])));
 
     const appliedPayments: string[] = [];
     for (const payment of waiting.payments) {
@@ -236,8 +247,8 @@ export class StaffEntryService {
   private async applyAccount(account: DeskAccount, takenNumbers: readonly string[]): Promise<void> {
     const existing = this.members.findByCloudId(account.id);
     if (existing) {
-      // A renewal arrives as a payment; the account row only matters here when staff added an email address.
-      if (account.email && !existing.email) this.members.setEmail(existing.id, account.email);
+      // A renewal arrives as a payment; the account row only matters here when staff added or changed the email address.
+      if (account.email && account.email.toLowerCase() !== existing.email?.toLowerCase()) this.members.setEmail(existing.id, account.email);
       return;
     }
 

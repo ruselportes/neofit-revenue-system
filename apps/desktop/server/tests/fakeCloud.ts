@@ -111,6 +111,8 @@ export class FakeCloud implements ICloud {
   waitingAccounts = new Set<string>();
   waitingPayments = new Set<string>();
   accountExtras = new Map<string, { contact: string; invitedAt: string | null }>();
+  /** The address each invited member signs in with. */
+  signInEmails = new Map<string, string>();
 
   readonly members: ICloudMembers = {
     upsertAccount: async (row: MemberAccountRow) => {
@@ -118,6 +120,13 @@ export class FakeCloud implements ICloud {
       // member_id is unique in the cloud.
       const taken = [...this.accounts.values()].some((a) => a.memberId === row.memberId && a.id !== row.id);
       if (taken) throw new CloudError('Cloud request failed: duplicate key value violates unique constraint "member_accounts_member_id_key"');
+      // Like the database: an invited member's record keeps the sign-in address, and waits for the desktop.
+      const signIn = this.signInEmails.get(row.id);
+      if (signIn && signIn !== row.email?.toLowerCase()) {
+        this.accounts.set(row.id, { ...row, email: signIn });
+        this.waitingAccounts.add(row.id);
+        return;
+      }
       this.accounts.set(row.id, row);
       this.waitingAccounts.delete(row.id);
     },
@@ -133,17 +142,26 @@ export class FakeCloud implements ICloud {
         payments: [...this.waitingPayments].map((id) => this.payments.get(id)!),
       };
     },
-    markApplied: async (table, ids) => {
+    markApplied: async (table, ids, emails) => {
       this.guard();
-      for (const id of ids) (table === 'accounts' ? this.waitingAccounts : this.waitingPayments).delete(id);
+      for (const id of ids) {
+        if (emails && (this.accounts.get(id)?.email ?? null) !== (emails.get(id) ?? null)) continue;
+        (table === 'accounts' ? this.waitingAccounts : this.waitingPayments).delete(id);
+      }
     },
     highestMemberNumber: async () => {
       this.guard();
       return [...this.accounts.values()].reduce((max, a) => Math.max(max, Number(/^M-(\d+)$/.exec(a.memberId)?.[1] ?? 0)), 0);
     },
     upsertRates: async (rates) => (this.guard(), void (this.rates = [...rates])),
-    invite: async (accountId): Promise<InviteResult> => {
+    invite: async (accountId: string, change?: { email: string; replaces: string }) => {
       this.guard();
+      const account = this.accounts.get(accountId);
+      const inUse = this.signInEmails.get(accountId) ?? account?.email?.toLowerCase() ?? '';
+      if (change && inUse !== change.email && inUse !== change.replaces) throw new CloudError(`This member's email was changed to ${inUse} in the meantime. Nothing was changed.`);
+      const address = change?.email ?? inUse;
+      if (account) this.accounts.set(accountId, { ...account, email: address });
+      if (address) this.signInEmails.set(accountId, address);
       const again = this.invites.includes(accountId);
       this.invites.push(accountId);
       return { status: again ? 'resent' : 'invited', invitedAt: '2026-11-04T10:00:00.000Z' };
@@ -186,6 +204,13 @@ export class FakeCloud implements ICloud {
     this.accountExtras.set(accountId, { contact: m.contact ?? '', invitedAt: null });
     this.waitingAccounts.add(accountId);
     return { accountId, paymentId: this.staffPays(accountId, { plan: m.plan, start: m.start, end: m.end, amount: m.amount, paidAt: m.paidAt }) };
+  }
+
+  /** Test helper: a member changing their own email address in the app. */
+  memberChangesEmail(accountId: string, email: string): void {
+    this.signInEmails.set(accountId, email);
+    this.accounts.set(accountId, { ...this.accounts.get(accountId)!, email });
+    this.waitingAccounts.add(accountId);
   }
 
   /** Test helper: a staff renewal (the function moves the account's plan and end date and adds a payment). */

@@ -1,11 +1,12 @@
 // Edge Function: member-access. Called by the desktop with the owner's session.
 //   (invite: staff and the owner. remove: the owner only.)
 //   invite: creates the member's sign-in account already confirmed and emails a sign-in code. If the member already
-//           has an account, it is kept (and takes the member's current email address) and a new code is sent.
-//           Records user_id and invited_at.
+//           has an account, it is kept and a new code is sent to its email address. Records user_id and invited_at.
+//           Only the owner can give a new address, together with the one it replaces: if the address changed in the
+//           meantime (the member changed it in the app), nothing is overwritten.
 //   remove: deletes the member's cloud copy, sign-in account and profile photos.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { isAlreadyRegistered, mayManageMembers, parseAccessRequest } from '../_shared/access.ts';
+import { emailChangeConflict, inviteAddress, isAlreadyRegistered, mayManageMembers, parseAccessRequest } from '../_shared/access.ts';
 import { mayUseDesk } from '../_shared/desk.ts';
 
 function json(body: unknown, status = 200): Response {
@@ -42,7 +43,6 @@ Deno.serve(async (req) => {
     .maybeSingle();
   if (accountError) return json({ error: accountError.message }, 500);
   if (!account) return json({ error: 'Member account not found. Publish the member first.' }, 404);
-  if (action === 'invite' && !account.email) return json({ error: "Add the member's email address first." }, 400);
 
   if (action === 'remove') {
     if (account.user_id) {
@@ -65,19 +65,53 @@ Deno.serve(async (req) => {
   let userId: string | null = account.user_id;
   let status: 'invited' | 'resent' = 'invited';
 
+  // The sign-in decides the address when there is one. If it cannot be read, nothing is sent: guessing from the record
+  // could move the sign-in.
+  let signInEmail: string | null = null;
+  if (userId) {
+    const signin = await admin.auth.admin.getUserById(userId);
+    if (signin.error && !(signin.error.status === 404 || /not found/i.test(signin.error.message))) {
+      return json({ error: signin.error.message }, 500);
+    }
+    signInEmail = signin.data.user?.email ?? null;
+  }
+
+  const wanted = parsed.value.action === 'invite' ? parsed.value : undefined;
+  const changing = wanted?.email !== undefined && wanted.email !== (signInEmail ?? account.email ?? '').toLowerCase();
+  if (changing) {
+    if (!mayManageMembers(profile)) return json({ error: "Only the member or the owner can change a member's email address." }, 403);
+    const conflict = emailChangeConflict(signInEmail ?? account.email, wanted!.email!, wanted!.replaces!);
+    if (conflict) return json({ error: conflict }, 409);
+    const pattern = wanted!.email!.replace(/[\\%_]/g, (c) => `\\${c}`);
+    const taken = await admin.from('member_accounts').select('id').ilike('email', pattern).neq('id', accountId).limit(1);
+    if (taken.error) return json({ error: taken.error.message }, 500);
+    if ((taken.data ?? []).length > 0) return json({ error: 'That email address already belongs to another member. Use a different one.' }, 409);
+  }
+  const { address, writeRecord } = inviteAddress({ signIn: signInEmail, record: account.email, requested: wanted?.email, isOwner: mayManageMembers(profile) });
+  if (!address) return json({ error: "Add the member's email address first." }, 400);
+
   if (account.user_id) {
     // Never a second account. This also moves the account to a changed email address (the password stays), and confirms
     // an account that an older invite left unconfirmed, so a code can sign it in.
-    const { error } = await admin.auth.admin.updateUserById(account.user_id, { email: account.email, email_confirm: true });
+    const { error } = await admin.auth.admin.updateUserById(account.user_id, { email: address, email_confirm: true });
     if (!error) status = 'resent';
     else if (isAlreadyRegistered(error)) return json({ error: 'That email address already belongs to another account. Use a different one.' }, 409);
     else if (error.status === 404 || /not found/i.test(error.message)) userId = null; // the account was deleted: make a new one
     else return json({ error: error.message }, 500);
   }
 
+  // The record follows the sign-in (the database does this too); without a sign-in yet, it is written here.
+  if (writeRecord) {
+    const { error } = await admin.from('member_accounts').update({ email: address }).eq('id', accountId);
+    if (error) {
+      if (error.code === '23505') return json({ error: 'That email address already belongs to another member. Use a different one.' }, 409);
+      return json({ error: error.message }, 500);
+    }
+  }
+
   if (!userId) {
     const created = await admin.auth.admin.createUser({
-      email: account.email,
+      email: address,
       email_confirm: true,
       user_metadata: { kind: 'member' },
     });
@@ -90,7 +124,7 @@ Deno.serve(async (req) => {
   }
 
   const { error: codeError } = await caller.auth.signInWithOtp({
-    email: account.email,
+    email: address,
     options: { shouldCreateUser: false, emailRedirectTo: redirectTo },
   });
   if (codeError) return json({ error: codeError.message }, 500);

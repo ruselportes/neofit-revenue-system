@@ -96,7 +96,8 @@ export interface ICloudMembers {
   upsertAccount(row: MemberAccountRow): Promise<void>;
   upsertPayment(row: MemberPaymentRow): Promise<void>;
   upsertRates(rates: readonly RateRecord[]): Promise<void>;
-  invite(accountId: string): Promise<InviteResult>;
+  /** `change` gives the member a new address; the cloud refuses it if `replaces` is no longer the one in use. */
+  invite(accountId: string, change?: { email: string; replaces: string }): Promise<InviteResult>;
   /** Removes the member's cloud copy and sign-in account. */
   removeAccount(accountId: string): Promise<void>;
   /** Members' own changes from the phone, and accounts with no contact number. Empty before the photo migration. */
@@ -110,7 +111,8 @@ export interface ICloudMembers {
   /** Members and payments that staff added on the phone, not yet copied down. Empty before the staff-members migration. */
   waitingForDesk(): Promise<WaitingForDesk>;
   /** Marks rows as copied down, so they are not read again. */
-  markApplied(table: 'accounts' | 'payments', ids: readonly string[]): Promise<void>;
+  /** `emails` holds each account's address as it was pulled: a row whose address changed since stays waiting. */
+  markApplied(table: 'accounts' | 'payments', ids: readonly string[], emails?: ReadonlyMap<string, string | null>): Promise<void>;
   /** The highest member number in the cloud (7 for M-007), to give a new member a free one. */
   highestMemberNumber(): Promise<number>;
 }

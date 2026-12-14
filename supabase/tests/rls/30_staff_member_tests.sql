@@ -137,4 +137,26 @@ do $$ begin
   perform t.logout();
 end $$;
 
+-- A member changes their own email: the sign-in service updates auth.users, and the member record follows.
+update public.member_accounts set desk_applied_at = now() where id = t.id('acct1');
+update auth.users set email = 'm1.new@example.com' where id = t.id('m1');
+do $$ begin
+  perform t.eq((select count(*) from public.member_accounts where id = t.id('acct1') and email = 'm1.new@example.com' and desk_applied_at is null), 1,
+    'a changed sign-in email reaches the member record and waits for the desktop');
+  perform t.eq((select count(*) from public.member_accounts where email = 'm1.new@example.com'), 1, 'no other member record changes');
+end $$;
+
+-- A desktop that still holds the old address cannot put it back (the service role does this write).
+update public.member_accounts set email = 'm1@example.com', name = 'Member One', desk_applied_at = now() where id = t.id('acct1');
+do $$ begin
+  perform t.eq((select count(*) from public.member_accounts where id = t.id('acct1') and email = 'm1.new@example.com' and desk_applied_at is null), 1,
+    'an old email from the desktop is ignored and the desktop is told to take the new one');
+end $$;
+-- A record with no sign-in yet may still be corrected.
+update public.member_accounts set user_id = null where id = t.id('acct2');
+update public.member_accounts set email = 'typo.fixed@example.com' where id = t.id('acct2');
+do $$ begin
+  perform t.eq((select count(*) from public.member_accounts where id = t.id('acct2') and email = 'typo.fixed@example.com'), 1, 'a member with no sign-in can have the address corrected');
+end $$;
+
 do $$ begin raise notice 'ALL STAFF MEMBER CHECKS PASSED'; end $$;

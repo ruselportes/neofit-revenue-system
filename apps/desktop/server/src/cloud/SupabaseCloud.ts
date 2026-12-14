@@ -386,11 +386,23 @@ class SupabaseMembers implements ICloudMembers {
     };
   }
 
-  async markApplied(table: 'accounts' | 'payments', ids: readonly string[]): Promise<void> {
+  async markApplied(table: 'accounts' | 'payments', ids: readonly string[], emails?: ReadonlyMap<string, string | null>): Promise<void> {
     if (ids.length === 0) return;
     const db = await this.session.db();
     const name = table === 'accounts' ? 'member_accounts' : 'member_payments';
-    await run(() => db.from(name).update({ desk_applied_at: new Date().toISOString() }).in('id', [...ids]).is('desk_applied_at', null));
+    const applied = { desk_applied_at: new Date().toISOString() };
+    if (!emails) {
+      await run(() => db.from(name).update(applied).in('id', [...ids]).is('desk_applied_at', null));
+      return;
+    }
+    // One at a time: the member may have changed the address between the pull and now.
+    for (const id of ids) {
+      const email = emails.get(id) ?? null;
+      await run(() => {
+        const query = db.from(name).update(applied).eq('id', id).is('desk_applied_at', null);
+        return email === null ? query.is('email', null) : query.eq('email', email);
+      });
+    }
   }
 
   async highestMemberNumber(): Promise<number> {
@@ -410,8 +422,8 @@ class SupabaseMembers implements ICloudMembers {
     );
   }
 
-  invite(accountId: string): Promise<InviteResult> {
-    return this.callFunction<InviteResult>({ action: 'invite', accountId });
+  invite(accountId: string, change?: { email: string; replaces: string }): Promise<InviteResult> {
+    return this.callFunction<InviteResult>({ action: 'invite', accountId, ...change });
   }
 
   async removeAccount(accountId: string): Promise<void> {
