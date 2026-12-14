@@ -21,7 +21,7 @@ NeoFit Fitness Gym records every member visit and payment by hand in a paper log
 
 *Figure 1.0 System Overview*
 
-The owner follows the revenue on the phone. The administrator uses a Windows desktop application to manage members, payments, rates, announcements and logbook entries and to view reconciled revenue with a Word report. Invited members use the member screens of the Android application to see their own membership, payments and receipts, NeoFit's rates and announcements, and they receive push reminders before their plans expire. Members pay only at the front desk; the system has no online payment. The Android application is installed from an APK file on the system's download page and receives over-the-air updates, and the desktop application is installed with a Windows installer and updates itself.
+The owner follows the revenue on the phone. The staff also add and renew members on the phone. The administrator uses a Windows desktop application to manage members, payments, rates, announcements, staff accounts and logbook entries and to view reconciled revenue with a Word report. Invited members use the member screens of the Android application to see their own membership, payments and receipts, NeoFit's rates and announcements, and they receive push reminders before their plans expire. Members pay only at the front desk; the system has no online payment. The Android application is installed from an APK file on the system's download page and receives over-the-air updates, and the desktop application is installed with a Windows installer and updates itself.
 
 
 ### 1.2. Test Approach
@@ -46,7 +46,7 @@ The roles follow the SPMP. The Database & QA Lead prepares this document, runs t
 |---|---|---|
 | Software Test I: capture, AI OCR and review | November 2 – 6, 2026 | TC-13 to TC-21 |
 | Software Test II: offline sync, cloud database, roles and owner tools | December 7 – 11, 2026 | TC-01 to TC-05,<br>TC-11, TC-12,<br>TC-22 to TC-27 |
-| Software Test III: desktop, revenue and member access | February 1 – 5, 2027 | TC-06 to TC-10,<br>TC-28 to TC-64 |
+| Software Test III: desktop, revenue and member access | February 1 – 5, 2027 | TC-06 to TC-10,<br>TC-28 to TC-75 |
 | OCR accuracy and performance tests | During each software test | Sections 2.1.1 and 2.1.2 |
 | User acceptance testing at NeoFit | February 8 – 12, 2027 | All, as chosen by NeoFit |
 | Regression testing after final revisions | February 22 – March 5, 2027 | Failed and affected cases |
@@ -87,7 +87,7 @@ The table below defines the terms, acronyms and abbreviations used in this docum
 | Offline Queue | Storage on the phone that holds confirmed pages until they can be uploaded. |
 | Reconciliation | Combining the revenue from the logbook scans and the member payments so that each payment is counted only once. |
 | RLS | Row-Level Security. A database feature that restricts which records each user may read or change. |
-| Email Code | A one-time number emailed to an invited member, used to sign in for the first time or after the password is forgotten. |
+| Email Code | A one-time number emailed to an invited member or a staff or owner account, used to sign in for the first time or after the password is forgotten. |
 | Recovery Key | A one-time key, shown once when the desktop account is created, with which the administrator sets a new password. |
 | APK | Android Package. The installer file of the Android application, offered on the system's download page. |
 | Over-the-Air Update | A new version of the mobile application's screens and logic that the phone downloads by itself, without a new APK. |
@@ -107,18 +107,18 @@ Every functional requirement of the SRS is tested through its use case. The tabl
 
 | FR | Feature | Use Case | Test Cases |
 |---|---|---|---|
-| FR-01 | User Authentication and Role-Based Access | UC-01 | TC-01 to TC-12, TC-50, TC-61 to TC-64 |
+| FR-01 | User Authentication and Role-Based Access | UC-01 | TC-01 to TC-12, TC-50, TC-61 to TC-65, TC-67, TC-68, TC-75 |
 | FR-02 | Logbook Page Capture | UC-02 | TC-13 to TC-15 |
 | FR-03 | Hybrid AI OCR Extraction | UC-03 | TC-15 to TC-18 |
 | FR-04 | Entry Validation and Review | UC-04 | TC-19 to TC-21 |
 | FR-05 | Offline Queue and Synchronization | UC-05 | TC-22, TC-23 |
-| FR-06 | Owner Revenue Monitoring | UC-06 | TC-24 to TC-26 |
-| FR-07 | Staff Account Management | UC-07 | TC-04, TC-12, TC-27 |
-| FR-08 | Member Management | UC-08 | TC-28 to TC-35 |
+| FR-06 | Owner Revenue Monitoring | UC-06 | TC-24 to TC-26, TC-73 |
+| FR-07 | Staff Account Management | UC-07 | TC-04, TC-12, TC-27, TC-65, TC-66 |
+| FR-08 | Member Management | UC-08 | TC-28 to TC-35, TC-70 to TC-72, TC-74, TC-75 |
 | FR-09 | Rates and Announcements Management | UC-09 | TC-36 to TC-39, TC-54, TC-55 |
 | FR-10 | Logbook Management | UC-10 | TC-40 to TC-43 |
 | FR-11 | Revenue Analytics and Reports | UC-11 | TC-44 to TC-46 |
-| FR-12 | Member Sign-In and Membership Status | UC-12 | TC-11, TC-47 to TC-55, TC-60 to TC-62 |
+| FR-12 | Member Sign-In and Membership Status | UC-12 | TC-11, TC-47 to TC-55, TC-60 to TC-62, TC-68, TC-69, TC-74 |
 | FR-13 | Member Payment History and Receipts | UC-13 | TC-56, TC-57, TC-60 |
 | FR-14 | Membership Renewal Reminders | UC-14 | TC-52, TC-53, TC-58, TC-59 |
 
@@ -220,7 +220,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Preconditions | An active staff account exists in the cloud authentication service. The phone is online. |
 | Test Steps | 1. Open the mobile application and tap “Staff and owner sign in”.<br>2. Enter the staff email address and password.<br>3. Tap Sign In. |
 | Test Data | Active staff account A |
-| Expected Result | The staff screens open with the tabs Scan, History and Account only. Dashboard, Staff and Settings are not shown. |
+| Expected Result | The staff screens open with the tabs Scan, Members, History and Account only. Dashboard, Staff and Settings are not shown. |
 | Actual Result |  |
 | Status |  |
 
@@ -286,7 +286,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Title | Owner Changes Password and Profile |
 | Requirement | FR-01 (UC-01) |
 | Preconditions | The owner is signed in on the phone. |
-| Test Steps | 1. Open Settings, tap Edit Profile, change the name and save.<br>2. Tap Change Password, enter a new password and save.<br>3. Sign out and sign in with the new password. |
+| Test Steps | 1. Open Settings, open Name, change it and save.<br>2. Open Password, enter a new password and save.<br>3. Sign out and sign in with the new password. |
 | Test Data | Owner account; new name; new password of at least 8 characters |
 | Expected Result | The new name appears in Settings and on new uploads. The old password is refused and the new one is accepted. |
 | Actual Result |  |
@@ -1048,16 +1048,16 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Item | Details |
 |---|---|
 | Test Case ID | TC-50 |
-| Title | Staff Refused on the Code Path; No Reveal |
-| Requirement | FR-12, FR-01 (UC-12) |
+| Title | Staff Code Sign-In; No Reveal |
+| Requirement | FR-12, FR-01 (UC-12, UC-01) |
 | Preconditions | Staff account A exists; one address has never been invited. |
 | Test Steps | 1. On the Member Sign In screen, ask for a code for the staff address and use it.<br>2. Sign in on the same screen with the staff email address and password.<br>3. Ask for a code for the address that was never invited. |
 | Test Data | Staff account A; uninvited address |
-| Expected Result | The code sign-in is refused for the staff account and it is signed out. The staff password opens the staff screens. The uninvited address receives no email, and the screen does not say whether it is invited. |
+| Expected Result | The staff code leads to Create Your Password and then to the staff screens. The staff password opens the staff screens. The uninvited address receives no email, and the screen does not say whether it is invited. |
 | Actual Result |  |
 | Status |  |
 
-*Table 57.0 TC-50 Staff Refused on the Code Path; No Reveal*
+*Table 57.0 TC-50 Staff Code Sign-In; No Reveal*
 
 
 ### 3.51. Test Case #51
@@ -1070,7 +1070,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Preconditions | Member M1 is signed in. |
 | Test Steps | 1. Open Account and change the password with a wrong current password.<br>2. Change it with the correct current password.<br>3. Sign out and sign in with the new password. |
 | Test Data | Member M1 |
-| Expected Result | A wrong current password is refused. With the correct one the new password is saved and works; the name, email address and member ID cannot be edited. |
+| Expected Result | A wrong current password is refused. With the correct one the new password is saved and works; the name and member ID cannot be edited. |
 | Actual Result |  |
 | Status |  |
 
@@ -1223,7 +1223,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Preconditions | Members M1 and M2 are invited and have payments. |
 | Test Steps | 1. Sign in as M1 and note the payments shown.<br>2. With M1's session, request M2's member_accounts and member_payments rows through the Supabase API.<br>3. Sign in as M2 and repeat in the other direction. |
 | Test Data | Members M1 and M2 |
-| Expected Result | Each member sees only their own membership and payments. Row-Level Security returns no rows of the other member, and M1 cannot change any field except their own push token. |
+| Expected Result | Each member sees only their own membership and payments. Row-Level Security returns no rows of the other member, and M1 cannot change any field except their own push token, contact number and photo. |
 | Actual Result |  |
 | Status |  |
 
@@ -1296,4 +1296,191 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Status |  |
 
 *Table 71.0 TC-64 Automatic Desktop Update*
+
+
+### 3.65. Test Case #65
+
+| Item | Details |
+|---|---|
+| Test Case ID | TC-65 |
+| Title | Owner Adds a Staff Account |
+| Requirement | FR-07, FR-01 (UC-07, UC-01) |
+| Preconditions | The owner is signed in on the phone, and the desktop is connected to the cloud database; two new test inboxes are ready. |
+| Test Steps | 1. On the phone, open Staff, tap Add staff, enter a name and an email address and tap Add and send code.<br>2. As the new staff member, get the emailed code, type it and create a password.<br>3. Add a second staff account from the Staff view of the desktop. |
+| Test Data | Two new test addresses |
+| Expected Result | Each account is listed as active and receives a code. The code leads to Create Your Password and then to the staff screens. |
+| Actual Result |  |
+| Status |  |
+
+*Table 72.0 TC-65 Owner Adds a Staff Account*
+
+
+### 3.66. Test Case #66
+
+| Item | Details |
+|---|---|
+| Test Case ID | TC-66 |
+| Title | Staff Sign-In Code and Refused Addresses |
+| Requirement | FR-07 (UC-07) |
+| Preconditions | An active staff account and an invited member exist. |
+| Test Steps | 1. Tap Send code on the staff account and use the new code.<br>2. Add staff with the member's email address, then with the staff account's address.<br>3. Disable the account and look for Send code. |
+| Test Data | Member M1 address; staff account A address |
+| Expected Result | A new code arrives and lets the staff member set a new password. Both additions are refused with the reason. A disabled account has no Send code button. |
+| Actual Result |  |
+| Status |  |
+
+*Table 73.0 TC-66 Staff Sign-In Code and Refused Addresses*
+
+
+### 3.67. Test Case #67
+
+| Item | Details |
+|---|---|
+| Test Case ID | TC-67 |
+| Title | Desktop Password Reset by Email Code |
+| Requirement | FR-01 (UC-01) |
+| Preconditions | The desktop is connected to the cloud database and has a saved sign-in. |
+| Test Steps | 1. Click “Forgot password?”, enter a staff email address and use its code.<br>2. Repeat with the owner's email address, its code and a new password.<br>3. On a new reset, enter a wrong code five times. |
+| Test Data | Staff and owner inboxes |
+| Expected Result | The staff code is refused. The owner's code sets the new administrator password, signs in and cancels older saved sign-ins. After five wrong codes the reset is locked for 15 minutes; the recovery key still works. |
+| Actual Result |  |
+| Status |  |
+
+*Table 74.0 TC-67 Desktop Password Reset by Email Code*
+
+
+### 3.68. Test Case #68
+
+| Item | Details |
+|---|---|
+| Test Case ID | TC-68 |
+| Title | Profile Photo and Own Details |
+| Requirement | FR-12, FR-01 (UC-12, UC-01) |
+| Preconditions | Member M1 and staff account A are signed in; the desktop is running and connected. |
+| Test Steps | 1. As M1, change the photo and the contact number on Account.<br>2. As staff A, change the photo and name.<br>3. After five minutes open Members on the desktop.<br>4. With M1's session, request another account's photo file. |
+| Test Data | Test pictures; 09171234567 |
+| Expected Result | Both changes are saved. The desktop shows M1's new photo and number, the owner's Staff tab and the staff Members list show the photos, and the other account's photo is refused. |
+| Actual Result |  |
+| Status |  |
+
+*Table 75.0 TC-68 Profile Photo and Own Details*
+
+
+### 3.69. Test Case #69
+
+| Item | Details |
+|---|---|
+| Test Case ID | TC-69 |
+| Title | Member Changes the Email Address |
+| Requirement | FR-12 (UC-12) |
+| Preconditions | Member M1 is signed in and can read both the current and a new inbox. |
+| Test Steps | 1. On Account, open Email, enter a wrong password and a new address.<br>2. Enter the correct password, then only the code from the new address.<br>3. Enter the code from the current address.<br>4. Sign out and sign in with the new address. |
+| Test Data | Member M1; new test address |
+| Expected Result | A wrong password is refused. The address does not change until both codes are accepted. Sign-in works with the new address, and the desktop shows it. |
+| Actual Result |  |
+| Status |  |
+
+*Table 76.0 TC-69 Member Changes the Email Address*
+
+
+### 3.70. Test Case #70
+
+| Item | Details |
+|---|---|
+| Test Case ID | TC-70 |
+| Title | Staff Add a Member on the Phone |
+| Requirement | FR-08 (UC-08) |
+| Preconditions | Staff account A is signed in and online; the desktop is running and connected. |
+| Test Steps | 1. Open Members, tap Add member, enter a name and mobile number, leave the email empty, choose a plan and confirm.<br>2. Add a second member with an email address.<br>3. After five minutes open Members and Revenue on the desktop. |
+| Test Data | Two new members |
+| Expected Result | Each member gets the next member number and a receipt number ending in -Snn, at the price of the rate. The first gets no invite; the second is invited. The desktop lists both with their payments. |
+| Actual Result |  |
+| Status |  |
+
+*Table 77.0 TC-70 Staff Add a Member on the Phone*
+
+
+### 3.71. Test Case #71
+
+| Item | Details |
+|---|---|
+| Test Case ID | TC-71 |
+| Title | Staff Renew and Invite from the Phone |
+| Requirement | FR-08 (UC-08) |
+| Preconditions | A member whose plan ends soon and who has no email address exists. |
+| Test Steps | 1. Search for the member, open the member and tap Renew membership.<br>2. Add an email address and tap Save email and send invite.<br>3. Open the member again and look for a way to change the address. |
+| Test Data | Test member; test address |
+| Expected Result | The renewal records a payment and moves the end date, on the desktop within a few minutes. The invite is sent. Staff are offered no way to replace the address that is set. |
+| Actual Result |  |
+| Status |  |
+
+*Table 78.0 TC-71 Staff Renew and Invite from the Phone*
+
+
+### 3.72. Test Case #72
+
+| Item | Details |
+|---|---|
+| Test Case ID | TC-72 |
+| Title | Member Numbers Stay Unique |
+| Requirement | FR-08 (UC-08) |
+| Preconditions | The desktop is offline. |
+| Test Steps | 1. Add a member on the desktop.<br>2. Add a member on a staff phone.<br>3. Reconnect the desktop and wait five minutes. |
+| Test Data | Two new members |
+| Expected Result | Both members are kept, each with its own member number, on the desktop and on the phone. |
+| Actual Result |  |
+| Status |  |
+
+*Table 79.0 TC-72 Member Numbers Stay Unique*
+
+
+### 3.73. Test Case #73
+
+| Item | Details |
+|---|---|
+| Test Case ID | TC-73 |
+| Title | Owner Dashboard Counts Desk Payments |
+| Requirement | FR-06 (UC-06) |
+| Preconditions | Today one member paid at the desk and is written in the logbook, and another paid at the desk with no logbook line. |
+| Test Steps | 1. Open the owner's Dashboard and add up the day by hand. |
+| Test Data | The two payments and the logbook page |
+| Expected Result | Today's total counts the first payment once, from the logbook, and adds the second; it matches the desktop's revenue for the day. |
+| Actual Result |  |
+| Status |  |
+
+*Table 80.0 TC-73 Owner Dashboard Counts Desk Payments*
+
+
+### 3.74. Test Case #74
+
+| Item | Details |
+|---|---|
+| Test Case ID | TC-74 |
+| Title | Who May Change a Member's Email |
+| Requirement | FR-08, FR-12 (UC-08, UC-12) |
+| Preconditions | Member M1 is invited. |
+| Test Steps | 1. On the desktop, open M1 and give a new address in the invite box.<br>2. With a staff session, send a new address for M1 to the member-access and member-desk functions.<br>3. Open M1 on the desktop, change the address on M1's phone, then save on the desktop. |
+| Test Data | New test addresses |
+| Expected Result | The owner's change is accepted. The staff requests are refused. The desktop does not overwrite the address that the member changed. |
+| Actual Result |  |
+| Status |  |
+
+*Table 81.0 TC-74 Who May Change a Member's Email*
+
+
+### 3.75. Test Case #75
+
+| Item | Details |
+|---|---|
+| Test Case ID | TC-75 |
+| Title | Staff Cannot Write Member Tables |
+| Requirement | FR-08, FR-01 (UC-08) |
+| Preconditions | Staff account A is signed in. |
+| Test Steps | 1. With A's session, request the member_accounts and member_payments tables and try to insert and change rows through the Supabase API.<br>2. Request the staff_members view. |
+| Test Data | Staff account A |
+| Expected Result | Direct reading and writing of the tables returns nothing or is refused. The view lists members without push tokens or sign-in IDs. |
+| Actual Result |  |
+| Status |  |
+
+*Table 82.0 TC-75 Staff Cannot Write Member Tables*
 

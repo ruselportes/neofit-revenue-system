@@ -62,9 +62,9 @@ add(("p", "The purpose of this document is to describe the design of the system 
 add(("h2", "Scope"))
 add(("p", "This document covers the whole of the Revenue Collection and Monitoring System with AI-Integrated Logbook Scanning, which consists of three parts:"))
 add(("bullets", [
-    "**Mobile application** (React Native, Expo, TypeScript) for the staff, the owner and invited members. It captures logbook pages, reads them with a two-tier OCR engine (Google Gemini 2.5 Flash online, Google ML Kit offline), checks the amounts against NeoFit's rates, saves confirmed pages or queues them while offline, and shows the owner the revenue, the upload history and the staff accounts. Its member screens show each member their own membership, payments and receipts, the rates and the announcements, and receive the renewal reminders. It is installed from an APK file on the system's download page and receives later changes as over-the-air updates.",
-    "**Desktop application** (Electron, React, Vite, with a local Express API and a SQLite database) for the administrator at the gym's Windows computer. It manages members, their payments, rates, announcements, the gym information and logbook entries, publishes the records that invited members may see, and computes revenue analytics and Word reports. It keeps the administrator signed in when asked, recovers a forgotten password with a recovery key, and updates itself.",
-    "**Supabase cloud database** (PostgreSQL, Auth, Row-Level Security and Edge Functions), the shared record that connects the two applications and the members. Its Edge Functions send the member invites and the daily renewal reminders.",
+    "**Mobile application** (React Native, Expo, TypeScript) for the staff, the owner and invited members. It captures logbook pages, reads them with a two-tier OCR engine (Google Gemini 2.5 Flash online, Google ML Kit offline), checks the amounts against NeoFit's rates, saves confirmed pages or queues them while offline, lets the staff add and renew members, and shows the owner the revenue, the upload history and the staff accounts. Its member screens show each member their own membership, payments and receipts, the rates and the announcements, and receive the renewal reminders. It is installed from an APK file on the system's download page and receives later changes as over-the-air updates.",
+    "**Desktop application** (Electron, React, Vite, with a local Express API and a SQLite database) for the administrator at the gym's Windows computer. It manages members, their payments, rates, announcements, the gym information, staff accounts and logbook entries, publishes the member records to the cloud, takes in what the phones change, and computes revenue analytics and Word reports. It keeps the administrator signed in when asked, recovers a forgotten password with a recovery key, and updates itself.",
+    "**Supabase cloud database** (PostgreSQL, Auth, Row-Level Security and Edge Functions), the shared record that connects the two applications and the members. Its Edge Functions manage the member and staff sign-in accounts, record the members and payments that staff enter on the phone, and send the daily renewal reminders; private Storage holds the profile photos.",
 ]))
 add(("p", "The design addresses the functional requirements FR-01 to FR-14 and the non-functional requirements of the SRS. It is limited to one gym branch and to the Android and Windows platforms. The external services it relies on, the Gemini API, ML Kit, Supabase and the Expo Push Service, are described only through the interfaces that the system uses."))
 
@@ -85,13 +85,13 @@ add(tab("terms", "Definition of Terms", [2.0, 4.5], ["Terms", "Definition"], [
     ["Offline Queue", "Storage on the phone that holds confirmed pages until they can be uploaded to the cloud database."],
     ["Reconciliation", "Combining the revenue from the logbook scans and the member payments so that each payment is counted only once."],
     ["Member Screens", "The part of the mobile application for invited gym members: Home, Payments, Rates and announcements, and Account."],
-    ["Invite", "An email sent by Supabase Auth, at the administrator's request, that gives a member a sign-in account and contains a one-time code."],
-    ["Email Code", "A one-time number that Supabase Auth emails to an invited member, used to sign in for the first time or after the password is forgotten. It works once and expires after one hour."],
-    ["Receipt", "The record of one member payment, with a receipt number in the form YYYY-MMDD-NN. It acknowledges the payment and is not an official receipt of the Bureau of Internal Revenue (BIR)."],
+    ["Invite", "An email sent by Supabase Auth, at the request of the administrator or a staff member, that gives a member a sign-in account and contains a one-time code."],
+    ["Email Code", "A one-time number that Supabase Auth emails to an invited member or a staff or owner account, used to sign in for the first time or after the password is forgotten. It works once and expires after one hour."],
+    ["Receipt", "The record of one member payment, with a receipt number in the form YYYY-MMDD-NN, or YYYY-MMDD-Snn when staff record it on the phone. It acknowledges the payment and is not an official receipt of the Bureau of Internal Revenue (BIR)."],
     ["Renewal Reminder", "A push notification that tells a member that the plan expires in 7, 3 or 1 days."],
     ["Push Token", "The address of one phone in the Expo Push Service, used to send it push notifications."],
     ["Expo Push Service", "The notification service of the Expo platform, which delivers push notifications to Android phones."],
-    ["Edge Function", "A small program that runs inside Supabase, on request or on a schedule. The system uses two: member-access and send-reminders."],
+    ["Edge Function", "A small program that runs inside Supabase, on request or on a schedule. The system uses four: member-access, member-desk, staff-access and send-reminders."],
     ["pg_cron", "The PostgreSQL job scheduler that Supabase uses to run the send-reminders function every day."],
     ["Outbox", "The sync_outbox table on the desktop, which lists the changes to members, payments and rates that still have to be published to the cloud database."],
     ["Architecture", "The overall structure of the system: its parts, their responsibilities and how they communicate."],
@@ -137,7 +137,7 @@ add(("p", "The layers in the figure have the following responsibilities:"))
 add(("bullets", [
     "**Presentation layer:** the screens of the mobile application, including the member screens, and the views of the desktop application. They show data, accept input and pass every request to the application logic layer; they never access a database directly.",
     "**Application logic layer:** the services of the mobile application (authentication, OCR, parsing, rate validation, scan limit, offline queue, data access, member data and notifications) and the local API of the desktop application (authentication, members, rates, logbook synchronization, revenue engine, report export and member data publishing).",
-    "**Data layer:** the Supabase cloud database, which holds the profiles, uploads and entries shared by both applications and the copies of the records that invited members may see, with two Edge Functions that send the member invites and the daily reminders; the phone's local storage, which holds the offline queue, the scan counter, the session and the last signed-in user; and the desktop's SQLite database, which holds members, their payments, rates, settings, the desktop account and the outbox of changes to publish.",
+    "**Data layer:** the Supabase cloud database, which holds the profiles, uploads and entries shared by both applications and the copies of the member records, with Storage for the profile photos and four Edge Functions; the phone's local storage, which holds the offline queue, the scan counter, the session and the last signed-in user; and the desktop's SQLite database, which holds members, their payments, rates, settings, the desktop account and the outbox of changes to publish.",
     "**External services:** the Gemini API for online reading, ML Kit for offline reading on the phone, the Expo Push Service for renewal reminders, Expo EAS for Android builds and over-the-air updates, a static download page that offers the Android APK, and GitHub Releases for the desktop installer and its updates.",
 ]))
 
@@ -148,9 +148,10 @@ add(tab("components", "System Components", [1.5, 1.9, 1.3, 1.8], ["Component", "
     ["Online OCR", "Google Gemini API, model Gemini 2.5 Flash, JSON output", "Google Cloud", "Reads a page image and returns entries"],
     ["Offline OCR", "Google ML Kit Text Recognition", "The phone", "Reads a page image without internet access"],
     ["Cloud database", "Supabase: PostgreSQL, Auth, Row-Level Security", "Supabase Cloud", "Shared record of profiles, uploads and entries; member copies; sign-in"],
-    ["Cloud functions", "Supabase Edge Functions (TypeScript), pg_cron schedule", "Supabase Cloud", "member-access: invites and removes member accounts; send-reminders: daily renewal reminders"],
+    ["Cloud functions", "Supabase Edge Functions (TypeScript), pg_cron schedule", "Supabase Cloud", "member-access: invites and removes member accounts; member-desk: adds and renews members; staff-access: adds staff accounts; send-reminders: daily renewal reminders"],
+    ["Photo storage", "Supabase Storage, private avatars bucket", "Supabase Cloud", "Profile photos of members, staff and the owner"],
     ["Push notifications", "Expo Notifications, Expo Push Service", "Expo cloud and members' phones", "Delivers renewal reminders"],
-    ["Desktop application", "Electron, React, Vite", "Gym's Windows computer", "Member, rate and logbook views; revenue analytics; member invites and announcements"],
+    ["Desktop application", "Electron, React, Vite", "Gym's Windows computer", "Member, rate, logbook and staff views; revenue analytics; member invites and announcements"],
     ["Desktop main process", "Electron main process, safeStorage, electron-updater", "Gym's Windows computer", "Starts the local API; keeps the saved sign-in encrypted; saves the cloud connection; installs updates"],
     ["Local API", "Node.js, Express, JWT, bcrypt", "Gym's Windows computer, 127.0.0.1 on a free port", "Business rules of the desktop application"],
     ["Local database", "SQLite (better-sqlite3)", "Gym's Windows computer", "Members, payments, rates, settings, desktop account, outbox, logbook backup"],
@@ -168,11 +169,12 @@ add(("bullets", [
     "**Offline first:** a confirmed page is first saved directly to the cloud database; if the phone is offline or the save fails, the page goes into the offline queue on the phone and is uploaded later. A page is removed from the queue only after the upload succeeds.",
     "**Cloud as the shared record:** the logbook data lives in Supabase so that the owner's phone and the desktop application see the same uploads. The desktop keeps its own member and rate data in SQLite so that the gym's daily operations do not depend on the internet.",
     "**Reconciliation:** the same payment can appear both in the logbook and in a member payment recorded on the desktop. The revenue engine counts the logbook totals first and skips member payments that match a logbook entry by name, so each payment is counted once.",
-    "**Member copies in the cloud:** the desktop remains the source of the member records and payments. It publishes to Supabase only the records of invited members, together with the rates and announcements, so that the member screens never reach the desktop database and only the data that members need is kept in the cloud. Changes made while the computer is offline wait in an outbox and are published when the connection returns.",
-    "**Invite-only member access:** public sign-up is turned off in Supabase Auth. A member account exists only after the administrator sends an invite, members sign in with an email address and a password, which they create after signing in with a one-time email code, and Row-Level Security lets each member read only their own rows.",
-    "**No online payment:** the member screens are read-only. Members pay and renew at the front desk, where the payment is recorded on the desktop and then appears in the member's history with a receipt.",
+    "**Member copies in the cloud:** the desktop remains the source of the member records and payments. It publishes to Supabase every member and payment, together with the rates and announcements, so that staff can find and renew members on the phone and the member screens never reach the desktop database. What staff and members change on their phones is marked as waiting, and the desktop takes it in. Changes made while the computer is offline wait in an outbox and are published when the connection returns.",
+    "**Invite-only member access:** public sign-up is turned off in Supabase Auth. A member account exists only after the administrator or a staff member sends an invite, members sign in with an email address and a password, which they create after signing in with a one-time email code, and Row-Level Security lets each member read only their own rows.",
+    "**No online payment:** the member screens take no payments. Members pay and renew at the front desk, where the payment is recorded on the desktop or on a staff phone and then appears in the member's history with a receipt.",
     "**Staying signed in:** an expired session or no signal at launch must not look like a sign-out. The phone opens with the last confirmed identity and checks it again when the connection returns, and the desktop can keep a 30-day sign-in that is encrypted by Windows and cancelled by a version number in the users table.",
-    "**Recovery key instead of an email reset:** the desktop works offline and has no email service, so a forgotten administrator password is reset with a one-time recovery key that is shown once and stored only as a hash.",
+    "**Two ways to reset the desktop password:** with the internet, a code emailed to the gym owner proves who is asking; without it, a one-time recovery key, shown once and stored only as a hash, does.",
+    "**One place hands out numbers:** members and receipts entered on phones get their numbers from database functions under a lock, so two phones can never take the same one.",
     "**Reminders from the cloud:** renewal reminders are sent by a scheduled Edge Function, not by the desktop, so that they go out every morning even when the gym's computer is turned off.",
     "**Security in depth:** access is checked in the interface (role-based navigation), in the local API (JWT on every request) and in the database (Row-Level Security), so a fault in one layer does not expose data.",
 ]))
@@ -182,7 +184,7 @@ add(("p", "The class diagrams below describe the structure of each part of the s
 
 add(("h3", "Authentication and Access"))
 add(fig("cd-auth", "Authentication and Access Class Diagram", "fig/cd-auth.png", 6.5))
-add(("p", "AuthContext holds the session and the profile of the signed-in user and offers signIn, signOut and refreshProfile to every screen. LoginScreen collects the email and password and calls signIn, which uses Supabase Auth to verify them. After sign-in, AuthContext loads the UserProfile from the profiles table and signs the user out again if the account is disabled (is_active is false). RootNavigator reads the session and the profile: without a session it shows LoginScreen; with one, it shows StaffTabs (Scan, History and Account) for the staff or OwnerTabs (Dashboard, Scan, History, Staff and Settings) for the owner. Without a session, the application opens MemberLoginScreen, which leads to LoginScreen for the staff and the owner. A member signs in with signInMember, or with an email code through requestMemberCode and verifyMemberCode. Because a member's account has no profile, AuthContext loads the member's MemberAccount from the member_accounts table, and RootNavigator shows SetPasswordScreen while a password is still needed, and otherwise MemberTabs (Home, Payments, Rates and Account). When the application opens, restore reads the saved session; if the server cannot be reached, AuthContext opens with the last confirmed identity and sets offline, and revalidate checks the sign-in again when the application returns to the foreground or the connection returns."))
+add(("p", "AuthContext holds the session and the profile of the signed-in user and offers signIn, signOut and refreshProfile to every screen. LoginScreen collects the email and password and calls signIn, which uses Supabase Auth to verify them. After sign-in, AuthContext loads the UserProfile from the profiles table and signs the user out again if the account is disabled (is_active is false). RootNavigator reads the session and the profile: without a session it shows LoginScreen; with one, it shows StaffTabs (Scan, Members, History and Account) for the staff or OwnerTabs (Dashboard, Scan, History, Staff and Settings) for the owner. Without a session, the application opens MemberLoginScreen, which leads to LoginScreen for the staff and the owner. A member signs in with signInMember, or with an email code through requestMemberCode and verifyMemberCode; a new staff member or a forgotten staff or owner password uses the same code, followed by SetPasswordScreen. Because a member's account has no profile, AuthContext loads the member's MemberAccount from the member_accounts table, and RootNavigator shows SetPasswordScreen while a password is still needed, and otherwise MemberTabs (Home, Payments, Rates and Account). When the application opens, restore reads the saved session; if the server cannot be reached, AuthContext opens with the last confirmed identity and sets offline, and revalidate checks the sign-in again when the application returns to the foreground or the connection returns."))
 
 add(("h3", "Logbook Capture and AI OCR"))
 add(fig("cd-ocr", "Logbook Capture and AI OCR Class Diagram", "fig/cd-ocr.png", 6.3))
@@ -194,11 +196,11 @@ add(("p", "When the user confirms a page, ReviewScreen checks the connection wit
 
 add(("h3", "Owner Monitoring"))
 add(fig("cd-owner", "Owner Monitoring Class Diagram", "fig/cd-owner.png", 6.5))
-add(("p", "The owner's screens read their data through DataService. DashboardScreen shows the RevenueStats for today, this week (from Monday), this month and this year, and a chart of the last seven days built from DailyRevenue items. OwnerHistoryScreen lists every upload with the staff member who scanned it and opens the entries of a selected upload. StaffManagementScreen lists the staff accounts and enables or disables them by updating is_active in the profiles table. OwnerSettingsScreen edits the owner's name and password, shows the sync status, and exports the latest uploads as a CSV file."))
+add(("p", "The owner's screens read their data through DataService. DashboardScreen shows the RevenueStats for today, this week (from Monday), this month and this year, and a chart of the last seven days built from DailyRevenue items. OwnerHistoryScreen lists every upload with the staff member who scanned it and opens the entries of a selected upload. StaffManagementScreen lists the staff accounts, adds one and sends a new code through the staff-access function, and enables or disables accounts by updating is_active in the profiles table. OwnerSettingsScreen edits the owner's name, photo and password, shows the sync status, and exports the latest uploads as a CSV file."))
 
 add(("h3", "Desktop Gym Management"))
 add(fig("cd-desktop", "Desktop Gym Management Class Diagram", "fig/cd-desktop.png", 6.3))
-add(("p", "The views of the desktop application never touch the database. They call ApiClient, which sends HTTP requests with the administrator's JWT to LocalApiServer, an Express server that listens only on 127.0.0.1, on a free port chosen when the application starts. LocalApiServer applies the business rules and reads and writes the SQLite database: it manages the Member records and the MemberPayment records of each member, keeps the Rate table, and verifies the desktop User account whose password and recovery key are stored as bcrypt hashes and whose session_version cancels old sign-ins. ElectronMain, the main process of the application, starts the local API, keeps a remembered sign-in encrypted in neofit-session.bin, saves the cloud connection in neofit-config.json, and checks for and installs updates; the views reach it through inter-process communication (IPC)."))
+add(("p", "The views of the desktop application never touch the database. They call ApiClient, which sends HTTP requests with the administrator's JWT to LocalApiServer, an Express server that listens only on 127.0.0.1, on a free port chosen when the application starts. LocalApiServer applies the business rules and reads and writes the SQLite database: it manages the Member records and the MemberPayment records of each member, keeps the Rate table, manages the staff accounts through the cloud, and verifies the desktop User account whose password and recovery key are stored as bcrypt hashes and whose session_version cancels old sign-ins. ElectronMain, the main process of the application, starts the local API, keeps a remembered sign-in encrypted in neofit-session.bin, saves the cloud connection in neofit-config.json, and checks for and installs updates; the views reach it through inter-process communication (IPC)."))
 
 add(("h3", "Revenue Analytics"))
 add(fig("cd-revenue", "Revenue Analytics Class Diagram", "fig/cd-revenue.png", 6.2))
@@ -210,15 +212,15 @@ add(("p", "LogbookView reads and changes the synchronized logbook through the lo
 
 add(("h3", "Member Screens"))
 add(fig("cd-member", "Member Screens Class Diagram", "fig/cd-member.png", 6.3))
-add(("p", "MemberLoginScreen signs the member in with an email address and a password, or, for the first sign-in and a forgotten password, asks AuthContext to email a code and verifies the code that the member types. SetPasswordScreen then saves the member's new password, and MemberAccountScreen shows the member's details, changes the password after checking the current one, and signs the member out. After sign-in, MemberTabs shows four tabs. MemberHomeScreen, NotificationsScreen, MemberPaymentsScreen and MemberRatesScreen read their data through MemberService, which selects only the member's own rows; Row-Level Security in the database enforces the same limit. MemberHomeScreen counts the unread notifications for its bell and opens NotificationsScreen, which records on the phone the time the member last opened it. ReceiptScreen shows one MemberPayment, saves it as a PDF file with Expo Print and shares it with Expo Sharing. NotificationService asks for permission to show notifications after sign-in, gets the phone's push token from Expo Notifications and saves it in the member's row, and opens the Home screen when the member taps a reminder."))
+add(("p", "MemberLoginScreen signs the member in with an email address and a password, or, for the first sign-in and a forgotten password, asks AuthContext to email a code and verifies the code that the member types. SetPasswordScreen then saves the member's new password, and MemberAccountScreen shows the member's details, changes the photo, the contact number, the email address and, after checking the current one, the password, and signs the member out. After sign-in, MemberTabs shows four tabs. MemberHomeScreen, NotificationsScreen, MemberPaymentsScreen and MemberRatesScreen read their data through MemberService, which selects only the member's own rows; Row-Level Security in the database enforces the same limit. MemberHomeScreen counts the unread notifications for its bell and opens NotificationsScreen, which records on the phone the time the member last opened it. ReceiptScreen shows one MemberPayment, saves it as a PDF file with Expo Print and shares it with Expo Sharing. NotificationService asks for permission to show notifications after sign-in, gets the phone's push token from Expo Notifications and saves it in the member's row, and opens the Home screen when the member taps a reminder."))
 
 add(("h3", "Member Access on the Desktop and in the Cloud"))
 add(fig("cd-access", "Member Access Class Diagram", "fig/cd-access.png", 6.3))
-add(("p", "The Members and Rates views call the member access routes of the local API. Sending an invite calls the member-access Edge Function, which checks inside Supabase that the caller is an owner and creates the member's sign-in account. Announcements and the gym information, checked by GymInfoService, go to the cloud database directly. Other changes go through the outbox: MemberSync.queueChange adds a SyncOutboxItem, and MemberSync.publishPending sends the pending items after every change and every five minutes (Section 4.11). The send-reminders Edge Function runs every morning and sends the reminders through the Expo Push Service."))
+add(("p", "The Members and Rates views call the member access routes of the local API. Sending an invite calls the member-access Edge Function, which checks inside Supabase that the caller is staff or an owner and creates the member's sign-in account. Announcements and the gym information, checked by GymInfoService, go to the cloud database directly. Other changes go through the outbox: MemberSync.queueChange adds a SyncOutboxItem, and MemberSync.publishPending sends the pending items after every change and every five minutes (Section 4.11). The send-reminders Edge Function runs every morning and sends the reminders through the Expo Push Service."))
 
 # ============================ 3. Data Design ============================
 add(("h1", "Data Design"))
-add(("p", "The system stores its data in three places. The Supabase cloud database is the shared record of profiles, logbook uploads and entries, used by both applications, and it holds the copies of the records that invited members may see: their accounts and payments, the rates, the announcements and the gym information. The SQLite database on the gym's computer holds the data that the desktop application manages: members and their payments, rates, settings, the desktop account, the outbox of changes to publish and a backup of the logbook entries. The phone's local storage holds the offline queue, the daily scan counter and the signed-in session."))
+add(("p", "The system stores its data in three places. The Supabase cloud database is the shared record of profiles, logbook uploads and entries, used by both applications, and it holds the copies of the member accounts and payments, the rates, the announcements and the gym information. Profile photos are files in a private Storage bucket named avatars, one folder for each sign-in account. The SQLite database on the gym's computer holds the data that the desktop application manages: members and their payments, rates, settings, the desktop account, the outbox of changes to publish and a backup of the logbook entries. The phone's local storage holds the offline queue, the daily scan counter and the signed-in session."))
 
 add(("h2", "Data Description"))
 add(("p", "The tables below describe each table of the two databases. For every field they give its name, its data type, its length and its purpose. The length is the maximum number of characters for text, the precision and scale for decimal numbers, and the storage size in bytes for other types. The databases store text without a fixed limit, so the lengths of text fields are the maximum values that the applications accept."))
@@ -226,7 +228,7 @@ add(("p", "The tables below describe each table of the two databases. For every 
 add(("h3", "Cloud Database"))
 add(("p", "The cloud database runs on Supabase PostgreSQL. Its keys are UUIDs, its dates use the Philippine time zone, and every table has Row-Level Security enabled."))
 add(dtab("t-profiles", "profiles",
-         "Holds one profile for every staff or owner account. A database trigger creates the profile when the owner adds a staff or owner account to Supabase Auth; accounts created by member invites get no profile.",
+         "Holds one profile for every staff or owner account. A database trigger creates the profile when a staff or owner account is added to Supabase Auth; accounts created by member invites get no profile.",
          "id", "id references auth.users(id), deleted with the account", [
     ["id", "uuid", "36", "Identifier of the user; the same as the account's ID in auth.users."],
     ["email", "text", "255", "Sign-in email address. Required."],
@@ -234,6 +236,7 @@ add(dtab("t-profiles", "profiles",
     ["role", "text", "5", "Role of the user: “staff” or “owner”. Checked by a constraint."],
     ["is_active", "boolean", "1", "FALSE when the owner has disabled the account; a disabled account cannot sign in. Default TRUE."],
     ["created_at", "timestamptz", "8", "Date and time the profile was created. Default: now."],
+    ["avatar_path", "text", "255", "Path of the profile photo in Storage. Empty when there is none."],
 ]))
 add(dtab("t-uploads", "logbook_uploads",
          "Holds one row for every logbook page that a user confirmed, with the page's date and totals.",
@@ -270,33 +273,41 @@ add(dtab("t-devices", "devices",
     ["registered_at", "timestamptz", "8", "Date and time the device was registered. Default: now."],
 ]))
 add(dtab("t-maccounts", "member_accounts",
-         "Holds the cloud copy of every invited member: the membership shown in the member screens and the link to the member's sign-in account. The desktop publishes the rows; a member may read only their own row.",
+         "Holds the cloud copy of every member: the membership shown to staff and in the member screens and the link to the member's sign-in account. The desktop publishes the rows and the member-desk function adds rows for staff; a member may read only their own row.",
          "id", "user_id references auth.users(id)", [
     ["id", "uuid", "36", "Identifier of the member account; also kept in the desktop's members table (cloud_id)."],
     ["member_id", "text", "10", "Member ID from the desktop, in the form M-002. Unique."],
     ["user_id", "uuid", "36", "The sign-in account created by the invite. Empty until the member is invited."],
     ["name", "text", "100", "Full name of the member. Required."],
-    ["email", "text", "255", "Email address used to sign in, to which the invite and the sign-in codes are sent. Unique and required."],
+    ["email", "text", "255", "Email address used to sign in, to which the invite and the sign-in codes are sent. Unique; empty for a member who has none."],
     ["plan", "text", "60", "Current plan, in the same form as on the desktop. Required."],
     ["status", "text", "15", "Active, Expiring Soon, Expired or Pending, as computed by the desktop."],
     ["joined_date", "date", "4", "Start of the current plan."],
     ["expiry_date", "date", "4", "End of the current plan; used for the days left and the reminders."],
-    ["push_token", "text", "255", "Expo push token of the member's phone. Empty when notifications are not allowed. The only field that a member may change."],
+    ["push_token", "text", "255", "Expo push token of the member's phone. Empty when notifications are not allowed."],
     ["last_reminder_on", "date", "4", "Date the last renewal reminder was sent, so that no reminder is sent twice on one day."],
     ["invited_at", "timestamptz", "8", "Date and time the invite was sent."],
-    ["updated_at", "timestamptz", "8", "Date and time the desktop last published the row. Default: now."],
+    ["updated_at", "timestamptz", "8", "Date and time the row was last written. Default: now."],
+    ["contact", "text", "20", "Contact number of the member, with 7 to 15 digits; may be empty."],
+    ["avatar_path", "text", "255", "Path of the member's photo in Storage."],
+    ["contact_changed_at", "timestamptz", "8", "Set when the member changes the contact number; cleared when the desktop has taken it in."],
+    ["avatar_changed_at", "timestamptz", "8", "Set when the member changes the photo; cleared when the desktop has taken it in."],
+    ["desk_applied_at", "timestamptz", "8", "Empty while a change made on a phone waits for the desktop."],
+    ["created_by", "uuid", "36", "The staff member who added the member on the phone; empty for members added on the desktop."],
 ]))
 add(dtab("t-mpayments", "member_payments",
-         "Holds the cloud copy of the payments of invited members, shown in their payment history and receipts.",
+         "Holds the cloud copy of every member payment, shown in payment histories and receipts and counted on the owner's Dashboard.",
          "id", "account_id references member_accounts(id), deleted with the account", [
     ["id", "uuid", "36", "Identifier of the payment; the same as in the desktop's member_payments table, so that publishing it again never creates a duplicate."],
     ["account_id", "uuid", "36", "The member account the payment belongs to. Required."],
-    ["receipt_no", "text", "12", "Receipt number in the form YYYY-MMDD-NN, for example 2026-0915-02. Unique."],
+    ["receipt_no", "text", "14", "Receipt number in the form YYYY-MMDD-NN, or YYYY-MMDD-Snn for a payment recorded on a phone. Unique."],
     ["amount", "numeric", "10,2", "Amount paid, in pesos. Required."],
     ["plan", "text", "60", "Plan the payment was for. Required."],
     ["period_start", "date", "4", "First day covered by the payment."],
     ["period_end", "date", "4", "Last day covered by the payment."],
     ["paid_at", "timestamptz", "8", "Date and time the payment was recorded at the front desk."],
+    ["desk_applied_at", "timestamptz", "8", "Empty while a payment recorded on a phone waits for the desktop."],
+    ["recorded_by", "uuid", "36", "The staff member who recorded the payment on the phone."],
 ]))
 add(dtab("t-crates", "rates",
          "Holds the cloud copy of NeoFit's official rate table, shown in the member screens. The desktop publishes it after every change.",
@@ -328,10 +339,10 @@ add(dtab("t-gyminfo", "gym_info",
     ["note", "text", "200", "Short note shown under the hours, such as “Closed on holidays”."],
     ["updated_at", "timestamptz", "8", "Date and time the details were last saved."],
 ]))
-add(("p", "Row-Level Security decides which rows each signed-in user may read or change, whatever application sends the request. The desktop application's local API signs in to Supabase with the owner's account. The project address and public (anon) key come with the installer; the administrator types the owner's email address and password once, in the Connect to the cloud form or in the optional cloud login of the first-run setup, and the application checks them with Supabase before saving them in a configuration file in its data folder, outside the source code and private to the Windows user. The Edge Functions run inside Supabase with the service role, whose key never leaves the cloud. Public sign-up is turned off in Supabase Auth, so accounts exist only for the staff and the owner, added by the owner, and for invited members. In the policies below, “staff or owner” means a user with an active profile and “owner” a user whose active profile has the owner role. A member has no profile, so a member can never read the profiles, the uploads or the logbook entries."))
+add(("p", "Row-Level Security decides which rows each signed-in user may read or change, whatever application sends the request. The desktop application's local API signs in to Supabase with the owner's account. The project address and public (anon) key come with the installer; the administrator types the owner's email address and password once, in the Connect to the cloud form or in the optional cloud login of the first-run setup, and the application checks them with Supabase before saving them in a configuration file in its data folder, outside the source code and private to the Windows user. The Edge Functions run inside Supabase with the service role, whose key never leaves the cloud. Public sign-up is turned off in Supabase Auth, so accounts exist only for the staff and the owner, added by the owner through the staff-access function, and for invited members. In the policies below, “staff or owner” means a user with an active profile and “owner” a user whose active profile has the owner role. A member has no profile, so a member can never read the profiles, the uploads or the logbook entries."))
 add(tab("rls", "Row-Level Security Policies", [1.6, 1.3, 3.6], ["Table", "Operation", "Allowed When"], [
     ["profiles", "Select", "The user is staff or owner."],
-    ["profiles", "Update", "The profile is the user's own, or the user is an owner (to enable or disable staff accounts)."],
+    ["profiles", "Update", "The profile is the user's own (name and photo only), or the user is an owner (to enable or disable staff accounts)."],
     ["logbook_uploads", "Select", "The user is staff or owner."],
     ["logbook_uploads", "Insert, Update", "The upload's staff_id is the signed-in user."],
     ["logbook_uploads", "Delete", "The upload's staff_id is the signed-in user, or the user is an owner."],
@@ -341,12 +352,15 @@ add(tab("rls", "Row-Level Security Policies", [1.6, 1.3, 3.6], ["Table", "Operat
     ["devices", "Select", "The user is staff or owner."],
     ["devices", "Insert, Update", "The device's owner_id is the signed-in user."],
     ["member_accounts", "Select", "The row's user_id is the signed-in user, or the user is an owner."],
-    ["member_accounts", "Update", "The user is an owner; a member may change only push_token in their own row (column privilege)."],
+    ["member_accounts", "Update", "The user is an owner; a member may change only push_token, contact and avatar_path in their own row (enforced by a trigger)."],
     ["member_accounts", "Insert, Delete", "The user is an owner."],
     ["member_payments", "Select", "The payment belongs to the signed-in member's account, or the user is an owner."],
     ["member_payments", "Insert, Update, Delete", "The user is an owner."],
     ["rates, announcements, gym_info", "Select", "Any signed-in user."],
     ["rates, announcements, gym_info", "Insert, Update, Delete", "The user is an owner."],
+    ["staff_members (view)", "Select", "The user is staff or owner. The view leaves out push tokens and sign-in IDs."],
+    ["Storage: avatars", "Select", "The file is in the user's own folder, or the user is an owner, or the user is staff and the folder belongs to a member."],
+    ["Storage: avatars", "Insert, Update, Delete", "The file is in the user's own folder."],
 ]))
 
 add(("h3", "Desktop Database"))
@@ -358,14 +372,14 @@ add(dtab("t-members", "members",
     ["member_id", "TEXT", "10", "Member ID shown to the staff, in the form M-001. Unique; the next free number is assigned automatically."],
     ["name", "TEXT", "100", "Full name of the member: letters, spaces and . ' - only, with at least two letters. Required."],
     ["contact", "TEXT", "20", "Contact number of the member, with 7 to 15 digits. Optional; empty when not given."],
-    ["email", "TEXT", "255", "Email address, used for the member screens. Required; no two members share one."],
+    ["email", "TEXT", "255", "Email address, used for the member screens. Required on the desktop; empty for a member that staff added without one; no two members share one."],
     ["plan", "TEXT", "60", "Plan in the form “Regular Plan - Monthly (No Treadmill)”: category, period and treadmill option. Required."],
     ["status", "TEXT", "15", "Active, Expiring Soon, Expired or Pending, computed from the dates. Default Active."],
     ["joined_date", "DATE", "10", "Start of the current plan; may be later than today, which makes the member Pending."],
     ["expiry_date", "DATE", "10", "End of the current plan."],
     ["address", "TEXT", "150", "Address of the member. Default empty."],
     ["photo", "TEXT", "2 MB", "Photo of the member, stored as a base64 image."],
-    ["cloud_id", "TEXT", "36", "ID of the member's row in the cloud member_accounts table. Empty until the member is invited."],
+    ["cloud_id", "TEXT", "36", "ID of the member's row in the cloud member_accounts table. Empty until the member is first published."],
     ["invited_at", "DATETIME", "19", "Date and time the invite was sent. Empty when the member has not been invited."],
     ["created_at", "DATETIME", "19", "Date and time the member was added. Default: now."],
     ["updated_at", "DATETIME", "19", "Date and time the member was last changed. Default: now."],
@@ -375,7 +389,7 @@ add(dtab("t-dpayments", "member_payments",
          "id", "member_id references members(id)", [
     ["id", "TEXT", "36", "UUID of the payment, generated on the desktop and kept in the cloud copy."],
     ["member_id", "INTEGER", "8", "The member who paid. Required."],
-    ["receipt_no", "TEXT", "12", "Receipt number in the form YYYY-MMDD-NN, where NN counts the payments recorded that day. Unique."],
+    ["receipt_no", "TEXT", "14", "Receipt number in the form YYYY-MMDD-NN, where NN counts the payments recorded that day; YYYY-MMDD-Snn for a payment taken in from a phone. Unique."],
     ["amount", "REAL", "8", "Amount actually paid, in pesos; filled in from the rate of the plan and changed when the member pays a different amount. Required."],
     ["plan", "TEXT", "60", "Plan the payment was for. Required."],
     ["period_start", "DATE", "10", "First day covered by the payment."],
@@ -462,13 +476,13 @@ add(tab("trace", "Requirements Traceability", [0.75, 1.75, 2.35, 1.65], ["Req.",
     ["FR-03", "Hybrid AI OCR Extraction", "ReviewScreen, GeminiService, ML Kit, OcrParser", "Sections 4.2 and 4.3"],
     ["FR-04", "Entry Validation and Review", "ReviewScreen, RateValidator", "Section 4.4"],
     ["FR-05", "Offline Queue and Synchronization", "ReviewScreen, OfflineQueue, StaffHistoryScreen", "Section 4.5"],
-    ["FR-06", "Owner Revenue Monitoring", "DashboardScreen, OwnerHistoryScreen, OwnerSettingsScreen, DataService", "Section 4.6"],
-    ["FR-07", "Staff Account Management", "StaffManagementScreen, profiles table", "Section 4.6"],
-    ["FR-08", "Member Management", "Members view, LocalApiServer, MemberSync, members and member_payments tables", "Sections 4.7 and 4.11"],
+    ["FR-06", "Owner Revenue Monitoring", "DashboardScreen, OwnerHistoryScreen, OwnerSettingsScreen, DataService, member_payments table", "Section 4.6"],
+    ["FR-07", "Staff Account Management", "StaffManagementScreen, desktop Staff view, staff-access function, profiles table", "Sections 4.6 and 4.14"],
+    ["FR-08", "Member Management", "Members view, LocalApiServer, MemberSync, staff Members screens, member-desk function, members and member_payments tables", "Sections 4.7, 4.11 and 4.15"],
     ["FR-09", "Rates and Announcements Management", "Rates view, MemberSync, GymInfoService, rates, announcements and gym_info tables", "Section 4.8"],
     ["FR-10", "Logbook Management", "LogbookView, Logbook API, LogbookSync, Connect to the cloud form", "Section 4.9"],
     ["FR-11", "Revenue Analytics and Reports", "RevenueView, RevenueEngine, NameMatcher, ReportExporter", "Section 4.10"],
-    ["FR-12", "Member Sign-In and Membership Status", "MemberLoginScreen, SetPasswordScreen, AuthContext, MemberHomeScreen, NotificationsScreen, MemberRatesScreen, MemberAccountScreen, MemberService, member-access function", "Sections 4.1, 4.11 and 4.12"],
+    ["FR-12", "Member Sign-In and Membership Status", "MemberLoginScreen, SetPasswordScreen, AuthContext, MemberHomeScreen, NotificationsScreen, MemberRatesScreen, MemberAccountScreen, MemberService, member-access function", "Sections 4.1, 4.11, 4.12 and 4.16"],
     ["FR-13", "Member Payment History and Receipts", "MemberPaymentsScreen, ReceiptScreen, MemberService, member_payments table", "Section 4.12"],
     ["FR-14", "Membership Renewal Reminders", "NotificationService, send-reminders function, Expo Push Service, NotificationsScreen", "Sections 4.12 and 4.13"],
 ]))
@@ -490,14 +504,14 @@ add(("numbered", [
     "When the application starts, it reads the saved token and calls GET /api/session, which returns a new token, so a kept sign-in lasts another 30 days from every start. While this check runs, the window shows “Starting…” instead of the Login view.",
     "Every request is checked against the session_version in the users table. Sign Out (POST /api/logout) and a password reset raise the version, so every saved sign-in of the account stops working at once; Sign Out also deletes the saved file. A deleted account is refused as well.",
 ]))
-add(("p", "The desktop has no email service, so a forgotten password is reset with a recovery key. On the first start there is no account, and the Login view creates it with POST /api/setup. The local API returns a recovery key of 20 characters in four groups of five, drawn from letters and digits that cannot be confused (no 0, O, 1, I or L), and stores only its bcrypt hash in users.recovery_hash. The key is shown once with Copy, Save as file and Print, and Continue stays disabled until the administrator confirms that the key is saved. “Forgot password?” sends the email address, the key and a new password of at least 8 characters to POST /api/reset-password. A wrong email address and a wrong key give the same message, and five wrong keys for the same address lock the reset for 15 minutes. A correct key sets the new password, raises the session version and returns a new key, shown once, because each key works only once. The Recovery key button in the sidebar makes a new key after the current password is confirmed (POST /api/recovery-key)."))
+add(("p", "A forgotten desktop password is reset in one of two ways. With the internet, “Forgot password?” asks for the gym owner's email address: POST /api/email-reset/request emails a code, and POST /api/email-reset/verify checks it with Supabase, accepts only an active owner account, sets the new password, raises the session version and signs the administrator in; five wrong codes lock the reset for 15 minutes. Without the internet, the recovery key is used. On the first start there is no account, and the Login view creates it with POST /api/setup. The local API returns a recovery key of 20 characters in four groups of five, drawn from letters and digits that cannot be confused (no 0, O, 1, I or L), and stores only its bcrypt hash in users.recovery_hash. The key is shown once with Copy, Save as file and Print, and Continue stays disabled until the administrator confirms that the key is saved. The recovery-key form sends the email address, the key and a new password of at least 8 characters to POST /api/reset-password. A wrong email address and a wrong key give the same message, and five wrong keys for the same address lock the reset for 15 minutes. A correct key sets the new password, raises the session version and returns a new key, shown once, because each key works only once. The Recovery key button in the sidebar makes a new key after the current password is confirmed (POST /api/recovery-key)."))
 add(("p", "A member signs in on MemberLoginScreen, the first screen of the mobile application, as shown in the figure below:"))
 add(fig("sd-member", "Member Sign In Sequence Diagram", "fig/sd-member.png", 6.5))
 add(("numbered", [
     "The member enters an email address and a password, and AuthContext.signInMember asks Supabase Auth to verify them. A wrong password and an unknown address give the same message.",
     "For the first sign-in or a forgotten password, the member asks for a code instead. requestMemberCode asks Supabase Auth to email a one-time code with new accounts disabled, so that only invited addresses receive one, and the screen does not reveal whether an address was invited.",
     "The member types the code, and verifyMemberCode checks it. SetPasswordScreen then requires a new password of at least 8 characters, which setMemberPassword saves with Supabase Auth.",
-    "The account has no profile, so AuthContext loads the member's row from member_accounts, and RootNavigator shows MemberTabs. An account that has neither a profile nor a member account is signed out at once, and a staff or owner account that signs in here with its password opens its own screens, while a sign-in with an email code is refused for it.",
+    "The account has no profile, so AuthContext loads the member's row from member_accounts, and RootNavigator shows MemberTabs. An account that has neither a profile nor a member account is signed out at once, and a staff or owner account that signs in here opens its own screens; after a sign-in with an email code it must create a password first.",
 ]))
 add(("p", "The application knows whether a password is still needed from a has_password mark saved in the account's Supabase Auth user data together with the password, and from a note kept on the phone after a code sign-in until the new password is saved, so closing the application does not skip the step. On MemberAccountScreen, changeMemberPassword verifies the current password before it saves a new one. The session and the last identity are kept in Secure Store, as for the staff and the owner."))
 
@@ -544,8 +558,8 @@ add(("numbered", [
 ]))
 
 add(("h2", "Owner Monitoring and Staff Accounts"))
-add(("p", "The owner's Dashboard computes four totals from the total_amount of the uploads in the cloud database: today, this week from Monday, this month from the first day, and this year from January 1. It also shows the daily totals of the last seven days in a chart and a summary of today. The Revenue History screen lists all uploads, newest first, with the date, the staff member, the number of entries and the total; tapping an upload opens its entries. The Settings screen exports the latest 100 uploads as a CSV file that can be opened in a spreadsheet."))
-add(("p", "The Staff Management screen lists the staff accounts with the number of active and disabled accounts. Disabling an account sets is_active to false in the profiles table, which Row-Level Security allows only for an owner; the staff member can no longer sign in, but the uploads made with the account remain. Enabling the account sets the flag back to true. Accounts themselves are created by the owner in Supabase Auth, and a database trigger creates the matching profile."))
+add(("p", "The owner's Dashboard computes four totals from the total_amount of the uploads in the cloud database and the desk payments in member_payments, leaving out a payment whose member is written in the logbook on the same day: today, this week from Monday, this month from the first day, and this year from January 1. It also shows the daily totals of the last seven days in a chart and a summary of today. The Revenue History screen lists all uploads, newest first, with the date, the staff member, the number of entries and the total; tapping an upload opens its entries. The Settings screen exports the latest 100 uploads as a CSV file that can be opened in a spreadsheet."))
+add(("p", "The Staff Management screen lists the staff accounts with the number of active and disabled accounts. Disabling an account sets is_active to false in the profiles table, which Row-Level Security allows only for an owner; the staff member can no longer sign in, but the uploads made with the account remain. Enabling the account sets the flag back to true. The owner adds accounts as described in Section 4.14."))
 
 add(("h2", "Member Management"))
 add(("p", "On the Members view, the administrator adds, edits, renews, views and deletes members. New members receive the next free member ID (M-001, M-002 and so on). Every payment, the first one and each renewal, is saved as a row of the member_payments table with the amount, the plan, the period it covers and a receipt number in the form YYYY-MMDD-NN, where NN counts the payments recorded that day (for example 2026-0915-02). The amount is filled in from the rate of the selected plan and can be changed when the member pays a different amount; the payment is counted as revenue on its payment date. A renewal starts the new period on the day after the current one ends, so paid days are kept. The member's status is computed from the plan dates with the rules below, and it is updated whenever members are listed."))
@@ -599,12 +613,12 @@ add(("p", "The administrator invites a member from the Member Details window as 
 add(("numbered", [
     "The administrator enters or confirms the member's email address and taps Send Invite. MembersView sends POST /api/members/:id/invite to the local API.",
     "The local API saves the email address and publishes the member at once: it upserts the member's row in member_accounts and the member's payments in member_payments, and stores the new cloud ID in the members table.",
-    "The local API then calls the member-access Edge Function with the owner's session. The function checks that the caller is an owner and asks Supabase Auth to create the member's sign-in account, already confirmed, and to email a one-time code to the address.",
+    "The local API then calls the member-access Edge Function with the owner's session. The function checks that the caller is staff or an owner and asks Supabase Auth to create the member's sign-in account, already confirmed, and to email a one-time code to the address.",
     "The function stores the new account's ID in user_id and the time in invited_at, and the Member Details window shows the status “Invited”.",
     "The member enters the code in the mobile application and creates a password; the member screens then load the member's own row, which Row-Level Security allows because its user_id is the member's account.",
 ]))
-add(("p", "If the computer is offline, the invite is not sent and the window shows a notice. Sending an invite again to the same member sends a new code instead of creating a second account; if the member's email address has changed, the existing account takes the new address and keeps its password."))
-add(("p", "After the invite, the copies are kept up to date through the outbox. Every change that a member can see, such as an edited member, a renewal or a new payment of an invited member, or a change of the rates, adds an item to the sync_outbox table. MemberSync sends the pending items in the order they were queued, after every change and every five minutes, with upsert operations, so that sending an item twice never creates a duplicate. An item is removed only after the cloud database accepts it; a failed item stays in the outbox and its attempts are counted. Deleting an invited member queues a delete, which removes the cloud copy, and asks the member-access function to remove the sign-in account. Members who have not been invited are never copied to the cloud."))
+add(("p", "If the computer is offline, the invite is not sent and the window shows a notice. Sending an invite again to the same member sends a new code instead of creating a second account; only the owner may give a new address, and the existing account then takes it and keeps its password. If the address was changed on the member's phone in the meantime, nothing is overwritten."))
+add(("p", "After the invite, the copies are kept up to date through the outbox. Every change that a member can see, such as an edited member, a renewal or a new payment of an invited member, or a change of the rates, adds an item to the sync_outbox table. MemberSync sends the pending items in the order they were queued, after every change and every five minutes, with upsert operations, so that sending an item twice never creates a duplicate. An item is removed only after the cloud database accepts it; a failed item stays in the outbox and its attempts are counted. Deleting an invited member queues a delete, which removes the cloud copy, and asks the member-access function to remove the sign-in account. Every member is published, invited or not, and members saved before the cloud connection existed are queued when the desktop starts."))
 
 add(("h2", "Member Screens"))
 add(("p", "After sign-in, the member screens read only the cloud copies. The table below lists what each screen shows and where its data comes from. Row-Level Security limits every query to the member's own rows, so even a changed request cannot return the records of another member."))
@@ -617,7 +631,7 @@ add(tab("member-screens", "Member Screens and Their Data", [1.4, 3.0, 2.1], ["Sc
     ["Payments", "Number of payments and amount paid this year; payments grouped by year, each with a date tile, amount, period and receipt number; the current payment marked", "member_payments"],
     ["Receipt", "Ticket with the gym's name, amount, PAID stamp and receipt number; date paid, member, plan, period and place of payment; Save as PDF and Share", "member_payments, member_accounts"],
     ["Rates & News", "Monthly, Semi-monthly and Daily switch; the price of each plan for the chosen period, with the member's own plan marked; dated announcements", "rates, announcements"],
-    ["Account", "The member's name, email and member ID (view only), Change password and Sign Out", "member_accounts, Supabase Auth"],
+    ["Account", "Photo, contact number, email address and password, which the member can change; name and member ID (view only); Sign Out", "member_accounts, Storage, Supabase Auth"],
 ]))
 add(("p", "The days left are counted from today to the expiry date. The bar on Home shows the part of the current period that is left, measured from the start of the period of the latest payment, so a member who renews every month does not see an empty bar; for a plan that has not started, the box shows “Starts” instead of “Started”. The plan “Regular Plan - Semi-Monthly (With Treadmill)” is shown as “Regular Plan” over “Semi-Monthly · With treadmill”. On Payments, the payment whose period covers today is marked “Current”, and year headings with each year's total appear once there are payments in more than one year. Rates & News opens on the period that the member pays, and the “Your plan” mark appears only on the member's own plan and only while that period is shown. When the plan expires within seven days or has expired, the Home screen shows the status, and the Notifications screen opens with a warning to renew at the front desk with the price of the member's plan from the rates, even if the member has not allowed push notifications. The number on the bell is the count of announcements posted after the member last opened the notifications, plus one for the plan warning when the member has not opened the notifications that day; the time of the last opening is kept on the phone for each member account, so opening the list clears the number. The gym card compares the phone's clock with the day's hours: during the hours it shows “Open now” and the closing time, such as “Until 9:00 PM”, and outside them “Closed now” and the next opening, such as “Opens tomorrow at 6:00 AM”. Until the administrator sets the hours, it shows “Hours coming soon” and asks the member to check at the front desk, never “Closed”. Tapping the phone number, the email address or the Facebook page opens the phone's dialer, email application or the page; the Facebook link is shown only when it is an https address. If the gym information cannot be loaded, Home leaves the card out and still shows the membership. The receipt is drawn as a page in the application and saved as a PDF file with Expo Print, or shared with Expo Sharing; it states that it is a payment acknowledgment and not an official receipt of the Bureau of Internal Revenue. The member screens have no payment function: every screen that mentions renewal sends the member to the front desk."))
 
@@ -631,9 +645,19 @@ add(tab("reminders", "Renewal Reminder Messages", [1.0, 2.4, 3.1], ["Days Left",
 ]))
 add(("p", "Because the desktop publishes the new expiry date after every renewal, a member who has already renewed is no longer selected for the old date. If the Expo Push Service reports that a push token is no longer valid, for example after the application was removed from the phone, the function clears the token so that no more reminders are sent to it."))
 
+add(("h2", "Staff Accounts"))
+add(("p", "The owner adds a staff member with a full name and an email address, on the Staff tab of the phone or on the Staff view of the desktop. The staff-access Edge Function checks that the caller is an owner, refuses an address that already belongs to a member or to another account, creates the sign-in account already confirmed, and has Supabase Auth email a one-time code to it; the database trigger creates the profile with the role “staff”. The staff member enters the code in the mobile application and creates a password, so the owner never knows it. If the email cannot be sent, the account is kept and Send code tries again; the same button serves a staff member who has lost the code or forgotten the password, on an active account only."))
+
+add(("h2", "Front-Desk Member Work on the Phone"))
+add(("p", "The staff Members tab lists every member from the staff_members view, with search by name, member number or phone and filters for Active, Expiring Soon and Expired. Staff never write the member tables. They send a request to the member-desk Edge Function, which checks the caller, takes the price from the rates table, never from the phone, and calls a database function that hands out the member number and the receipt number under one lock. A new member gets the first payment in the same transaction; an email address sends the invite at once, and a member without one can be given one later. A renewal is refused if someone else renewed the member at the same moment."))
+add(("p", "The new or changed rows carry an empty desk_applied_at. Every five minutes, at start, and before it adds or edits a member, the desktop pulls these rows, adds the members and payments to its own database and marks them applied. A renewal moves the plan and end date only when it ends later than the desktop's record. If a member number was also used on the computer for a member that had not yet reached the cloud, that member takes the next free number."))
+
+add(("h2", "Profile Photos and Own Details"))
+add(("p", "Members change their photo and contact number, and staff and the owner their photo and name, in the mobile application. A photo is taken with the camera or chosen from the gallery, resized, and saved as a JPEG of at most 1 MB in the private avatars bucket, in the folder of the sign-in account. Triggers allow a member to change only the push token, contact number and photo, and mark the change for the desktop, which copies the number and the photo into its own record and clears the mark; the Members view and the staff list show the photo. A member changes the email address by giving the current password and then the codes emailed to the new and the current address; database triggers copy the confirmed address to member_accounts and stop an older desktop copy from putting the previous one back. Removing a member deletes the member's photos."))
+
 # ============================ 5. Human Interface Design ============================
 add(("h1", "Human Interface Design"))
-add(("p", "This section presents the screens of the system and explains the purpose and controls of each. The screens are the interface designs of the system, shown with sample data. The mobile application uses a dark theme with a mint accent, large touch targets and bottom tabs that depend on the role; the desktop application uses a sidebar with five views and offers light and dark modes. Amounts are shown in Philippine pesos and dates in the Philippine format."))
+add(("p", "This section presents the screens of the system and explains the purpose and controls of each. The screens are the interface designs of the system, shown with sample data. The mobile application uses a dark theme with a mint accent, large touch targets and bottom tabs that depend on the role; the desktop application uses a sidebar with six views and offers light and dark modes. Amounts are shown in Philippine pesos and dates in the Philippine format."))
 
 add(("h2", "Mobile Application"))
 add(("h3", "Login Screen"))
@@ -658,7 +682,11 @@ add(("p", "The owner's Dashboard (a) greets the owner and shows four cards with 
 
 add(("h3", "Staff Management and Settings Screens"))
 add(fig("ui-settings", "Staff Management and Settings Screens", "fig/ui-m-staffmgmt+m-settings.png", 4.6))
-add(("p", "The Staff Management screen (a) shows the number of active, disabled and total staff accounts and a card for each staff member with the name, email and status of the account. The button on each card disables or enables the account. The Settings screen (b) shows the owner's profile and offers Edit Profile, Change Password, Sync Status (the offline queue and the last synchronization), Export Reports (CSV) and Sign Out."))
+add(("p", "The Staff Management screen (a) has Add staff, the number of active, disabled and total staff accounts, and a card for each staff member with the name, email, status and, when set, the photo. Send code emails a new sign-in code, and the other button disables or enables the account. The Settings screen (b) shows the owner's profile, where the photo, name and password are changed, and offers the upload of waiting pages, Export Reports (CSV) and Sign Out."))
+
+add(("h3", "Members and New Member Screens"))
+add(fig("ui-mdesk", "Members and New Member Screens", "fig/ui-m-members+m-addmember.png", 4.6))
+add(("p", "The staff Members screen (a) has Add member, a search box, filters by status and a card for each member with the photo or initials, name, member number, plan, end date and status. Tapping a card opens the member, where staff renew the plan and send or resend the invite. The New member screen (b) takes the full name, the mobile number and an optional email address, and three rows of buttons choose the plan; the price and the days it covers are shown before Add member records the member and the first payment."))
 
 add(("h3", "Member Sign In Screen"))
 add(fig("ui-mlogin", "Member Sign In Screen", "fig/ui-m-member-login.png", 2.3))
@@ -674,7 +702,7 @@ add(("p", "The Home screen (a) greets the member by first name and has the notif
 
 add(("h3", "Member Account Screen"))
 add(fig("ui-maccount", "Member Account Screen", "fig/ui-m-member-account.png", 2.3))
-add(("p", "The Account screen shows the member's name, email address and member ID, which only the front desk can change. The member changes the password by typing the current one and the new one twice, and signs out with the Sign Out button, after confirming."))
+add(("p", "The Account screen shows the member's name, email address and member ID. The member taps the picture to change the photo, opens Contact number or Email to change them, changes the password by typing the current one and the new one twice, and signs out with the Sign Out button, after confirming. The name is changed only at the front desk."))
 
 add(("h3", "My Payments and Receipt Screens"))
 add(fig("ui-mpay", "My Payments and Receipt Screens", "fig/ui-m-member-payments+m-member-receipt.png", 4.6))
@@ -685,14 +713,14 @@ add(fig("ui-mrates", "Renewal Reminder and Rates Screens", "fig/ui-m-member-remi
 add(("p", "Renewal reminders (a) appear on the phone like other notifications, with the NeoFit icon, even when the application is closed; tapping one opens the Home screen. The Rates & News screen (b) has a Monthly, Semi-monthly and Daily switch that opens on the period the member pays. It shows one card per plan with the price for the chosen period, marks the member's own plan with “Your plan” only under that period, and lists the announcements posted by the administrator, newest first, each with its date."))
 
 add(("h2", "Desktop Application"))
-add(("p", "Every view of the desktop application shares the same layout: the NeoFit logo and the navigation sidebar on the left, with the light or dark mode switch and the version number at the bottom, and the content of the selected view on the right. The sidebar also holds the Recovery key button and Sign Out. The application opens on its Login view, which has the same fields as the mobile Login screen, the box “Keep me signed in on this computer”, selected by default, and the link “Forgot password?”, which asks for the email address, the recovery key and a new password. On the first start the same view creates the administrator account and then shows the recovery key once. When an update has been downloaded, a notice offers “Restart now”."))
+add(("p", "Every view of the desktop application shares the same layout: the NeoFit logo and the navigation sidebar on the left, with the light or dark mode switch and the version number at the bottom, and the content of the selected view on the right. The sidebar also holds the Recovery key button and Sign Out. The application opens on its Login view, which has the same fields as the mobile Login screen, the box “Keep me signed in on this computer”, selected by default, and the link “Forgot password?”, which emails a code to the gym owner and also offers the recovery key. On the first start the same view creates the administrator account and then shows the recovery key once. When an update has been downloaded, a notice offers “Restart now”."))
 add(("h3", "Dashboard"))
 add(fig("ui-d-dashboard", "Desktop Dashboard", "fig/ui-d-dashboard.png", 6.3))
 add(("p", "The Dashboard gives the administrator an overview of the gym. Six cards show the active members, today's logbook entries, the total members, and the revenue of today, this month and this year. Below them, Today's Logbook Entries lists the entries scanned today with their name, amount, and the time and staff member of the scan, and Membership Alerts lists the members whose plans have expired or will expire soon. The Add New Member button opens the member form."))
 
 add(("h3", "Members"))
 add(fig("ui-d-members", "Members View", "fig/ui-d-members.png", 6.3))
-add(("p", "The Members view lists all members with their ID, name, address, plan, plan expiry and status. A search box finds members by name or ID, and a filter shows only one status. Each row has Details, Edit and Delete buttons. The member form, opened by Add New Member or Edit, collects the name, contact number, address, photo, plan, dates and payment amount, which is filled in from the rate table, and the email address, which the member uses for the member screens. The contact number and the photo are optional; the email address is required."))
+add(("p", "The Members view lists all members with their ID, name, address, plan, plan expiry and status. A search box finds members by name or ID, and a filter shows only one status. Each row has Details, Edit and Delete buttons. The member form, opened by Add New Member or Edit, collects the name, contact number, address, photo, plan, dates and payment amount, which is filled in from the rate table, and the email address, which the member uses for the member screens. The contact number and the photo are optional; the email address is required. The list shows each member's photo or initials, and members that staff added on the phone appear within a few minutes."))
 
 add(("h3", "Member Details and App Invite"))
 add(fig("ui-d-invite", "Member Details and App Invite", "fig/ui-d-member-invite.png", 6.3))
@@ -705,6 +733,10 @@ add(("p", "The Rates view shows NeoFit's official rates as a table of editable p
 add(("h3", "Revenue"))
 add(fig("ui-d-revenue", "Revenue View", "fig/ui-d-revenue.png", 6.3))
 add(("p", "The Revenue view shows the reconciled revenue of the selected month. The top panel gives the total revenue, its change from the previous period, arrows for moving between months, tabs for revenue, logbook entries and payments, and a chart of the daily totals with the peak day marked. Below it are the month's and the year's revenue, the revenue breakdown by source (member payments and logbook scans) and the plan breakdown. Download Report saves the same figures as a Word document."))
+
+add(("h3", "Staff"))
+add(fig("ui-d-staff", "Staff View", "fig/ui-d-staff.png", 6.3))
+add(("p", "The Staff view adds a staff account from a full name and an email address with Add and send code, and lists the accounts with Send code, Disable and Enable buttons. It needs the cloud connection."))
 
 add(("h3", "Logbook"))
 add(fig("ui-d-logbook", "Logbook View", "fig/ui-d-logbook.png", 6.3))

@@ -130,7 +130,7 @@ for f in sorted(here.glob("[md]-*.html")):
     m = re.search(r"<!--SIDEBAR:(\w+)-->", html)
     if m:
         sb = sidebar
-        for k in ("dashboard", "members", "attendance", "rates", "revenue", "logbook"):
+        for k in ("dashboard", "members", "attendance", "rates", "revenue", "logbook", "staff"):
             sb = sb.replace("{{" + k + "}}", "on" if k == m.group(1) else "")
         html = html.replace(m.group(0), sb)
     html = html.replace("<!--CHART-->", chart_svg()).replace("<!--CAL-->", cal_html()).replace("<!--ROWS-->", rows_html()).replace("<!--MEMBERROWS-->", member_rows()).replace("<!--ATTCAL-->", att_cal())

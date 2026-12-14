@@ -5,6 +5,8 @@ Each diagram: actors on the left (people) and right (external systems), the syst
 middle, use cases in column A, and <<include>> targets in column B.
 """
 
+from itertools import groupby
+
 STAFF, OWNER, ADMIN, MEMBER = "Staff", "Owner", "Administrator", "Member"
 GEMINI, CLOUD, PUSH = "Google Gemini API", "Supabase Cloud", "Expo Push Service"
 
@@ -12,22 +14,24 @@ USECASES = [
     {
         "id": "UC-01", "name": "User Authentication and Role-Based Access", "fr": "FR-01", "pr": "PR-01",
         "left": [STAFF, OWNER, ADMIN], "right": [CLOUD],
-        "a": ["Sign In", "Sign Out", "Change Password", "Edit Profile", "Reset Password with Recovery Key"], "b": ["Load Role-Based Screens"],
-        "links": {STAFF: ["Sign In", "Sign Out"], OWNER: ["Sign In", "Sign Out", "Change Password", "Edit Profile"],
-                  ADMIN: ["Sign In", "Sign Out", "Reset Password with Recovery Key"], CLOUD: ["Load Role-Based Screens"]},
+        "a": ["Sign In", "Sign Out", "Get Email Code and Create Password", "Change Password", "Edit Name and Photo", "Reset Desktop Password"], "b": ["Load Role-Based Screens"],
+        "links": {STAFF: ["Sign In", "Sign Out", "Get Email Code and Create Password", "Edit Name and Photo"], OWNER: ["Sign In", "Sign Out", "Get Email Code and Create Password", "Change Password", "Edit Name and Photo"],
+                  ADMIN: ["Sign In", "Sign Out", "Reset Desktop Password"], CLOUD: ["Load Role-Based Screens"]},
         "include": [("Sign In", "Load Role-Based Screens")],
         "desc": "Lets each user sign in, stay signed in, and see only the features that belong to their role: staff, owner or administrator.",
-        "pre": "The user has an account. Staff and owner accounts are created in the cloud authentication service. The desktop application has one administrator account, created the first time the application is opened, when the system shows a one-time recovery key that the administrator must save before continuing.",
+        "pre": "The user has an account. The owner account is created in the cloud authentication service, and the owner adds the staff accounts (UC-07). The desktop application has one administrator account, created the first time the application is opened, when the system shows a one-time recovery key that the administrator must save before continuing.",
         "flow": ["The user opens the desktop application, or opens the mobile application and taps “Staff and owner sign in”.", "The user enters an email address and password.",
                  "The system verifies the credentials.", "The system loads the user's profile and role.",
-                 "The system opens the staff screens (Scan, History, Account), the owner screens (Dashboard, Scan, History, Staff, Settings), or the desktop dashboard."],
+                 "The system opens the staff screens (Scan, Members, History, Account), the owner screens (Dashboard, Scan, History, Staff, Settings), or the desktop dashboard."],
         "alt": ["1a. A signed-in user opens the mobile application again: the system opens the user's screens at once, even without a connection, and confirms the sign-in when the application returns to the screen or the connection returns. It signs the user out only when the account is disabled, has no access, or the saved sign-in is refused.",
                 "1b. The administrator chose “Keep me signed in on this computer” at the last sign-in: the desktop application opens the dashboard without asking for the password, for up to 30 days, renewed at every start.",
                 "2a. The user is a gym member: the user signs in on the Member Sign In screen and continues with UC-12.",
-                "2b. The administrator has forgotten the password: the administrator selects “Forgot password?” and enters the email address, the recovery key and a new password. The system sets the new password, cancels every saved sign-in of the account, and shows a new recovery key once, since each key works only once.",
+                "2b. The administrator has forgotten the password: the administrator selects “Forgot password?”, enters the gym owner’s email address, then the code emailed to it and a new password. Only an active owner account passes. Without internet, the administrator uses the recovery key instead: the system sets the new password and shows a new recovery key once, since each key works only once. Both ways cancel every saved sign-in of the account.",
+                "2c. A new staff member, or a staff member or owner who has forgotten the password: the user taps “New staff or forgot your password? Get an email code”, types the emailed code, creates a password of at least 8 characters, and continues with step 4.",
                 "3a. The credentials are wrong: the system shows an error and stays on the sign-in screen.",
                 "3b. The recovery key is wrong five times: the system locks the password reset for 15 minutes.",
-                "4a. The staff account is disabled: the system refuses access and signs the user out."],
+                "4a. The staff account is disabled: the system refuses access and signs the user out.",
+                "5a. A staff member or the owner opens Account or Settings and changes the name or the profile photo."],
         "post": "The user is signed in. On the phone the session is kept until the user signs out; on the desktop it lasts 24 hours, or 30 days with “Keep me signed in”, and Sign Out cancels it.",
     },
     {
@@ -101,9 +105,9 @@ USECASES = [
         "links": {OWNER: ["View Revenue Dashboard", "View Revenue History", "View Upload Entries", "Export Revenue Records"],
                   CLOUD: ["View Revenue Dashboard", "View Revenue History"]},
         "include": [],
-        "desc": "Lets the owner follow the gym's revenue from the logbook scans on the phone.",
+        "desc": "Lets the owner follow the gym's revenue from the logbook scans and the desk payments on the phone.",
         "pre": "The owner is signed in.",
-        "flow": ["The owner opens the Dashboard.", "The system shows the revenue for today, this week, this month and this year, a seven-day chart, and today's summary.",
+        "flow": ["The owner opens the Dashboard.", "The system adds the logbook pages and the payments recorded at the front desk, counting a payment once when the member is also written in the logbook that day, and shows the revenue for today, this week, this month and this year, a seven-day chart, and today's summary.",
                  "The owner opens History to see every upload with the staff member who scanned it.",
                  "The owner taps an upload to see its entries.", "The owner exports the upload records as a CSV file from Settings."],
         "alt": ["2a. There are no uploads yet: the system shows zero totals and an empty history."],
@@ -111,39 +115,47 @@ USECASES = [
     },
     {
         "id": "UC-07", "name": "Staff Account Management", "fr": "FR-07", "pr": "PR-07",
-        "left": [OWNER], "right": [CLOUD],
-        "a": ["View Staff Accounts", "Disable Staff Account", "Re-enable Staff Account"], "b": [],
-        "links": {OWNER: ["View Staff Accounts", "Disable Staff Account", "Re-enable Staff Account"], CLOUD: ["Disable Staff Account", "Re-enable Staff Account"]},
+        "left": [OWNER, ADMIN], "right": [CLOUD],
+        "a": ["View Staff Accounts", "Add Staff Account", "Send Sign-In Code", "Disable Staff Account", "Re-enable Staff Account"], "b": [],
+        "links": {OWNER: ["View Staff Accounts", "Add Staff Account", "Send Sign-In Code", "Disable Staff Account", "Re-enable Staff Account"],
+                  ADMIN: ["View Staff Accounts", "Add Staff Account", "Send Sign-In Code", "Disable Staff Account", "Re-enable Staff Account"],
+                  CLOUD: ["Add Staff Account", "Send Sign-In Code", "Disable Staff Account", "Re-enable Staff Account"]},
         "include": [],
-        "desc": "Lets the owner control which staff accounts may use the system.",
-        "pre": "The owner is signed in, and staff accounts exist.",
-        "flow": ["The owner opens the Staff screen.", "The system lists the staff accounts with the number of active and disabled accounts.",
-                 "The owner taps the disable button of a staff account and confirms.", "The system marks the account as disabled."],
-        "alt": ["3a. The account is already disabled: the owner re-enables it instead."],
-        "post": "A disabled account can no longer sign in; a re-enabled account can.",
+        "desc": "Lets the owner add staff accounts and control which of them may use the system, from the phone or from the desktop application.",
+        "pre": "The owner is signed in on the phone, or the administrator is signed in to the desktop application connected to the cloud database.",
+        "flow": ["The owner opens the Staff screen on the phone or the Staff page on the desktop.", "The system lists the staff accounts.",
+                 "The owner adds a staff member with a full name and an email address.", "The system creates the account and emails it a sign-in code.", "The staff member signs in with the code and creates a password (UC-01)."],
+        "alt": ["2a. The owner disables an account and confirms, or enables a disabled one again.", "3a. The email address already belongs to a member or to another account: the system refuses it.",
+                "4a. The email could not be sent: the account is kept, and the owner sends the code again.", "5a. The staff member lost the code or forgot the password: the owner taps Send code on the active account."],
+        "post": "A new staff member can sign in; a disabled account can no longer sign in, and a re-enabled account can.",
     },
     {
         "id": "UC-08", "name": "Member Management", "fr": "FR-08", "pr": "PR-08",
-        "left": [ADMIN], "right": [CLOUD],
+        "left": [ADMIN, STAFF], "right": [CLOUD],
         "a": ["View Dashboard and Alerts", "Search and Filter Members", "Add Member", "Edit Member", "View Member Details", "Renew Membership", "Delete Member", "Invite Member to App"], "b": [],
         "links": {ADMIN: ["View Dashboard and Alerts", "Search and Filter Members", "Add Member", "Edit Member", "View Member Details", "Renew Membership", "Delete Member", "Invite Member to App"],
+                  STAFF: ["Search and Filter Members", "Add Member", "View Member Details", "Renew Membership", "Invite Member to App"],
                   CLOUD: ["Invite Member to App"]},
         "include": [],
-        "desc": "Lets the administrator keep NeoFit's member records and payments on the desktop application, and invite members to the member screens of the mobile application.",
-        "pre": "The administrator is signed in to the desktop application.",
+        "desc": "Lets the administrator keep NeoFit's member records and payments on the desktop application, lets staff add and renew members on the phone, and invites members to the member screens of the mobile application.",
+        "pre": "The administrator is signed in to the desktop application, or a staff member is signed in on the phone and online.",
         "flow": ["The administrator opens the dashboard, which shows member counts, today's logbook entries, revenue, and expired or expiring plans.",
                  "The administrator opens Members and searches by name or ID, or filters by status.",
                  "The administrator adds a member with a name, email address, plan, start date and, optionally, a contact number and a photo, or edits an existing member.",
                  "The system assigns a member ID, records the payment with a receipt number, and computes the status (Active, Expiring Soon, Expired or Pending).",
                  "The administrator renews a membership; the system records the new payment and starts the new period after the current one ends so paid days are kept.",
                  "The administrator opens a member's details and taps Send Invite; the system emails the member a one-time code for signing in to the member screens."],
-        "alt": ["3a. Required fields are missing: the system does not save and highlights them.",
+        "alt": ["1a. A staff member opens Members on the phone, searches by name, number or phone, or filters by status.",
+                "3a. Required fields are missing: the system does not save and highlights them.",
                 "3b. Another member already uses the email address: the system does not save and asks for a different address.",
                 "3c. The name has digits or symbols, or the contact number does not have 7 to 15 digits: the system does not save and explains the rule.",
+                "3d. A staff member adds a member with a name, a plan and, optionally, a mobile number and an email address; the price comes from the rate table, the system hands out the member ID and the receipt number and records the first payment, and an email address sends the invite at once.",
                 "4a. The start date is later than today: the system saves the member with the status Pending until the plan starts.",
                 "5a. The administrator deletes a member: the system asks for confirmation first, and also removes the member's access to the member screens.",
-                "6a. The computer is offline: the system shows a notice, and the administrator sends the invite when the connection returns."],
-        "post": "The member records and payments are up to date, and invited members can sign in to the member screens.",
+                "5b. A staff member opens a member on the phone, chooses the plan and renews; the system records the payment and moves the end date.",
+                "6a. The computer is offline: the system shows a notice, and the administrator sends the invite when the connection returns.",
+                "6b. A member has no email address: staff add one and send the invite. An address that is already set is changed only by the member or the owner."],
+        "post": "The member records and payments are up to date on the desktop, which takes in the phone entries within a few minutes, and invited members can sign in to the member screens.",
     },
     {
         "id": "UC-09", "name": "Rates and Announcements Management", "fr": "FR-09", "pr": "PR-09",
@@ -203,11 +215,11 @@ USECASES = [
     {
         "id": "UC-12", "name": "Member Sign-In and Membership Status", "fr": "FR-12", "pr": "PR-12",
         "left": [MEMBER], "right": [CLOUD],
-        "a": ["Sign In with Email and Password", "Get Email Code", "Create Password", "Change Password", "View My Membership", "View Notifications", "View Gym Hours and Contact", "View Rates and Announcements", "Sign Out"], "b": ["Load Own Member Record"],
-        "links": {MEMBER: ["Sign In with Email and Password", "Get Email Code", "Create Password", "Change Password", "View My Membership", "View Notifications", "View Gym Hours and Contact", "View Rates and Announcements", "Sign Out"], CLOUD: ["Load Own Member Record"]},
+        "a": ["Sign In with Email and Password", "Get Email Code", "Create Password", "Change Password", "Change Email, Contact and Photo", "View My Membership", "View Notifications", "View Gym Hours and Contact", "View Rates and Announcements", "Sign Out"], "b": ["Load Own Member Record"],
+        "links": {MEMBER: ["Sign In with Email and Password", "Get Email Code", "Create Password", "Change Password", "Change Email, Contact and Photo", "View My Membership", "View Notifications", "View Gym Hours and Contact", "View Rates and Announcements", "Sign Out"], CLOUD: ["Load Own Member Record"]},
         "include": [("View My Membership", "Load Own Member Record")],
         "desc": "Lets an invited member sign in to the mobile application with an email address and password, and see their own membership, their notifications, the gym's opening hours and contact details, NeoFit's rates and the gym's announcements.",
-        "pre": "The administrator has invited the member (UC-08).",
+        "pre": "The member has been invited (UC-08).",
         "flow": ["The member opens the mobile application, which shows the Member Sign In screen.",
                  "The member enters the email address given to the front desk and the password, and taps Sign In.",
                  "The system verifies them and loads the member's own record.",
@@ -223,7 +235,9 @@ USECASES = [
                 "4a. The plan expires within seven days or has expired: the bell counts a plan warning until the member opens the notifications that day, and the warning at the top of the list asks the member to renew at the front desk, with the price of the member's plan.",
                 "4b. The administrator has not set the opening hours: the gym card shows “Hours coming soon” instead of Open now or Closed now.",
                 "4c. The member taps the phone number, the email address or the Facebook page: the phone opens the dialer, the email application or the gym's Facebook page.",
-                "4d. The member opens Account to change the password: the system saves the new password only after it has verified the current one."],
+                "4d. The member opens Account to change the password: the system saves the new password only after it has verified the current one.",
+                "4e. The member changes the profile photo or the contact number on Account: the system saves it, and the desktop application takes it in.",
+                "4f. The member changes the email address: the member enters the current password and the new address, then the codes emailed to the new and the current address; the address changes only after both are accepted."],
         "post": "The member is signed in and sees only their own membership. The session stays on the device until the member signs out.",
     },
     {
@@ -270,12 +284,12 @@ PROTOTYPES = {
     "PR-04": (["m-review", "m-success"], "The review screen with a flagged amount, and the confirmation shown after the page is saved."),
     "PR-05": (["m-staffhistory"], "The staff member's uploads, each marked as synced or pending."),
     "PR-06": (["m-dashboard", "m-ownerhistory"], "The owner's revenue dashboard and revenue history."),
-    "PR-07": (["m-staffmgmt"], "The Staff screen with active and disabled staff accounts."),
-    "PR-08": (["d-dashboard", "d-members", "d-member-invite"], "The desktop dashboard with today's logbook entries and membership alerts, the member list, and the details of a member with the invite to the member screens."),
+    "PR-07": (["m-staffmgmt", "d-staff"], "The owner's Staff screen with Add staff, Send code and the active and disabled accounts, and the Staff page of the desktop application."),
+    "PR-08": (["d-dashboard", "d-members", "d-member-invite", "m-members", "m-addmember"], "The desktop dashboard with today's logbook entries and membership alerts, the member list, the details of a member with the invite to the member screens, and the Members and New member screens that staff use on the phone."),
     "PR-09": (["d-rates"], "The editable official rate table, the announcements for members, and the gym hours and contact details shown to members."),
     "PR-10": (["d-logbook"], "The logbook view with the calendar of days that have entries and the entries of one day."),
     "PR-11": (["d-revenue"], "Revenue analytics with the monthly total, the daily chart and the breakdowns."),
-    "PR-12": (["m-member-login", "m-member-code", "m-member-password", "m-member-home", "m-member-notifications", "m-member-rates", "m-member-account"], "The member sign-in screen, the email code and create password screens, the member's Home screen with the notification bell, the membership status and the gym's hours and contact details, the Notifications screen with the plan warning and the announcements, the rates for the member's payment period with the announcements, and the Account screen where the password is changed."),
+    "PR-12": (["m-member-login", "m-member-code", "m-member-password", "m-member-home", "m-member-notifications", "m-member-rates", "m-member-account"], "The member sign-in screen, the email code and create password screens, the member's Home screen with the notification bell, the membership status and the gym's hours and contact details, the Notifications screen with the plan warning and the announcements, the rates for the member's payment period with the announcements, and the Account screen where the member changes the photo, contact number, email address and password."),
     "PR-13": (["m-member-payments", "m-member-receipt"], "The member's payment history, grouped by year with the current payment marked, and the receipt of one payment."),
     "PR-14": (["m-member-reminder"], "Renewal reminders on the member's phone, received 7 and 3 days before the plan expires."),
 }
@@ -284,6 +298,9 @@ PROTOTYPES = {
 def prototype_parts(pr, names):
     """Figure keys and screens of one prototype: phones go side by side, up to three per figure; desktop
     screens are stacked two per figure. Screens that do not fit go to a second figure (PR-08-2)."""
-    size = 3 if names[0].startswith("m-") else 2
-    chunks = [names[i:i + size] for i in range(0, len(names), size)]
+    chunks = []
+    for _, group in groupby(names, key=lambda n: n[:2]):  # phones and desktop screens never share a figure
+        group = list(group)
+        size = 3 if group[0].startswith("m-") else 2
+        chunks += [group[i:i + size] for i in range(0, len(group), size)]
     return [(pr if k == 0 else f"{pr}-{k + 1}", ch) for k, ch in enumerate(chunks)]
