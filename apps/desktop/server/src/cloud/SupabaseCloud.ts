@@ -30,7 +30,17 @@ export interface CloudCredentials {
   ownerPassword: string;
 }
 
+/** How many rows one request reads when a list is fetched page by page. */
 const PAGE = 1000;
+/** How many upload ids are sent in one `in (...)` filter. */
+const UPLOAD_IDS_PER_REQUEST = 50;
+/** Sign in again when the session has less than this long left. */
+const SESSION_REFRESH_MARGIN_MS = 60_000;
+
+const UPLOAD_COLUMNS = 'id, date, staff_id, total_entries, total_amount';
+const ENTRY_COLUMNS = 'id, upload_id, name, amount, original_text, created_at';
+const GYM_INFO_COLUMNS = 'hours, address, phone, email, facebook_url, note, updated_at';
+
 const NETWORK = /fetch failed|network|ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EAI_AGAIN|timed out/i;
 
 /**
@@ -59,7 +69,7 @@ export class CloudSession {
   constructor(private readonly credentials: CloudCredentials) {}
 
   async db(): Promise<SupabaseClient> {
-    if (this.client && Date.now() < this.expiresAt - 60_000) return this.client;
+    if (this.client && Date.now() < this.expiresAt - SESSION_REFRESH_MARGIN_MS) return this.client;
 
     const client = createCloudClient(this.credentials);
     let result;
@@ -89,13 +99,20 @@ export class CloudSession {
   }
 }
 
-/** Turns a failure into CloudUnavailableError (no connection) or CloudError (the cloud refused). */
 /** True when the database does not have a column yet (a migration has not been applied). */
 const missingColumn = (error: { message: string; code?: string }) =>
   error.code === '42703' || /column .* does not exist/i.test(error.message);
 
+/** The readable message of whatever was thrown (an Error, a Supabase error object, or anything else). */
+function messageOf(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  if (typeof err === 'object' && err && 'message' in err) return String((err as { message: unknown }).message);
+  return String(err);
+}
+
+/** Turns a failure into CloudUnavailableError (no connection) or CloudError (the cloud refused). */
 export function wrap(err: unknown): Error {
-  const message = err instanceof Error ? err.message : typeof err === 'object' && err && 'message' in err ? String((err as { message: unknown }).message) : String(err);
+  const message = messageOf(err);
   if (NETWORK.test(message)) return new CloudUnavailableError();
   return new CloudError(`Cloud request failed: ${message}`);
 }
@@ -112,6 +129,8 @@ async function run<T>(work: () => PromiseLike<{ data: T; error: { message: strin
 }
 
 const num = (v: unknown): number => Number(v ?? 0);
+/** A database value as text, or null when the column is empty. */
+const textOrNull = (v: unknown): string | null => (v == null ? null : String(v));
 
 const toUpload = (r: Record<string, unknown>): CloudUpload => ({
   id: String(r.id),
@@ -125,10 +144,28 @@ const toEntry = (r: Record<string, unknown>): CloudEntry => ({
   id: String(r.id),
   uploadId: String(r.upload_id),
   name: String(r.name),
-  amount: r.amount === null || r.amount === undefined ? null : Number(r.amount),
+  amount: r.amount == null ? null : Number(r.amount),
   originalText: String(r.original_text ?? ''),
   createdAt: String(r.created_at),
 });
+
+/** Calls one of our Supabase Edge Functions as the owner and returns its JSON answer. */
+async function callEdgeFunction<T>(session: CloudSession, credentials: CloudCredentials, name: string, body: unknown): Promise<T> {
+  const token = await session.accessToken();
+  let res: Response;
+  try {
+    res = await fetch(`${credentials.url}/functions/v1/${name}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, apikey: credentials.anonKey },
+      body: JSON.stringify(body),
+    });
+  } catch (err) {
+    throw wrap(err);
+  }
+  const data = (await res.json().catch(() => ({}))) as { error?: string } & Record<string, unknown>;
+  if (!res.ok) throw new CloudError(data.error ?? `The ${name} function failed (${res.status}).`);
+  return data as T;
+}
 
 class SupabaseLogbook implements ICloudLogbook {
   constructor(private readonly session: CloudSession) {}
@@ -140,7 +177,7 @@ class SupabaseLogbook implements ICloudLogbook {
       const page = await run(() =>
         db
           .from('logbook_uploads')
-          .select('id, date, staff_id, total_entries, total_amount')
+          .select(UPLOAD_COLUMNS)
           .gte('date', range.start)
           .lte('date', range.end)
           .order('date')
@@ -157,7 +194,7 @@ class SupabaseLogbook implements ICloudLogbook {
   async findUpload(id: string): Promise<CloudUpload | null> {
     const db = await this.session.db();
     const row = await run(() =>
-      db.from('logbook_uploads').select('id, date, staff_id, total_entries, total_amount').eq('id', id).maybeSingle(),
+      db.from('logbook_uploads').select(UPLOAD_COLUMNS).eq('id', id).maybeSingle(),
     );
     return row ? toUpload(row as Record<string, unknown>) : null;
   }
@@ -165,13 +202,13 @@ class SupabaseLogbook implements ICloudLogbook {
   async entriesOfUploads(uploadIds: readonly string[]): Promise<CloudEntry[]> {
     const db = await this.session.db();
     const out: CloudEntry[] = [];
-    for (let i = 0; i < uploadIds.length; i += 50) {
-      const ids = uploadIds.slice(i, i + 50);
+    for (let i = 0; i < uploadIds.length; i += UPLOAD_IDS_PER_REQUEST) {
+      const ids = uploadIds.slice(i, i + UPLOAD_IDS_PER_REQUEST);
       for (let from = 0; ; from += PAGE) {
         const page = await run(() =>
           db
             .from('logbook_entries')
-            .select('id, upload_id, name, amount, original_text, created_at')
+            .select(ENTRY_COLUMNS)
             .in('upload_id', ids as string[])
             .order('created_at')
             .order('id')
@@ -188,7 +225,7 @@ class SupabaseLogbook implements ICloudLogbook {
   async findEntry(id: string): Promise<CloudEntry | null> {
     const db = await this.session.db();
     const row = await run(() =>
-      db.from('logbook_entries').select('id, upload_id, name, amount, original_text, created_at').eq('id', id).maybeSingle(),
+      db.from('logbook_entries').select(ENTRY_COLUMNS).eq('id', id).maybeSingle(),
     );
     return row ? toEntry(row as Record<string, unknown>) : null;
   }
@@ -215,7 +252,7 @@ class SupabaseLogbook implements ICloudLogbook {
         db
           .from('logbook_entries')
           .insert(entries.map((e) => ({ upload_id: upload.id, name: e.name, amount: e.amount, original_text: '', is_confirmed: true })))
-          .select('id, upload_id, name, amount, original_text, created_at'),
+          .select(ENTRY_COLUMNS),
       );
       return (rows as Record<string, unknown>[]).map(toEntry);
     } catch (err) {
@@ -232,7 +269,7 @@ class SupabaseLogbook implements ICloudLogbook {
         .from('logbook_entries')
         .update({ name: change.name, amount: change.amount })
         .eq('id', id)
-        .select('id, upload_id, name, amount, original_text, created_at')
+        .select(ENTRY_COLUMNS)
         .single(),
     );
     return toEntry(row as Record<string, unknown>);
@@ -294,10 +331,10 @@ class SupabaseMembers implements ICloudMembers {
     if (result.error) throw wrap(result.error);
     return (result.data ?? []).map((r: Record<string, unknown>) => ({
       accountId: String(r.id),
-      contact: r.contact == null ? null : String(r.contact),
-      contactChangedAt: r.contact_changed_at == null ? null : String(r.contact_changed_at),
-      avatarPath: r.avatar_path == null ? null : String(r.avatar_path),
-      avatarChangedAt: r.avatar_changed_at == null ? null : String(r.avatar_changed_at),
+      contact: textOrNull(r.contact),
+      contactChangedAt: textOrNull(r.contact_changed_at),
+      avatarPath: textOrNull(r.avatar_path),
+      avatarChangedAt: textOrNull(r.avatar_changed_at),
     }));
   }
 
@@ -369,9 +406,9 @@ class SupabaseMembers implements ICloudMembers {
         email: r.email == null || r.email === '' ? null : String(r.email),
         plan: String(r.plan),
         status: String(r.status),
-        joinedDate: r.joined_date == null ? null : String(r.joined_date),
-        expiryDate: r.expiry_date == null ? null : String(r.expiry_date),
-        invitedAt: r.invited_at == null ? null : String(r.invited_at),
+        joinedDate: textOrNull(r.joined_date),
+        expiryDate: textOrNull(r.expiry_date),
+        invitedAt: textOrNull(r.invited_at),
       })),
       payments: (payments.data ?? []).map((r: Record<string, unknown>) => ({
         id: String(r.id),
@@ -379,8 +416,8 @@ class SupabaseMembers implements ICloudMembers {
         receiptNo: String(r.receipt_no),
         amount: Number(r.amount),
         plan: String(r.plan),
-        periodStart: r.period_start == null ? null : String(r.period_start),
-        periodEnd: r.period_end == null ? null : String(r.period_end),
+        periodStart: textOrNull(r.period_start),
+        periodEnd: textOrNull(r.period_end),
         paidAt: String(r.paid_at),
       })),
     };
@@ -408,7 +445,13 @@ class SupabaseMembers implements ICloudMembers {
   async highestMemberNumber(): Promise<number> {
     const db = await this.session.db();
     const rows = await run(() => db.from('member_accounts').select('member_id').limit(20000));
-    return ((rows ?? []) as Array<{ member_id: string }>).reduce((max, r) => Math.max(max, Number(/^M-(\d+)$/.exec(r.member_id)?.[1] ?? 0)), 0);
+    let highest = 0;
+    for (const row of (rows ?? []) as Array<{ member_id: string }>) {
+      // Member ids look like "M-0042"; anything else counts as 0.
+      const digits = /^M-(\d+)$/.exec(row.member_id)?.[1];
+      highest = Math.max(highest, Number(digits ?? 0));
+    }
+    return highest;
   }
 
   async upsertRates(rates: readonly RateRecord[]): Promise<void> {
@@ -436,21 +479,8 @@ class SupabaseMembers implements ICloudMembers {
     }
   }
 
-  private async callFunction<T>(body: unknown): Promise<T> {
-    const token = await this.session.accessToken();
-    let res: Response;
-    try {
-      res = await fetch(`${this.credentials.url}/functions/v1/member-access`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, apikey: this.credentials.anonKey },
-        body: JSON.stringify(body),
-      });
-    } catch (err) {
-      throw wrap(err);
-    }
-    const data = (await res.json().catch(() => ({}))) as { error?: string } & Record<string, unknown>;
-    if (!res.ok) throw new CloudError(data.error ?? `The member-access function failed (${res.status}).`);
-    return data as T;
+  private callFunction<T>(body: unknown): Promise<T> {
+    return callEdgeFunction<T>(this.session, this.credentials, 'member-access', body);
   }
 }
 
@@ -480,7 +510,7 @@ class SupabaseGymInfo implements ICloudGymInfo {
 
   async get(): Promise<GymInfo> {
     const db = await this.session.db();
-    const row = await run(() => db.from('gym_info').select('hours, address, phone, email, facebook_url, note, updated_at').eq('id', 1).maybeSingle());
+    const row = await run(() => db.from('gym_info').select(GYM_INFO_COLUMNS).eq('id', 1).maybeSingle());
     return toGymInfo((row ?? {}) as Record<string, unknown>);
   }
 
@@ -493,7 +523,7 @@ class SupabaseGymInfo implements ICloudGymInfo {
           { id: 1, hours: info.hours, address: info.address, phone: info.phone, email: info.email, facebook_url: info.facebookUrl, note: info.note, updated_at: new Date().toISOString() },
           { onConflict: 'id' },
         )
-        .select('hours, address, phone, email, facebook_url, note, updated_at')
+        .select(GYM_INFO_COLUMNS)
         .single(),
     );
     return toGymInfo(row as Record<string, unknown>);
@@ -533,21 +563,8 @@ class SupabaseStaff implements ICloudStaff {
     await this.callFunction({ action: 'resend', profileId: id });
   }
 
-  private async callFunction<T>(body: unknown): Promise<T> {
-    const token = await this.session.accessToken();
-    let res: Response;
-    try {
-      res = await fetch(`${this.credentials.url}/functions/v1/staff-access`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, apikey: this.credentials.anonKey },
-        body: JSON.stringify(body),
-      });
-    } catch (err) {
-      throw wrap(err);
-    }
-    const data = (await res.json().catch(() => ({}))) as { error?: string } & Record<string, unknown>;
-    if (!res.ok) throw new CloudError(data.error ?? `The staff-access function failed (${res.status}).`);
-    return data as T;
+  private callFunction<T>(body: unknown): Promise<T> {
+    return callEdgeFunction<T>(this.session, this.credentials, 'staff-access', body);
   }
 }
 
