@@ -10,7 +10,11 @@ export interface LinkTokens {
 export function parseAuthUrl(url: string): LinkTokens | null {
   const hash = url.indexOf('#');
   const query = url.indexOf('?');
-  const parts = [hash >= 0 ? url.slice(hash + 1) : '', query >= 0 ? url.slice(query + 1, hash >= 0 && hash > query ? hash : undefined) : ''];
+  const afterHash = hash >= 0 ? url.slice(hash + 1) : '';
+  // The query part ends where the "#" starts, if the "#" comes after the "?".
+  const queryEnd = hash > query ? hash : undefined;
+  const afterQuery = query >= 0 ? url.slice(query + 1, queryEnd) : '';
+  const parts = [afterHash, afterQuery];
 
   for (const part of parts) {
     if (!part) continue;
