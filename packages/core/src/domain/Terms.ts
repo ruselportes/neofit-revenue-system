@@ -69,7 +69,9 @@ export function priceOf(rates: readonly RateRow[], planText: string): number | u
   const plan = PlanParser.parse(planText);
   const row = rates.find((r) => r.category === plan.category && r.type === plan.treadmill);
   if (!row) return undefined;
-  const price = plan.period === 'Monthly' ? row.monthly : plan.period === 'Semi-Monthly' ? row.semi : row.daily;
+  let price = row.daily;
+  if (plan.period === 'Monthly') price = row.monthly;
+  else if (plan.period === 'Semi-Monthly') price = row.semi;
   return price > 0 ? price : undefined;
 }
 
