@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanContact, cleanName, contactProblem, isFutureMonth, nameProblem } from '../src/validation';
+import { cleanContact, cleanName, contactProblem, isFutureMonth, nameProblem, optionalAmount } from '../src/validation';
 
 describe('typing is filtered', () => {
   it('drops digits and symbols from a name but keeps letters of any language', () => {
@@ -40,5 +40,14 @@ describe('months stop at the current one', () => {
     expect(isFutureMonth(2027, 7, now)).toBe(true);
     expect(isFutureMonth(2026, 10, now)).toBe(false);
     expect(isFutureMonth(2025, 12, now)).toBe(false);
+  });
+});
+
+describe('an empty amount box sends no amount', () => {
+  it('leaves the amount out when nothing was typed, and sends the number otherwise', () => {
+    expect(optionalAmount('')).toEqual({});
+    expect('amount' in optionalAmount('')).toBe(false);
+    expect(optionalAmount('450')).toEqual({ amount: 450 });
+    expect(optionalAmount('0')).toEqual({ amount: 0 });
   });
 });
