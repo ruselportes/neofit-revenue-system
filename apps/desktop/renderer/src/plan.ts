@@ -29,5 +29,7 @@ export function parsePlan(text: string): PlanChoice {
 export function priceOf(p: PlanChoice, rates: Rate[]): number | undefined {
   const rate = rates.find((r) => r.category === p.category && r.type === p.treadmill);
   if (!rate) return undefined;
-  return p.period === 'Monthly' ? rate.monthly : p.period === 'Semi-Monthly' ? rate.semi : rate.daily;
+  if (p.period === 'Monthly') return rate.monthly;
+  if (p.period === 'Semi-Monthly') return rate.semi;
+  return rate.daily;
 }

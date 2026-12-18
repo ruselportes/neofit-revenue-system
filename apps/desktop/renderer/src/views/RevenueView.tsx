@@ -39,10 +39,12 @@ export default function RevenueView() {
     }
   };
 
-  const points = (r?.days ?? []).map((d) => ({
-    label: d.date.slice(8),
-    value: series === 'revenue' ? d.total : series === 'logbook' ? d.logbook : d.payments,
-  }));
+  const valueOf = (d: { total: number; logbook: number; payments: number }) => {
+    if (series === 'revenue') return d.total;
+    if (series === 'logbook') return d.logbook;
+    return d.payments;
+  };
+  const points = (r?.days ?? []).map((d) => ({ label: d.date.slice(8), value: valueOf(d) }));
   const share = (part: number) => (r && r.total > 0 ? (part / r.total) * 100 : 0);
   const planTotal = r?.byCategory.reduce((sum, c) => sum + c.revenue, 0) ?? 0;
 
