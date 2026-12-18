@@ -88,17 +88,17 @@ def rows_html():
 members = [
  ("M-001","Rose Garcia","12 Mabini St.","Regular Plan - Monthly (No Treadmill)","2026-10-12","Active"),
  ("M-002","Ian Villanueva","48 Rizal Ave.","Regular Plan - Semi-Monthly (With Treadmill)","2026-09-30","Expiring Soon"),
- ("M-003","Nathalie Cruz","7 Luna St.","Regular Plan - Daily (No Treadmill)","2026-09-26","Active"),
+ ("M-003","Nathalie Cruz","7 Luna St.","Regular Plan - Daily (No Treadmill)","2026-09-26","Expiring Soon"),
  ("M-004","Matthew Reyes","22 Bonifacio St.","Student/Senior Plan - Monthly (No Treadmill)","2026-10-18","Active"),
  ("M-005","Lorraine Aquino","3 Osmeña Blvd.","Regular Plan - Semi-Monthly (No Treadmill)","2026-09-24","Expired"),
  ("M-006","Carlo Mendoza","91 Colon St.","Regular Plan - Monthly (No Treadmill)","2026-10-05","Active"),
- ("M-007","Bea Torres","15 Jakosalem St.","Student/Senior Plan - Daily (With Treadmill)","2026-09-26","Active"),
+ ("M-007","Bea Torres","15 Jakosalem St.","Student/Senior Plan - Daily (With Treadmill)","2026-09-26","Expiring Soon"),
  ("M-008","Mark Dela Cruz","60 Juan Luna Ave.","Regular Plan - Monthly (With Treadmill)","2026-09-20","Expired"),
  ("M-009","Joy Bautista","8 Sikatuna St.","Student/Senior Plan - Monthly (With Treadmill)","2026-09-22","Expired"),
- ("M-010","Dimple Flores","34 Legaspi St.","Regular Plan - Daily (No Treadmill)","2026-09-26","Active"),
+ ("M-010","Dimple Flores","34 Legaspi St.","Regular Plan - Daily (No Treadmill)","2026-09-26","Expiring Soon"),
  ("M-011","AJ Navarro","19 Magallanes St.","Student/Senior Plan - Monthly (No Treadmill)","2026-10-21","Active"),
  ("M-012","Janice Ocampo","5 Zamora St.","Regular Plan - Monthly (No Treadmill)","2026-10-01","Expiring Soon"),
- ("M-013","Paolo Santiago","77 Gorordo Ave.","Regular Plan - Semi-Monthly (No Treadmill)","—","Pending"),
+ ("M-013","Paolo Santiago","77 Gorordo Ave.","Regular Plan - Semi-Monthly (No Treadmill)","2026-10-15","Pending"),
 ]
 AVC = ["#2563eb","#10b981","#f59e0b","#8b5cf6","#ec4899","#06b6d4"]
 def member_rows():

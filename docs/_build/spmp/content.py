@@ -294,7 +294,7 @@ DOC = [
         "**User Authentication:** Requires the staff, the owner, the administrator and invited members to sign in.",
         "**Role-Based Access Control:** Limits features by role: the staff scan, review and add and renew members, the owner also sees revenue and manages staff, and a member sees only their own records.",
         "**Staying Signed In:** Keeps users signed in when the application is closed or the phone has no signal at launch, and lets the administrator stay signed in on the gym's computer for 30 days.",
-        "**Password Recovery:** Lets the administrator reset a forgotten desktop password with a one-time recovery key.",
+        "**Password Recovery:** Lets the administrator reset a forgotten desktop password with a code emailed to the gym owner or, without internet, with a one-time recovery key; the staff, the owner and members set a new password with an emailed code.",
         "**Data Protection:** Uses database row-level security and encrypted connections to protect the records.",
     ]),
     ("Installation and Updates Functionalities", [
@@ -322,7 +322,7 @@ DOC = [
     "The gym has at least one Windows computer for the desktop administration application.",
     "Internet access at the gym is available most of the time but may be slow or interrupted.",
     "Logbook entries are handwritten legibly enough for a person to read them.",
-    "Every member gives the front desk an email address, and members who use the member screens have an Android smartphone.",
+    "A member who wants the member screens gives the front desk an email address that they can open on their phone, and has an Android smartphone.",
     "NeoFit will designate its owner or an authorized representative to provide requirements, sample logbook pages, feedback and acceptance.",
 ]),
 ("p", "The system is designed as a mobile and desktop system connected through a cloud database. Therefore, the system will be developed and implemented using the following technologies:"),

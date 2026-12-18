@@ -845,7 +845,7 @@ The administrator invites a member from the Member Details window as follows:
 4. The function stores the new account's ID in user_id and the time in invited_at, and the Member Details window shows the status “Invited”.
 5. The member enters the code in the mobile application and creates a password; the member screens then load the member's own row, which Row-Level Security allows because its user_id is the member's account.
 
-If the computer is offline, the invite is not sent and the window shows a notice. Sending an invite again to the same member sends a new code instead of creating a second account; only the owner may give a new address, and the existing account then takes it and keeps its password. If the address was changed on the member's phone in the meantime, nothing is overwritten.
+If the computer is offline, the invite is not sent and the window shows a notice. Sending an invite again to the same member sends a new code instead of creating a second account; only the administrator may give a new address, in this window, and the existing account then takes it and keeps its password. If the address was changed on the member's phone in the meantime, nothing is overwritten.
 
 After the invite, the copies are kept up to date through the outbox. Every change that a member can see, such as an edited member, a renewal or a new payment of an invited member, or a change of the rates, adds an item to the sync_outbox table. MemberSync sends the pending items in the order they were queued, after every change and every five minutes, with upsert operations, so that sending an item twice never creates a duplicate. An item is removed only after the cloud database accepts it; a failed item stays in the outbox and its attempts are counted. Deleting an invited member queues a delete, which removes the cloud copy, and asks the member-access function to remove the sign-in account. Every member is published, invited or not, and members saved before the cloud connection existed are queued when the desktop starts.
 
@@ -975,7 +975,7 @@ The Staff Management screen (a) has Add staff, the number of active, disabled an
 
 *Figure 28.0 Members and New Member Screens*
 
-The staff Members screen (a) has Add member, a search box, filters by status and a card for each member with the photo or initials, name, member number, plan, end date and status. Tapping a card opens the member, where staff renew the plan and send or resend the invite. The New member screen (b) takes the full name, the mobile number and an optional email address, and three rows of buttons choose the plan; the price and the days it covers are shown before Add member records the member and the first payment.
+The staff Members screen (a) has Add member, a search box, filters by status and a card for each member with the photo or initials, name, member number, plan, end date and status. Tapping a card opens the member, where staff renew the plan and send or resend the invite. The New member screen (b) takes the full name and, optionally, the mobile number and the email address, and three rows of buttons choose the plan; the price and the days it covers are shown before Add member records the member and the first payment.
 
 
 #### 5.1.8. Member Sign In Screen

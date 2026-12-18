@@ -45,8 +45,8 @@ The roles follow the SPMP. The Database & QA Lead prepares this document, runs t
 | Test Phase | Schedule | Test Cases |
 |---|---|---|
 | Software Test I: capture, AI OCR and review | November 2 – 6, 2026 | TC-13 to TC-21 |
-| Software Test II: offline sync, cloud database, roles and owner tools | December 7 – 11, 2026 | TC-01 to TC-05,<br>TC-11, TC-12,<br>TC-22 to TC-27 |
-| Software Test III: desktop, revenue and member access | February 1 – 5, 2027 | TC-06 to TC-10,<br>TC-28 to TC-75 |
+| Software Test II: offline sync, cloud database, roles and owner tools | December 7 – 11, 2026 | TC-02 to TC-05,<br>TC-12, TC-22 to TC-27 |
+| Software Test III: desktop, revenue and member access | February 1 – 5, 2027 | TC-01, TC-06 to TC-11,<br>TC-28 to TC-75 |
 | OCR accuracy and performance tests | During each software test | Sections 2.1.1 and 2.1.2 |
 | User acceptance testing at NeoFit | February 8 – 12, 2027 | All, as chosen by NeoFit |
 | Regression testing after final revisions | February 22 – March 5, 2027 | Failed and affected cases |
@@ -1083,7 +1083,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-52 |
 | Title | Member Home Screen |
-| Requirement | FR-12, FR-14 (UC-12) |
+| Requirement | FR-12, FR-14 (UC-12, UC-14) |
 | Preconditions | Member M1 has a Regular Plan - Semi-Monthly (With Treadmill) from Sep 15 to Sep 30 and today is Sep 27. |
 | Test Steps | 1. Open Home.<br>2. Change the plan dates on the desktop so the plan starts next week, and refresh Home. |
 | Test Data | Member M1 with the dates given |
@@ -1117,7 +1117,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-54 |
 | Title | Gym Card: Open, Closed and Not Set |
-| Requirement | FR-12, FR-09 (UC-12) |
+| Requirement | FR-12, FR-09 (UC-12, UC-09) |
 | Preconditions | The gym hours are Sunday closed and Monday to Saturday 6:00 AM to 9:00 PM, with the address, phone, email, Facebook link and note set. |
 | Test Steps | 1. Open Home on a Monday at 10:00 AM.<br>2. Tap “See all hours”.<br>3. Open Home on a Monday at 5:00 AM, a Monday at 10:00 PM and a Saturday at 10:00 PM.<br>4. Tap the phone number, the email address and Facebook.<br>5. Clear the hours in the cloud database and open Home. |
 | Test Data | Phone clock set to the times given |
@@ -1134,7 +1134,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-55 |
 | Title | Rates and News for the Member |
-| Requirement | FR-12, FR-09 (UC-12) |
+| Requirement | FR-12, FR-09 (UC-12, UC-09) |
 | Preconditions | Member M1 pays semi-monthly for the Regular Plan with treadmill. |
 | Test Steps | 1. Open Rates & News.<br>2. Switch to Monthly and Daily. |
 | Test Data | Member M1 |
@@ -1236,7 +1236,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-61 |
 | Title | Members Cannot Read the Logbook or Staff Data |
-| Requirement | FR-12, FR-01 (UC-12) |
+| Requirement | FR-12, FR-01 (UC-12, UC-01) |
 | Preconditions | Member M1 is signed in. |
 | Test Steps | 1. With M1's session, request the profiles, logbook_uploads and logbook_entries tables through the Supabase API.<br>2. Try to insert an announcement.<br>3. Try to change the hours and the phone number in gym_info. |
 | Test Data | Member M1 |
@@ -1461,7 +1461,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Preconditions | Member M1 is invited. |
 | Test Steps | 1. On the desktop, open M1 and give a new address in the invite box.<br>2. With a staff session, send a new address for M1 to the member-access and member-desk functions.<br>3. Open M1 on the desktop, change the address on M1's phone, then save on the desktop. |
 | Test Data | New test addresses |
-| Expected Result | The owner's change is accepted. The staff requests are refused. The desktop does not overwrite the address that the member changed. |
+| Expected Result | The administrator's change on the desktop is accepted. The staff requests are refused. The desktop does not overwrite the address that the member changed. |
 | Actual Result |  |
 | Status |  |
 
@@ -1474,7 +1474,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-75 |
 | Title | Staff Cannot Write Member Tables |
-| Requirement | FR-08, FR-01 (UC-08) |
+| Requirement | FR-08, FR-01 (UC-08, UC-01) |
 | Preconditions | Staff account A is signed in. |
 | Test Steps | 1. With A's session, request the member_accounts and member_payments tables and try to insert and change rows through the Supabase API.<br>2. Request the staff_members view. |
 | Test Data | Staff account A |

@@ -154,7 +154,7 @@ USECASES = [
                 "5a. The administrator deletes a member: the system asks for confirmation first, and also removes the member's access to the member screens.",
                 "5b. A staff member opens a member on the phone, chooses the plan and renews; the system records the payment and moves the end date.",
                 "6a. The computer is offline: the system shows a notice, and the administrator sends the invite when the connection returns.",
-                "6b. A member has no email address: staff add one and send the invite. An address that is already set is changed only by the member or the owner."],
+                "6b. A member has no email address: staff add one and send the invite. An address that is already set is changed only by the member, or by the administrator on the desktop."],
         "post": "The member records and payments are up to date on the desktop, which takes in the phone entries within a few minutes, and invited members can sign in to the member screens.",
     },
     {
