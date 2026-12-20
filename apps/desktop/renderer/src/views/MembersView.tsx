@@ -38,6 +38,19 @@ export default function MembersView({ autoOpenForm }: { autoOpenForm: boolean })
 
   const shown = useMemo(() => filterMembers(members.data ?? [], query, status), [members.data, query, status]);
 
+  // The list leaves large photos out, so a member whose photo was left out is loaded in full before its window opens.
+  const open = async (kind: 'details' | 'form', member: Member) => {
+    let full = member;
+    if (member.hasPhoto && !member.photo) {
+      try {
+        full = await api.members.get(member.id);
+      } catch {
+        // open with what the list has; the photo is just not shown
+      }
+    }
+    setDialog({ kind, member: full });
+  };
+
   const close = () => setDialog(null);
   const saved = (text: string) => {
     setNotice(text);
@@ -87,8 +100,8 @@ export default function MembersView({ autoOpenForm }: { autoOpenForm: boolean })
                 <MemberRow
                   key={m.id}
                   member={m}
-                  onDetails={() => setDialog({ kind: 'details', member: m })}
-                  onEdit={() => setDialog({ kind: 'form', member: m })}
+                  onDetails={() => void open('details', m)}
+                  onEdit={() => void open('form', m)}
                   onDelete={() => setDialog({ kind: 'delete', member: m })}
                 />
               ))}

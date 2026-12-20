@@ -1,5 +1,5 @@
 import { PlanParser, ValidationError, type IClock } from '@neofit/core';
-import { NotFoundError } from '../errors';
+import { ConflictError, NotFoundError } from '../errors';
 import type { MemberRecord, PaymentRecord } from '../models';
 import type { MemberRepository } from '../repositories/MemberRepository';
 import type { AppDatabase } from '../database/AppDatabase';
@@ -8,6 +8,9 @@ import { Body } from '../util/validate';
 import type { CloudSyncCoordinator } from './CloudSyncCoordinator';
 import { MemberStatusPolicy } from './MemberStatusPolicy';
 import { PaymentService } from './PaymentService';
+
+/** A photo longer than this (about 60 KB of picture) is not sent with the whole list, only with its own member. */
+const PHOTO_IN_LIST_MAX_CHARS = 80_000;
 
 export interface MemberSummary {
   total: number;
@@ -27,10 +30,10 @@ export class MemberService {
     private readonly clock: IClock,
   ) {}
 
-  /** Lists the members; their status is brought up to date first. */
+  /** Lists the members for the screen (large photos left out, see MemberRepository.listForScreen); status is brought up to date first. */
   list(): MemberRecord[] {
     const today = this.today();
-    return this.members.list().map((m) => this.refreshStatus(m, today));
+    return this.members.listForScreen(PHOTO_IN_LIST_MAX_CHARS).map((m) => this.refreshStatus(m, today));
   }
 
   get(id: number): MemberRecord {
@@ -146,6 +149,11 @@ export class MemberService {
     await this.cloud.refresh();
     const current = this.get(id);
     const body = new Body(raw ?? {});
+    // The screen says which end date it showed. If the member was renewed since (a double click, a second window, a
+    // retry), this renewal is refused instead of adding another period and another payment.
+    if (body.has('expectedExpiry') && (body.optionalDate('expectedExpiry') ?? null) !== current.expiryDate) {
+      throw new ConflictError(`${current.name} was renewed or changed in the meantime. Close this window, open the member again and check before renewing.`);
+    }
     const plan = body.has('plan') ? PlanParser.parse(body.string('plan', 60)).toString() : current.plan;
     const today = this.today();
     const start = current.expiryDate && current.expiryDate >= today ? addDays(current.expiryDate, 1) : today;

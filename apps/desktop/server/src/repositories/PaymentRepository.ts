@@ -28,7 +28,21 @@ export class PaymentRepository extends Repository {
     return row && toRecord(row);
   }
 
-  /** How many payments were recorded on a date (YYYY-MM-DD); used for the receipt number. */
+  /**
+   * The highest receipt sequence used on a date (YYYY-MM-DD), 0 when there is none. The next receipt is one more.
+   * Counting the payments instead would hand out a used number again after a member (and their payments) is deleted.
+   * Only plain numbers count: receipts made on the phone carry a letter (for example -S01) and never clash.
+   */
+  lastSequenceOn(date: string): number {
+    const [y, m, d] = date.split('-');
+    const prefix = `${y}-${m}${d}-`;
+    const row = this.db
+      .prepare(`SELECT MAX(CAST(substr(receipt_no, ${prefix.length + 1}) AS INTEGER)) AS n FROM member_payments WHERE receipt_no GLOB ?`)
+      .get(`${prefix}[0-9]*`) as { n: number | null };
+    return row.n ?? 0;
+  }
+
+  /** How many payments were recorded on a date (YYYY-MM-DD). */
   countOnDate(date: string): number {
     return (
       this.db.prepare('SELECT COUNT(*) AS n FROM member_payments WHERE substr(paid_at, 1, 10) = ?').get(date) as {

@@ -4,6 +4,9 @@ export class NotFoundError extends DomainError {}
 export class UnauthorizedError extends DomainError {}
 export class ConflictError extends DomainError {}
 
+/** Too many wrong sign-in attempts in a short time (HTTP 429). */
+export class TooManyAttemptsError extends DomainError {}
+
 /** The cloud connection has not been set up on this computer (HTTP 503). */
 export class CloudNotConfiguredError extends DomainError {
   constructor(message = 'The cloud connection is not set up on this computer.') {

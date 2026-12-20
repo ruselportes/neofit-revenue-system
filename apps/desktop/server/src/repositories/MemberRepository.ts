@@ -24,6 +24,22 @@ export class MemberRepository extends Repository {
     return (this.db.prepare('SELECT * FROM members ORDER BY id').all() as MemberRow[]).map(toRecord);
   }
 
+  /**
+   * Every member for the list on the screen. A photo longer than `maxPhotoChars` is left out (it can be megabytes, and
+   * the list would carry all of them); `hasPhoto` says one exists, and it is loaded with the single member.
+   */
+  listForScreen(maxPhotoChars: number): MemberRecord[] {
+    const rows = this.db
+      .prepare(
+        `SELECT id, member_id, name, contact, email, plan, status, joined_date, expiry_date, address,
+                CASE WHEN length(photo) <= @max THEN photo END AS photo, photo IS NOT NULL AS has_photo,
+                cloud_id, invited_at, created_at, updated_at
+         FROM members ORDER BY id`,
+      )
+      .all({ max: maxPhotoChars }) as Array<MemberRow & { has_photo: number }>;
+    return rows.map((r) => ({ ...toRecord(r), hasPhoto: r.has_photo === 1 }));
+  }
+
   findById(id: number): MemberRecord | undefined {
     const row = this.db.prepare('SELECT * FROM members WHERE id = ?').get(id) as MemberRow | undefined;
     return row && toRecord(row);

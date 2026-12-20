@@ -29,9 +29,9 @@ export class PaymentService {
     }
   }
 
-  /** Receipt number YYYY-MMDD-NN, where NN counts the payments recorded that day. */
+  /** Receipt number YYYY-MMDD-NN, where NN is one more than the highest number already used that day. */
   receiptNumber(date: string): string {
-    const n = this.payments.countOnDate(date) + 1;
+    const n = this.payments.lastSequenceOn(date) + 1;
     const [y, m, d] = date.split('-');
     return `${y}-${m}${d}-${String(n).padStart(2, '0')}`;
   }

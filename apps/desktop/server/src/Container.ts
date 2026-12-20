@@ -118,7 +118,7 @@ export class Container {
     this.tokens = new TokenService(config.jwtSecret, config.tokenTtl);
     const userRepo = new UserRepository(this.database);
     const hasher = overrides.hasher ?? new BcryptHasher();
-    this.auth = new AuthService(userRepo, hasher, this.tokens);
+    this.auth = new AuthService(userRepo, hasher, this.tokens, () => this.clock.now().getTime());
     const keys = config.authKeys;
     this.emailReset = new EmailResetService(
       overrides.ownerVerifier ?? (keys ? new SupabaseOwnerVerifier(keys) : undefined),

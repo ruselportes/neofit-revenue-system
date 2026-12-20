@@ -62,6 +62,10 @@ export class MembersApi {
   list(): Promise<Member[]> {
     return this.http.get('/api/members');
   }
+  /** One member with the full photo (the list leaves large photos out). */
+  get(id: number): Promise<Member> {
+    return this.http.get(`/api/members/${id}`);
+  }
   summary(): Promise<MemberSummary> {
     return this.http.get('/api/members/summary');
   }
@@ -75,7 +79,8 @@ export class MembersApi {
   update(id: number, input: Partial<MemberInput> & { replaces?: string }): Promise<Member> {
     return this.http.put(`/api/members/${id}`, input);
   }
-  renew(id: number, input: { plan?: string; amount?: number } = {}): Promise<{ member: Member; payment: Payment }> {
+  /** `expectedExpiry` is the end date the screen showed: if the member was renewed since, the server refuses (409) instead of renewing twice. */
+  renew(id: number, input: { plan?: string; amount?: number; expectedExpiry?: string | null } = {}): Promise<{ member: Member; payment: Payment }> {
     return this.http.post(`/api/members/${id}/renew`, input);
   }
   remove(id: number): Promise<void> {

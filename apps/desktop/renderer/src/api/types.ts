@@ -12,6 +12,8 @@ export interface Member {
   expiryDate: string | null;
   address: string;
   photo: string | null;
+  /** On the members list a large photo is left out (`photo` is null); this says one exists and `members.get` loads it. */
+  hasPhoto?: boolean;
   cloudId: string | null;
   invitedAt: string | null;
 }

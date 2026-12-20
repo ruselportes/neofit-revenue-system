@@ -12,6 +12,8 @@ export interface MemberRecord {
   expiryDate: string | null;
   address: string;
   photo: string | null;
+  /** Set on the members list, where a large photo is left out (`photo` is then null): the member has one to load. */
+  hasPhoto?: boolean;
   cloudId: string | null;
   invitedAt: string | null;
   createdAt: string;

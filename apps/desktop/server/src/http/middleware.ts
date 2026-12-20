@@ -6,6 +6,7 @@ import {
   CloudUnavailableError,
   ConflictError,
   NotFoundError,
+  TooManyAttemptsError,
   UnauthorizedError,
 } from '../errors';
 import type { TokenClaims, TokenService } from '../services/security';
@@ -40,6 +41,11 @@ export function errorHandler(log: (err: unknown) => void = console.error): Error
     if (err instanceof UnauthorizedError) return void res.status(401).json({ error: err.message });
     if (err instanceof NotFoundError) return void res.status(404).json({ error: err.message });
     if (err instanceof ConflictError) return void res.status(409).json({ error: err.message });
+    if (err instanceof TooManyAttemptsError) return void res.status(429).json({ error: err.message });
+    // The database refused a duplicate or a broken link between records: a conflict, not a crash.
+    if (String((err as { code?: unknown })?.code ?? '').startsWith('SQLITE_CONSTRAINT')) {
+      return void res.status(409).json({ error: 'This conflicts with data that already exists. Reload and try again.' });
+    }
     if (err instanceof CloudNotConfiguredError || err instanceof CloudUnavailableError) {
       return void res.status(503).json({ error: err.message });
     }

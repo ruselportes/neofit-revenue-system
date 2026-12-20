@@ -24,7 +24,11 @@ export default function RenewDialog({ member, rates, onClose, onSaved }: { membe
     setBusy(true);
     setError(undefined);
     try {
-      const { payment, member: renewed } = await api.members.renew(member.id, { plan: planText(plan), ...optionalAmount(amount) });
+      const { payment, member: renewed } = await api.members.renew(member.id, {
+        plan: planText(plan),
+        expectedExpiry: member.expiryDate, // refuses a second renewal of the same period (double click, another window)
+        ...optionalAmount(amount),
+      });
       onSaved(`${member.name} renewed until ${formatDate(renewed.expiryDate)}. Receipt ${payment.receiptNo}.`);
     } catch (err) {
       setError(messageOf(err));

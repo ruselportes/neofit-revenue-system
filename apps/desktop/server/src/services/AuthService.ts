@@ -1,7 +1,8 @@
 import { randomInt } from 'node:crypto';
 import { ValidationError } from '@neofit/core';
-import { ConflictError, UnauthorizedError } from '../errors';
+import { ConflictError, TooManyAttemptsError, UnauthorizedError } from '../errors';
 import type { UserRepository } from '../repositories/UserRepository';
+import { AttemptLimiter } from './AttemptLimiter';
 import { type IPasswordHasher, type TokenService } from './security';
 
 export interface LoginResult {
@@ -27,23 +28,45 @@ export class AuthService {
   private dummyHash: Promise<string> | null = null;
   /** Failed recovery attempts per email. A few wrong keys lock the reset for a while (kept in memory). */
   private readonly failures = new Map<string, { count: number; lockedUntil: number }>();
+  /** Wrong passwords per email: 8 in 15 minutes lock that email for 5 minutes. */
+  private readonly emailLimiter: AttemptLimiter;
+  /**
+   * Wrong passwords from all emails together: 60 in a minute lock sign-in for a minute. Checking a password is slow
+   * (bcrypt runs on the one thread that serves the whole app), so a flood of guesses is turned away before any
+   * hashing, which keeps the rest of the app responsive.
+   */
+  private readonly floodLimiter: AttemptLimiter;
 
   constructor(
     private readonly users: UserRepository,
     private readonly hasher: IPasswordHasher,
     private readonly tokens: TokenService,
     private readonly now: () => number = Date.now,
-  ) {}
+  ) {
+    this.emailLimiter = new AttemptLimiter(now, 8, 15 * 60_000, 5 * 60_000);
+    this.floodLimiter = new AttemptLimiter(now, 60, 60_000, 60_000);
+  }
 
   /** `remember` is the "Keep me signed in" choice: it makes a token that lasts 30 days instead of 24 hours. */
   async login(email: unknown, password: unknown, remember = false): Promise<LoginResult> {
     if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
       throw new ValidationError('Email and password are required.');
     }
+    const key = email.trim().toLowerCase();
+    const waitMs = Math.max(this.emailLimiter.lockedFor(key), this.floodLimiter.lockedFor('all'));
+    if (waitMs > 0) {
+      const minutes = Math.max(1, Math.ceil(waitMs / 60_000));
+      throw new TooManyAttemptsError(`Too many sign-in attempts. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`);
+    }
     const user = this.users.findByEmail(email.trim());
     const hash = user?.passwordHash ?? (await this.dummy());
     const valid = await this.hasher.verify(password, hash);
-    if (!user || !valid) throw new UnauthorizedError('Invalid email or password.');
+    if (!user || !valid) {
+      this.emailLimiter.fail(key);
+      this.floodLimiter.fail('all');
+      throw new UnauthorizedError('Invalid email or password.');
+    }
+    this.emailLimiter.clear(key);
     return this.session(user, remember);
   }
 
