@@ -1,3 +1,7 @@
+/**
+ * The building blocks every screen is made of: colours, the page frame, text, buttons, fields, notices, badges,
+ * loading placeholders and list rows. Screens import from here so the whole app looks the same.
+ */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -299,66 +303,81 @@ function SkeletonItem() {
  */
 export function Loading({ text = 'Loading…', variant = 'list', caption }: { text?: string; variant?: 'list' | 'dashboard' | 'rows' | 'page'; caption?: string }) {
   let body: ReactNode;
-  if (variant === 'dashboard') {
-    body = (
-      <>
-        {[0, 1].map((r) => (
-          <View key={r} style={{ flexDirection: 'row', gap: 12 }}>
-            {[0, 1].map((c) => (
-              <View key={c} style={[styles.card, { flex: 1, gap: 10 }]}>
-                <Skeleton width="50%" height={11} />
-                <Skeleton width="80%" height={22} />
-              </View>
-            ))}
-          </View>
-        ))}
-        <View style={[styles.card, { gap: 12 }]}>
-          <Skeleton width="35%" height={11} />
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 120 }}>
-            {[40, 90, 20, 55, 70, 30, 100].map((h, i) => (
-              <Skeleton key={i} height={h} radius={4} style={{ flex: 1 }} width={undefined} />
-            ))}
-          </View>
-        </View>
-      </>
-    );
-  } else if (variant === 'rows') {
-    body = (
-      <View style={[styles.card, { gap: 10, padding: 12 }]}>
-        {Array.from({ length: 7 }, (_, i) => (
-          <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Skeleton width={18} height={12} />
-            <Skeleton height={30} style={{ flex: 1 }} width={undefined} />
-            <Skeleton width={80} height={30} />
-          </View>
-        ))}
-      </View>
-    );
-  } else if (variant === 'page') {
-    body = (
-      <>
-        <Skeleton width="45%" height={28} />
-        <Skeleton width="65%" height={14} />
-        <SkeletonItem />
-        <SkeletonItem />
-        <SkeletonItem />
-      </>
-    );
-  } else {
-    body = (
-      <>
-        <SkeletonItem />
-        <SkeletonItem />
-        <SkeletonItem />
-        <SkeletonItem />
-      </>
-    );
-  }
+  if (variant === 'dashboard') body = <DashboardSkeleton />;
+  else if (variant === 'rows') body = <RowsSkeleton />;
+  else if (variant === 'page') body = <PageSkeleton />;
+  else body = <ListSkeleton />;
   return (
     <View style={{ gap: 12 }} accessible accessibilityRole="progressbar" accessibilityLabel={text}>
       {caption ? <Text style={[styles.muted, { textAlign: 'center' }]}>{caption}</Text> : null}
       {body}
     </View>
+  );
+}
+
+/** Four stat tiles in two rows, then a chart card: the shape of the owner's Dashboard. */
+function DashboardSkeleton() {
+  return (
+    <>
+      {[0, 1].map((r) => (
+        <View key={r} style={{ flexDirection: 'row', gap: 12 }}>
+          {[0, 1].map((c) => (
+            <View key={c} style={[styles.card, { flex: 1, gap: 10 }]}>
+              <Skeleton width="50%" height={11} />
+              <Skeleton width="80%" height={22} />
+            </View>
+          ))}
+        </View>
+      ))}
+      <View style={[styles.card, { gap: 12 }]}>
+        <Skeleton width="35%" height={11} />
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 120 }}>
+          {[40, 90, 20, 55, 70, 30, 100].map((h, i) => (
+            <Skeleton key={i} height={h} radius={4} style={{ flex: 1 }} width={undefined} />
+          ))}
+        </View>
+      </View>
+    </>
+  );
+}
+
+/** Seven table rows: a row number, a wide name box and an amount box. */
+function RowsSkeleton() {
+  return (
+    <View style={[styles.card, { gap: 10, padding: 12 }]}>
+      {Array.from({ length: 7 }, (_, i) => (
+        <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Skeleton width={18} height={12} />
+          <Skeleton height={30} style={{ flex: 1 }} width={undefined} />
+          <Skeleton width={80} height={30} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** A page title, a line under it and three list cards. */
+function PageSkeleton() {
+  return (
+    <>
+      <Skeleton width="45%" height={28} />
+      <Skeleton width="65%" height={14} />
+      <SkeletonItem />
+      <SkeletonItem />
+      <SkeletonItem />
+    </>
+  );
+}
+
+/** Four list cards. */
+function ListSkeleton() {
+  return (
+    <>
+      <SkeletonItem />
+      <SkeletonItem />
+      <SkeletonItem />
+      <SkeletonItem />
+    </>
   );
 }
 
@@ -508,12 +527,11 @@ export function PageRow({
       {onPress ? <Ionicons name="chevron-forward" size={20} color={colors.muted} /> : null}
     </View>
   );
-  return onPress ? (
+  if (!onPress) return content;
+  return (
     <Pressable accessibilityRole="button" onPress={onPress}>
       {content}
     </Pressable>
-  ) : (
-    content
   );
 }
 
@@ -521,7 +539,8 @@ export function Row({ children, between = true }: { children: ReactNode; between
   return <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: between ? 'space-between' : 'flex-start', gap: 10 }}>{children}</View>;
 }
 
-export function StatusTone(status: string): 'ok' | 'warn' | 'bad' | 'info' {
+/** The badge tone that goes with a membership status. */
+export function statusTone(status: string): 'ok' | 'warn' | 'bad' | 'info' {
   if (status === 'Active') return 'ok';
   if (status === 'Expiring Soon') return 'warn';
   if (status === 'Expired') return 'bad';

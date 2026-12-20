@@ -1,10 +1,23 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { joinTerms, renewTerms, type Terms } from '@neofit/core';
 import type { DeskMember } from '../../cloud/types';
-import { CATEGORY_CHOICES, PERIOD_CHOICES, TREADMILL_CHOICES, choicesOf, filterMembers, inviteAction, planTextOf, shownStatus, type MemberFilter, type PeriodChoice, type PlanCategoryChoice, type TreadmillChoice } from '../../deskView';
+import {
+  CATEGORY_CHOICES,
+  PERIOD_CHOICES,
+  TREADMILL_CHOICES,
+  choicesOf,
+  filterMembers,
+  inviteAction,
+  planTextOf,
+  shownStatus,
+  type MemberFilter,
+  type PeriodChoice,
+  type PlanCategoryChoice,
+  type TreadmillChoice,
+} from '../../deskView';
 import { pesoText, shortDate, todayText } from '../../format';
 import type { StaffMembersParams } from '../../navigation/types';
 import { confirmAsync } from '../../platform/confirm';
@@ -12,26 +25,61 @@ import { contactProblem } from '../../profileRules';
 import { messageOf, useAsync, useServices } from '../../state';
 import { splitPlan } from '../../memberView';
 import { Avatar, useAvatarUrls } from '../../ProfilePhoto';
-import { Badge, Body, Button, Card, EmptyState, Field, FilterChips, Label, Loading, Notice, Row, Screen, StatusTone, Title, colors } from '../../ui';
+import { Badge, Body, Button, Card, EmptyState, Field, FilterChips, Label, Loading, Notice, Row, Screen, statusTone, Title, colors } from '../../ui';
 
 type Nav = NativeStackNavigationProp<StaffMembersParams>;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+const FILTER_OPTIONS: Array<{ key: MemberFilter; label: string }> = [
+  { key: 'all', label: 'All' },
+  { key: 'Active', label: 'Active' },
+  { key: 'Expiring Soon', label: 'Expiring' },
+  { key: 'Expired', label: 'Expired' },
+];
+
+/** What the list says when it is empty: there are no members at all, or none match the search. */
+const NO_MEMBERS = { title: 'No members yet', text: 'Add the first member with the button above.' };
+const NO_MATCH = { title: 'No member found', text: 'Try another name, or clear the filter.' };
+
+/** The days a plan covers: one date for a single day, or "from – to". */
+function coversText(terms: Terms): string {
+  if (terms.start === terms.end) return shortDate(terms.start);
+  return `${shortDate(terms.start)} – ${shortDate(terms.end)}`;
+}
+
+/** Whether the member uses the member app yet. */
+function memberAppText(member: DeskMember): string {
+  if (member.hasSignedIn) return 'Signed in';
+  if (member.invitedAt) return 'Invited';
+  return 'Not invited';
+}
+
+/** What is wrong with a new member's details, or null when they can be saved. */
+function newMemberProblem(name: string, contact: string, address: string): string | null {
+  if (name.length < 2) return 'Enter the member’s full name.';
+  const contactError = contactProblem(contact);
+  if (contactError !== null) return contactError;
+  if (address !== '' && !EMAIL.test(address)) return 'Enter a valid email address, or leave it empty.';
+  return null;
+}
+
 /** Choose a plan with three small groups of buttons, and show what it costs and which days it covers. */
 function PlanPicker({ plan, onChange, preview }: { plan: string; onChange: (plan: string) => void; preview: Terms | undefined }) {
-  const c = choicesOf(plan);
-  const set = (next: Partial<typeof c>) => onChange(planTextOf(next.category ?? c.category, next.period ?? c.period, next.treadmill ?? c.treadmill));
+  const chosen = choicesOf(plan);
+  // Change one of the three choices and keep the other two.
+  const choose = (change: Partial<typeof chosen>) =>
+    onChange(planTextOf(change.category ?? chosen.category, change.period ?? chosen.period, change.treadmill ?? chosen.treadmill));
   return (
     <View style={{ gap: 10 }}>
       <Label>Plan</Label>
-      <FilterChips<PlanCategoryChoice> options={CATEGORY_CHOICES} value={c.category} onChange={(category) => set({ category })} />
-      <FilterChips<PeriodChoice> options={PERIOD_CHOICES} value={c.period} onChange={(period) => set({ period })} />
-      <FilterChips<TreadmillChoice> options={TREADMILL_CHOICES} value={c.treadmill} onChange={(treadmill) => set({ treadmill })} />
+      <FilterChips<PlanCategoryChoice> options={CATEGORY_CHOICES} value={chosen.category} onChange={(category) => choose({ category })} />
+      <FilterChips<PeriodChoice> options={PERIOD_CHOICES} value={chosen.period} onChange={(period) => choose({ period })} />
+      <FilterChips<TreadmillChoice> options={TREADMILL_CHOICES} value={chosen.treadmill} onChange={(treadmill) => choose({ treadmill })} />
       <Card>
         {preview ? (
           <>
             <Row><Body muted>Price</Body><Body strong>{pesoText(preview.amount)}</Body></Row>
-            <Row><Body muted>Covers</Body><Body strong>{preview.start === preview.end ? shortDate(preview.start) : `${shortDate(preview.start)} – ${shortDate(preview.end)}`}</Body></Row>
+            <Row><Body muted>Covers</Body><Body strong>{coversText(preview)}</Body></Row>
           </>
         ) : (
           <Body muted>There is no rate for this plan. Ask the owner to check the rates.</Body>
@@ -55,43 +103,48 @@ export function MemberListScreen() {
 
   const photos = useAvatarUrls((list.data ?? []).map((m) => m.avatarPath));
   const shown = useMemo(() => filterMembers(list.data ?? [], query, filter, today), [list.data, query, filter, today]);
+  const empty = list.data?.length === 0 ? NO_MEMBERS : NO_MATCH;
 
   return (
     <Screen brand onRefresh={list.reload} refreshing={list.loading}>
       <Title sub="Find a member to renew, or add a new one.">Members</Title>
       <Button pill title="Add member" onPress={() => navigation.navigate('AddMember')} />
       <Field label="Search" value={query} onChangeText={setQuery} placeholder="Name, number or phone" autoCapitalize="none" />
-      <FilterChips<MemberFilter>
-        options={[{ key: 'all', label: 'All' }, { key: 'Active', label: 'Active' }, { key: 'Expiring Soon', label: 'Expiring' }, { key: 'Expired', label: 'Expired' }]}
-        value={filter}
-        onChange={setFilter}
-      />
+      <FilterChips<MemberFilter> options={FILTER_OPTIONS} value={filter} onChange={setFilter} />
       {list.error ? <Notice kind="error">{list.error}</Notice> : null}
       {!list.data && !list.error ? <Loading variant="rows" /> : null}
-      {list.data && shown.length === 0 ? (
-        <EmptyState icon="people-outline" title={list.data.length === 0 ? 'No members yet' : 'No member found'} text={list.data.length === 0 ? 'Add the first member with the button above.' : 'Try another name, or clear the filter.'} />
-      ) : null}
-      {shown.map((m) => {
-        const status = shownStatus(m, today);
-        return (
-          <Pressable key={m.id} accessibilityRole="button" accessibilityLabel={`${m.name}, ${m.memberId}, ${status}`} onPress={() => navigation.navigate('MemberDetail', { member: m })}>
-            <Card>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <Avatar name={m.name} url={m.avatarPath ? photos.get(m.avatarPath) : null} />
-                <View style={{ flex: 1, gap: 3 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                    <Text style={{ color: colors.text, fontSize: 16, fontWeight: '800', flexShrink: 1 }} numberOfLines={1}>{m.name}</Text>
-                    <Badge text={status} tone={StatusTone(status)} />
-                  </View>
-                  <Text style={{ color: colors.muted, fontSize: 13 }}>{m.memberId} · {splitPlan(m.plan).title}</Text>
-                  <Text style={{ color: colors.muted, fontSize: 13 }}>Ends {shortDate(m.expiryDate)}</Text>
-                </View>
-              </View>
-            </Card>
-          </Pressable>
-        );
-      })}
+      {list.data && shown.length === 0 ? <EmptyState icon="people-outline" title={empty.title} text={empty.text} /> : null}
+      {shown.map((m) => (
+        <MemberCard
+          key={m.id}
+          member={m}
+          status={shownStatus(m, today)}
+          photoUrl={m.avatarPath ? photos.get(m.avatarPath) : null}
+          onPress={() => navigation.navigate('MemberDetail', { member: m })}
+        />
+      ))}
     </Screen>
+  );
+}
+
+/** One member in the list: photo, name, status, member number, plan and end date. */
+function MemberCard({ member, status, photoUrl, onPress }: { member: DeskMember; status: string; photoUrl: string | null | undefined; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${member.name}, ${member.memberId}, ${status}`} onPress={onPress}>
+      <Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Avatar name={member.name} url={photoUrl} />
+          <View style={{ flex: 1, gap: 3 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <Text style={{ color: colors.text, fontSize: 16, fontWeight: '800', flexShrink: 1 }} numberOfLines={1}>{member.name}</Text>
+              <Badge text={status} tone={statusTone(status)} />
+            </View>
+            <Text style={{ color: colors.muted, fontSize: 13 }}>{member.memberId} · {splitPlan(member.plan).title}</Text>
+            <Text style={{ color: colors.muted, fontSize: 13 }}>Ends {shortDate(member.expiryDate)}</Text>
+          </View>
+        </View>
+      </Card>
+    </Pressable>
   );
 }
 
@@ -113,12 +166,14 @@ export function MemberDetailScreen() {
   const invite = inviteAction(member);
 
   const run = async (kind: 'renew' | 'invite' | 'email', work: () => Promise<string>) => {
+    // The renew message shows under the renew button; both invite actions show theirs under the invite button.
+    const where = kind === 'renew' ? 'renew' : 'invite';
     setBusy(kind);
     setMessage(undefined);
     try {
-      setMessage({ kind: 'ok', text: await work(), where: kind === 'renew' ? 'renew' : 'invite' });
+      setMessage({ kind: 'ok', text: await work(), where });
     } catch (err) {
-      setMessage({ kind: 'error', text: messageOf(err), where: kind === 'renew' ? 'renew' : 'invite' });
+      setMessage({ kind: 'error', text: messageOf(err), where });
     } finally {
       setBusy(undefined);
     }
@@ -157,13 +212,34 @@ export function MemberDetailScreen() {
     });
   };
 
+  // The member-app part of the page: send the invite, nothing left to do, or add an email address first.
+  let appSection: ReactNode;
+  if (invite) {
+    appSection = (
+      <>
+        <Body muted>{invite.note}</Body>
+        <Button pill kind="secondary" title={invite.title} onPress={sendInvite} busy={busy === 'invite'} disabled={!!busy} />
+      </>
+    );
+  } else if (member.hasSignedIn) {
+    appSection = <Body muted>This member already uses the member app.</Body>;
+  } else {
+    appSection = (
+      <>
+        <Body muted>Add an email address to send the invite.</Body>
+        <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
+        <Button pill kind="secondary" title="Save email and send invite" onPress={saveEmail} busy={busy === 'email'} disabled={!!busy || email.trim() === ''} />
+      </>
+    );
+  }
+
   return (
     <Screen>
       <View style={{ alignItems: 'center', gap: 6 }}>
         <Avatar name={member.name} size={84} url={member.avatarPath ? photo.get(member.avatarPath) : null} />
         <Text accessibilityRole="header" style={{ color: colors.text, fontSize: 22, fontWeight: '900', textAlign: 'center' }}>{member.name}</Text>
         <Text style={{ color: colors.muted }}>{member.memberId}</Text>
-        <Badge text={status} tone={StatusTone(status)} />
+        <Badge text={status} tone={statusTone(status)} />
       </View>
 
       <Card>
@@ -173,7 +249,7 @@ export function MemberDetailScreen() {
         <Row><Body muted>Ends</Body><Body strong>{shortDate(member.expiryDate)}</Body></Row>
         <Row><Body muted>Phone</Body><Body strong>{member.contact || '—'}</Body></Row>
         <Row><Body muted>Email</Body><Body strong>{member.email ?? '—'}</Body></Row>
-        <Row><Body muted>Member app</Body><Body strong>{member.hasSignedIn ? 'Signed in' : member.invitedAt ? 'Invited' : 'Not invited'}</Body></Row>
+        <Row><Body muted>Member app</Body><Body strong>{memberAppText(member)}</Body></Row>
       </Card>
 
       <Label>Renew</Label>
@@ -182,20 +258,7 @@ export function MemberDetailScreen() {
       {message?.where === 'renew' ? <Notice kind={message.kind}>{message.text}</Notice> : null}
 
       <Label>Member app</Label>
-      {invite ? (
-        <>
-          <Body muted>{invite.note}</Body>
-          <Button pill kind="secondary" title={invite.title} onPress={sendInvite} busy={busy === 'invite'} disabled={!!busy} />
-        </>
-      ) : member.hasSignedIn ? (
-        <Body muted>This member already uses the member app.</Body>
-      ) : (
-        <>
-          <Body muted>Add an email address to send the invite.</Body>
-          <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
-          <Button pill kind="secondary" title="Save email and send invite" onPress={saveEmail} busy={busy === 'email'} disabled={!!busy || email.trim() === ''} />
-        </>
-      )}
+      {appSection}
       {message?.where === 'invite' ? <Notice kind={message.kind}>{message.text}</Notice> : null}
     </Screen>
   );
@@ -220,7 +283,7 @@ export function AddMemberScreen() {
   const save = async () => {
     const trimmed = name.trim().replace(/\s+/g, ' ');
     const address = email.trim().toLowerCase();
-    const problem = trimmed.length < 2 ? 'Enter the member’s full name.' : contactProblem(contact) ?? (address !== '' && !EMAIL.test(address) ? 'Enter a valid email address, or leave it empty.' : null);
+    const problem = newMemberProblem(trimmed, contact, address);
     if (problem) return setError(problem);
     if (!preview) return setError('There is no rate for this plan. Ask the owner to check the rates.');
     const ok = await confirmAsync(`Add ${trimmed}?`, `${pesoText(preview.amount)} · covers ${shortDate(preview.start)} – ${shortDate(preview.end)}. This records the first payment.`, 'Add member');
@@ -229,8 +292,10 @@ export function AddMemberScreen() {
     setError(undefined);
     try {
       const res = await desk.addMember({ name: trimmed, contact: contact.trim(), email: address, plan });
-      let invite = address === '' ? 'No email address, so no invite was sent. Add one from the member’s page to invite them.' : '';
-      if (address !== '') {
+      let invite: string;
+      if (address === '') {
+        invite = 'No email address, so no invite was sent. Add one from the member’s page to invite them.';
+      } else {
         try {
           await desk.invite(res.account.id);
           invite = `Invite sent to ${address}.`;
@@ -246,6 +311,13 @@ export function AddMemberScreen() {
     }
   };
 
+  const startAnother = () => {
+    setDone(undefined);
+    setName('');
+    setContact('');
+    setEmail('');
+  };
+
   if (done) {
     return (
       <Screen>
@@ -258,17 +330,7 @@ export function AddMemberScreen() {
         </Card>
         <Notice kind={done.invite.startsWith('Invite sent') ? 'ok' : 'warn'}>{done.invite}</Notice>
         <Button pill title="Done" onPress={() => navigation.popToTop()} />
-        <Button
-          pill
-          kind="secondary"
-          title="Add another member"
-          onPress={() => {
-            setDone(undefined);
-            setName('');
-            setContact('');
-            setEmail('');
-          }}
-        />
+        <Button pill kind="secondary" title="Add another member" onPress={startAnother} />
       </Screen>
     );
   }
