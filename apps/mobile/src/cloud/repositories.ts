@@ -366,7 +366,11 @@ export class MemberRepository {
   }
 }
 
-const toDeskMember = (r: Row): DeskMember => ({
+/**
+ * A member row from the staff_members view or from the member-desk function.
+ * The view has has_signed_in; the function returns the plain member_accounts row, which has user_id instead.
+ */
+export const toDeskMember = (r: Row): DeskMember => ({
   id: String(r.id),
   memberId: String(r.member_id),
   name: String(r.name),
@@ -377,7 +381,7 @@ const toDeskMember = (r: Row): DeskMember => ({
   joinedDate: text(r.joined_date),
   expiryDate: text(r.expiry_date),
   invitedAt: text(r.invited_at),
-  hasSignedIn: r.has_signed_in === true,
+  hasSignedIn: 'has_signed_in' in r ? r.has_signed_in === true : r.user_id !== null && r.user_id !== undefined,
   avatarPath: text(r.avatar_path),
 });
 
