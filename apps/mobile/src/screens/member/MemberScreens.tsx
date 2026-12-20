@@ -16,6 +16,11 @@ import type { AnnouncementRow } from '../../cloud/types';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { seenKey, unreadCount } from '../../gymInfo';
 
+/** "1 payment" or "3 payments". */
+function paymentsText(count: number): string {
+  return `${count} ${count === 1 ? 'payment' : 'payments'}`;
+}
+
 function useMemberAccountId(): string {
   const state = useAuthState();
   if (state.kind !== 'member') throw new Error('The member screens need a member to be signed in.');
@@ -76,15 +81,7 @@ export function MemberHomeScreen() {
       <Card>
         {/* The member's ID: photo, name and number, to show at the front desk. */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View style={{ width: 84, height: 84, borderRadius: 42, borderWidth: 2, borderColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-            {photoUrl ? (
-              <Image source={{ uri: photoUrl }} accessibilityLabel={`Photo of ${account.name}`} style={{ width: 74, height: 74, borderRadius: 37 }} />
-            ) : (
-              <View style={{ width: 74, height: 74, borderRadius: 37, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: colors.accent, fontSize: 26, fontWeight: '900' }}>{initialsOf(account.name)}</Text>
-              </View>
-            )}
-          </View>
+          <MemberPhoto name={account.name} url={photoUrl} />
           <View style={{ flex: 1, gap: 4, alignItems: 'flex-start' }}>
             <Text accessibilityRole="header" numberOfLines={2} style={{ color: colors.text, fontSize: 21, fontWeight: '900' }}>{account.name}</Text>
             <Text style={{ color: colors.muted, fontSize: 14, fontWeight: '700' }}>{account.memberId}</Text>
@@ -117,20 +114,40 @@ export function MemberHomeScreen() {
         </View>
       </Card>
 
-      {data.data?.last ? (
-        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Receipt', { paymentId: data.data!.last!.id })}>
-          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 }}>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '800' }}>Last payment · {shortDate(dateOfIso(data.data.last.paidAt))}</Text>
-              <Text style={{ color: colors.text, fontSize: 18, fontWeight: '900' }}>{pesoText(data.data.last.amount)}</Text>
-            </View>
-            <Text style={{ color: colors.accent, fontWeight: '800' }}>Receipt ›</Text>
-          </Card>
-        </Pressable>
-      ) : null}
+      {data.data?.last ? <LastPaymentCard payment={data.data.last} onPress={(paymentId) => navigation.navigate('Receipt', { paymentId })} /> : null}
 
       {data.data?.gym ? <GymCard info={data.data.gym} /> : null}
     </Screen>
+  );
+}
+
+/** The member's photo in a green ring, or their initials when there is no photo. */
+function MemberPhoto({ name, url }: { name: string; url: string | undefined }) {
+  return (
+    <View style={{ width: 84, height: 84, borderRadius: 42, borderWidth: 2, borderColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+      {url ? (
+        <Image source={{ uri: url }} accessibilityLabel={`Photo of ${name}`} style={{ width: 74, height: 74, borderRadius: 37 }} />
+      ) : (
+        <View style={{ width: 74, height: 74, borderRadius: 37, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: colors.accent, fontSize: 26, fontWeight: '900' }}>{initialsOf(name)}</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** The newest payment on Home; tapping it opens the receipt. */
+function LastPaymentCard({ payment, onPress }: { payment: { id: string; paidAt: string; amount: number }; onPress: (paymentId: string) => void }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={() => onPress(payment.id)}>
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '800' }}>Last payment · {shortDate(dateOfIso(payment.paidAt))}</Text>
+          <Text style={{ color: colors.text, fontSize: 18, fontWeight: '900' }}>{pesoText(payment.amount)}</Text>
+        </View>
+        <Text style={{ color: colors.accent, fontWeight: '800' }}>Receipt ›</Text>
+      </Card>
+    </Pressable>
   );
 }
 
@@ -141,24 +158,25 @@ export function MemberPaymentsScreen() {
   const payments = useAsync(() => members.payments(accountId), [accountId]);
   const year = todayText().slice(0, 4);
   const thisYear = (payments.data ?? []).filter((p) => dateOfIso(p.paidAt).startsWith(year));
+  const paidThisYear = thisYear.reduce((sum, p) => sum + p.amount, 0);
   const groups = groupByYear(payments.data ?? []);
   const currentId = currentPaymentId(payments.data ?? [], todayText());
 
   return (
     <Screen brand onRefresh={payments.reload} refreshing={payments.loading}>
-      <Title sub={`${thisYear.length} ${thisYear.length === 1 ? 'payment' : 'payments'} in ${year}`}>My Payments</Title>
+      <Title sub={`${paymentsText(thisYear.length)} in ${year}`}>My Payments</Title>
       {payments.error ? <Notice kind="error">{payments.error}</Notice> : null}
       {payments.loading && !payments.data ? <Loading /> : null}
       {payments.data ? (
         <Card style={{ backgroundColor: colors.accentSoft, borderColor: 'transparent' }}>
-          <Row><Body strong>Paid this year</Body><Text style={{ color: colors.accent, fontSize: 24, fontWeight: '900' }}>{pesoText(thisYear.reduce((s, p) => s + p.amount, 0))}</Text></Row>
+          <Row><Body strong>Paid this year</Body><Text style={{ color: colors.accent, fontSize: 24, fontWeight: '900' }}>{pesoText(paidThisYear)}</Text></Row>
         </Card>
       ) : null}
       {payments.data?.length === 0 ? <Body muted>No payments yet.</Body> : null}
       {groups.map((g) => (
         <View key={g.year} style={{ gap: 10 }}>
           {/* A year heading only helps once there is more than one year. */}
-          {groups.length > 1 ? <GroupHeader title={g.year} detail={`${g.items.length} ${g.items.length === 1 ? 'payment' : 'payments'}`} total={pesoText(g.total)} /> : null}
+          {groups.length > 1 ? <GroupHeader title={g.year} detail={paymentsText(g.items.length)} total={pesoText(g.total)} /> : null}
           {g.items.map((p) => (
             <PaymentRow
               key={p.id}

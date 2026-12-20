@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { RatePeriod } from '../../memberView';
-import { DAY_NAMES, dayHoursText, openStatus, type GymInfo } from '../../gymInfo';
+import { DAY_NAMES, dayHoursText, openStatus, type GymInfo, type OpenStatus } from '../../gymInfo';
 import { Card, colors } from '../../ui';
 
 /** A payment in the member's list. The one that covers today has a solid date tile and a "Current" tag. */
@@ -172,12 +172,11 @@ function ContactRow({ icon, label, value, url }: { icon: 'location-outline' | 'c
       </View>
     </View>
   );
-  return url ? (
+  if (!url) return content;
+  return (
     <Pressable accessibilityRole="link" onPress={() => Linking.openURL(url).catch(() => undefined)}>
       {content}
     </Pressable>
-  ) : (
-    content
   );
 }
 
@@ -187,14 +186,20 @@ const OPEN_STATE_LOOK: Record<string, { tone: string; label: string }> = {
   closed: { tone: colors.danger, label: 'Closed now' },
 };
 
+/** The line beside the Open now / Closed now label: until when it is open, or when it opens next. */
+function openDetail(status: OpenStatus): string {
+  if (status.state === 'open') return `Until ${status.until}`;
+  if (status.state === 'closed') return status.next ? `Opens ${status.next}` : '';
+  return 'Ask at the front desk.';
+}
+
 /** The gym's hours with an Open now / Closed now label, and its contact details. */
 export function GymCard({ info, now = new Date() }: { info: GymInfo; now?: Date }) {
   const [week, setWeek] = useState(false);
   const status = openStatus(info.hours, now);
   const today = info.hours.find((h) => h.day === now.getDay());
   const { tone, label } = OPEN_STATE_LOOK[status.state] ?? { tone: colors.muted, label: 'Hours coming soon' };
-  const detail =
-    status.state === 'open' ? `Until ${status.until}` : status.state === 'closed' ? (status.next ? `Opens ${status.next}` : '') : 'Ask at the front desk.';
+  const detail = openDetail(status);
   const hasContact = info.address || info.phone || info.email || info.facebookUrl;
 
   return (
