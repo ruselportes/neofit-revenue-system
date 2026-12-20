@@ -11,7 +11,12 @@ import type { ScanOutcome } from '../../services/ScanService';
 import { messageOf, useAuthState, useServices } from '../../state';
 import { Badge, Button, Loading, Notice, Screen, Title, colors } from '../../ui';
 
-const engineLabel = (engine: string) => (engine === 'Gemini' ? 'Gemini 2.5 AI' : engine === 'ML Kit' ? 'Local ML Kit' : 'Manual entry');
+/** The name of what read the page, as shown on the badge above the rows. */
+function engineLabel(engine: string): string {
+  if (engine === 'Gemini') return 'Gemini 2.5 AI';
+  if (engine === 'ML Kit') return 'Local ML Kit';
+  return 'Manual entry';
+}
 
 export default function ReviewScreen({ route, navigation }: NativeStackScreenProps<ScanStackParams, 'Review'>) {
   const { imageUri, date } = route.params;
@@ -23,6 +28,7 @@ export default function ReviewScreen({ route, navigation }: NativeStackScreenPro
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
 
+  // Read the photo once when the screen opens. `current` turns false if the screen closes first, so a late result is ignored.
   useEffect(() => {
     let current = true;
     scan
@@ -70,11 +76,8 @@ export default function ReviewScreen({ route, navigation }: NativeStackScreenPro
     } catch (err) {
       return setError(messageOf(err));
     }
-    const ok = await confirmAsync(
-      'Save this page?',
-      `${upload.totalEntries} ${upload.totalEntries === 1 ? 'entry' : 'entries'}\nLog date: ${longDate(upload.date)}\nTotal: ${pesoText(upload.totalAmount.pesos)}`,
-      'Save',
-    );
+    const details = `${entriesText(upload.totalEntries)}\nLog date: ${longDate(upload.date)}\nTotal: ${pesoText(upload.totalAmount.pesos)}`;
+    const ok = await confirmAsync('Save this page?', details, 'Save');
     if (!ok) return;
     setSaving(true);
     try {
@@ -199,7 +202,17 @@ function PhotoPanel({ uri }: { uri: string }) {
   );
 }
 
-function IconButton({ icon, label, onPress, disabled }: { icon: 'add' | 'remove' | 'chevron-up' | 'chevron-down'; label: string; onPress: () => void; disabled?: boolean }) {
+function IconButton({
+  icon,
+  label,
+  onPress,
+  disabled,
+}: {
+  icon: 'add' | 'remove' | 'chevron-up' | 'chevron-down';
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={disabled ? undefined : onPress} hitSlop={6} style={[styles.iconBtn, disabled && { opacity: 0.35 }]}>
       <Ionicons name={icon} size={18} color={colors.text} />
@@ -224,6 +237,14 @@ function RowEditor({
   const [amountText, setAmountText] = useState(row.amount === null ? '' : String(row.amount));
   const flagged = row.issues.length > 0;
 
+  const changeAmount = (text: string) => {
+    const cleaned = text.replace(/[^0-9.]/g, ''); // keep only digits and the decimal point
+    setAmountText(cleaned);
+    const value = cleaned === '' ? null : Number(cleaned);
+    // Text like "1.2.3" is not a number: it stays on screen, but the row keeps its last good amount.
+    if (value === null || Number.isFinite(value)) onChange({ amount: value });
+  };
+
   return (
     <View style={[styles.row, !last && styles.rowLine, flagged && styles.rowFlagged]}>
       <View style={styles.rowMain}>
@@ -242,12 +263,7 @@ function RowEditor({
           placeholder="₱"
           placeholderTextColor={colors.muted}
           keyboardType="decimal-pad"
-          onChangeText={(text) => {
-            const cleaned = text.replace(/[^0-9.]/g, '');
-            setAmountText(cleaned);
-            const value = cleaned === '' ? null : Number(cleaned);
-            if (value === null || Number.isFinite(value)) onChange({ amount: value });
-          }}
+          onChangeText={changeAmount}
           style={[styles.input, { width: 86, textAlign: 'right' }]}
         />
         <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${row.name || `row ${index}`}`} onPress={onDelete} hitSlop={6} style={styles.delete}>

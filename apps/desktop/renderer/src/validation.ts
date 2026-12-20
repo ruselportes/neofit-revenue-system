@@ -31,6 +31,11 @@ export function contactProblem(contact: string): string | null {
   return null;
 }
 
+/** An amount box left empty sends no amount at all; otherwise the typed number is sent. */
+export function optionalAmount(text: string): { amount?: number } {
+  return text === '' ? {} : { amount: Number(text) };
+}
+
 /** True when the month has not started yet. Used to stop the month arrows at the current month. */
 export function isFutureMonth(year: number, month: number, now = new Date()): boolean {
   return year * 12 + month > now.getFullYear() * 12 + (now.getMonth() + 1);

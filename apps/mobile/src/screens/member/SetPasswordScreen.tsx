@@ -16,6 +16,11 @@ export default function SetPasswordScreen() {
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
+  // The name shown under the title, when we know it.
+  let signedInName: string | undefined;
+  if (state.kind === 'member') signedInName = state.account.name;
+  else if (state.kind === 'staff') signedInName = state.profile.fullName;
+
   const save = async () => {
     const problem = passwordProblem(password, again);
     if (problem) return setError(problem);
@@ -35,7 +40,7 @@ export default function SetPasswordScreen() {
       <View style={{ alignItems: 'center', paddingTop: 36, paddingBottom: 12 }}>
         <Logo width={170} />
       </View>
-      <Title sub={state.kind === 'member' ? state.account.name : state.kind === 'staff' ? state.profile.fullName : undefined}>Create your password</Title>
+      <Title sub={signedInName}>Create your password</Title>
       <Notice>You will use your email and this password to sign in next time. Use at least 8 characters.</Notice>
       {error ? <Notice kind="error">{error}</Notice> : null}
       <Field label="New password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" textContentType="newPassword" />

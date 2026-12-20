@@ -135,7 +135,7 @@ export function ConfirmDialog({
   onClose,
 }: {
   title: string;
-  text: string;
+  text: ReactNode;
   confirmLabel?: string;
   busyLabel?: string;
   action: () => Promise<void>;

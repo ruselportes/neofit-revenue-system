@@ -181,13 +181,18 @@ function ContactRow({ icon, label, value, url }: { icon: 'location-outline' | 'c
   );
 }
 
+/** The colour and label for each opening state. Any other state means the hours are not set yet. */
+const OPEN_STATE_LOOK: Record<string, { tone: string; label: string }> = {
+  open: { tone: colors.ok, label: 'Open now' },
+  closed: { tone: colors.danger, label: 'Closed now' },
+};
+
 /** The gym's hours with an Open now / Closed now label, and its contact details. */
 export function GymCard({ info, now = new Date() }: { info: GymInfo; now?: Date }) {
   const [week, setWeek] = useState(false);
   const status = openStatus(info.hours, now);
   const today = info.hours.find((h) => h.day === now.getDay());
-  const tone = status.state === 'open' ? colors.ok : status.state === 'closed' ? colors.danger : colors.muted;
-  const label = status.state === 'open' ? 'Open now' : status.state === 'closed' ? 'Closed now' : 'Hours coming soon';
+  const { tone, label } = OPEN_STATE_LOOK[status.state] ?? { tone: colors.muted, label: 'Hours coming soon' };
   const detail =
     status.state === 'open' ? `Until ${status.until}` : status.state === 'closed' ? (status.next ? `Opens ${status.next}` : '') : 'Ask at the front desk.';
   const hasContact = info.address || info.phone || info.email || info.facebookUrl;

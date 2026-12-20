@@ -102,6 +102,9 @@ export function Body({ children, muted, strong }: { children: ReactNode; muted?:
   return <Text style={[styles.body, muted && styles.muted, strong && { fontWeight: '700' }]}>{children}</Text>;
 }
 
+/** The colour of the busy animation inside each kind of button. */
+const BUSY_COLOR = { primary: colors.accentText, secondary: colors.text, danger: colors.danger };
+
 export function Button({
   title,
   onPress,
@@ -140,7 +143,7 @@ export function Button({
       ]}
     >
       {busy ? (
-        <BusyBars color={kind === 'primary' ? colors.accentText : kind === 'danger' ? colors.danger : colors.text} />
+        <BusyBars color={BUSY_COLOR[kind]} />
       ) : (
         <Text
           style={[
@@ -206,8 +209,10 @@ export function Field({ label, error, secureTextEntry, ...input }: { label: stri
   );
 }
 
+const NOTICE_COLOR = { error: colors.danger, warn: colors.warn, ok: colors.ok, info: colors.muted };
+
 export function Notice({ kind = 'info', children }: { kind?: 'info' | 'error' | 'warn' | 'ok'; children: ReactNode }) {
-  const color = kind === 'error' ? colors.danger : kind === 'warn' ? colors.warn : kind === 'ok' ? colors.ok : colors.muted;
+  const color = NOTICE_COLOR[kind];
   return (
     <View
       accessibilityRole={kind === 'error' ? 'alert' : undefined}
@@ -218,8 +223,10 @@ export function Notice({ kind = 'info', children }: { kind?: 'info' | 'error' | 
   );
 }
 
+const BADGE_COLOR = { ok: colors.ok, warn: colors.warn, bad: colors.danger, info: colors.muted };
+
 export function Badge({ text, tone = 'info' }: { text: string; tone?: 'ok' | 'warn' | 'bad' | 'info' }) {
-  const color = tone === 'ok' ? colors.ok : tone === 'warn' ? colors.warn : tone === 'bad' ? colors.danger : colors.muted;
+  const color = BADGE_COLOR[tone];
   return (
     <View style={[styles.badge, { backgroundColor: tint(color, 0.15) }]}>
       <Text style={{ color, fontSize: 11, fontWeight: '800', letterSpacing: 0.4, textTransform: 'uppercase' }}>{text}</Text>
@@ -515,12 +522,18 @@ export function Row({ children, between = true }: { children: ReactNode; between
 }
 
 export function StatusTone(status: string): 'ok' | 'warn' | 'bad' | 'info' {
-  return status === 'Active' ? 'ok' : status === 'Expiring Soon' ? 'warn' : status === 'Expired' ? 'bad' : 'info';
+  if (status === 'Active') return 'ok';
+  if (status === 'Expiring Soon') return 'warn';
+  if (status === 'Expired') return 'bad';
+  return 'info';
 }
 
 /** The colour that goes with a membership status: green when active, amber when expiring, red when expired. */
 export function statusColor(status: string): string {
-  return status === 'Active' ? colors.accent : status === 'Expiring Soon' ? colors.warn : status === 'Expired' ? colors.danger : colors.muted;
+  if (status === 'Active') return colors.accent;
+  if (status === 'Expiring Soon') return colors.warn;
+  if (status === 'Expired') return colors.danger;
+  return colors.muted;
 }
 
 const styles = StyleSheet.create({

@@ -32,6 +32,25 @@ export interface DayTotal {
 
 const MAX_ENTRIES_PER_REQUEST = 200;
 
+/** Adds up amounts; an entry without an amount counts as 0. */
+function sumAmounts(entries: ReadonlyArray<{ amount: number | null }>): number {
+  let total = 0;
+  for (const entry of entries) total += entry.amount ?? 0;
+  return total;
+}
+
+/** An entry typed by hand has no scanned text; a scanned one keeps the text it was read from. */
+function toRow(entry: CloudEntry): LogbookRow {
+  return {
+    id: entry.id,
+    uploadId: entry.uploadId,
+    name: entry.name,
+    amount: entry.amount,
+    source: entry.originalText.trim() === '' ? 'manual' : 'scan',
+    createdAt: entry.createdAt,
+  };
+}
+
 /**
  * The synchronized logbook (SDD Section 4.9). Reads pages from the cloud with a 60-second
  * cache, corrects them, recomputes each page's totals, and mirrors added or edited entries
@@ -85,17 +104,8 @@ export class LogbookService implements ILogbookRecords {
     this.requireDate(date);
     const uploads = await this.cloud.uploads({ start: date, end: date });
     const entries = await this.cloud.entriesOfUploads(uploads.map((u) => u.id));
-    const rows = entries
-      .map((e): LogbookRow => ({
-        id: e.id,
-        uploadId: e.uploadId,
-        name: e.name,
-        amount: e.amount,
-        source: e.originalText.trim() === '' ? 'manual' : 'scan',
-        createdAt: e.createdAt,
-      }))
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-    return { date, count: rows.length, total: rows.reduce((s, r) => s + (r.amount ?? 0), 0), entries: rows };
+    const rows = entries.map(toRow).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    return { date, count: rows.length, total: sumAmounts(rows), entries: rows };
   }
 
   /** The total of every day of the month that has entries, for the calendar. */
@@ -135,7 +145,7 @@ export class LogbookService implements ILogbookRecords {
       date,
       staffId: await this.cloud.ownerId(),
       totalEntries: entries.length,
-      totalAmount: entries.reduce((s, e) => s + (e.amount ?? 0), 0),
+      totalAmount: sumAmounts(entries),
     };
     const created = await this.cloud.createUpload(upload, entries);
     for (const e of created) this.mirror(e, date);
@@ -151,14 +161,7 @@ export class LogbookService implements ILogbookRecords {
     await this.recompute(upload.id);
     this.mirror(updated, upload.date);
     this.clearCache();
-    return {
-      id: updated.id,
-      uploadId: updated.uploadId,
-      name: updated.name,
-      amount: updated.amount,
-      source: updated.originalText.trim() === '' ? 'manual' : 'scan',
-      createdAt: updated.createdAt,
-    };
+    return toRow(updated);
   }
 
   /** Deletes an entry. A page left without entries is deleted too. */
@@ -193,7 +196,7 @@ export class LogbookService implements ILogbookRecords {
       this.backup.removeUpload(uploadId);
       return;
     }
-    await this.cloud.updateUploadTotals(uploadId, entries.length, entries.reduce((s, e) => s + (e.amount ?? 0), 0));
+    await this.cloud.updateUploadTotals(uploadId, entries.length, sumAmounts(entries));
   }
 
   private mirror(e: CloudEntry, date: string): void {
