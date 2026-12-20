@@ -60,6 +60,10 @@ export class LogbookService implements ILogbookRecords {
   static readonly CACHE_MS = 60_000;
 
   private cache = new Map<string, { at: number; records: LogbookRecord[] }>();
+  /** Reads from the cloud that are running now. A second screen asking for the same range waits for the same answer. */
+  private inflight = new Map<string, Promise<LogbookRecord[]>>();
+  /** Counts clearCache calls: a read that started before a correction must not put its older figures in the cache. */
+  private version = 0;
   private stale = false;
 
   constructor(
@@ -75,6 +79,8 @@ export class LogbookService implements ILogbookRecords {
 
   clearCache(): void {
     this.cache.clear();
+    this.inflight.clear();
+    this.version += 1;
   }
 
   // ---- Reading ----
@@ -86,11 +92,29 @@ export class LogbookService implements ILogbookRecords {
     const now = this.clock.now().getTime();
     if (hit && now - hit.at < LogbookService.CACHE_MS) return hit.records;
 
+    // Several screens (or one screen asking many times) can arrive while the cloud is still answering: they share one read.
+    const running = this.inflight.get(key);
+    if (running) return running;
+    const version = this.version;
+    const read = this.readFromCloud(range, key, hit, now, version).finally(() => {
+      if (this.inflight.get(key) === read) this.inflight.delete(key);
+    });
+    this.inflight.set(key, read);
+    return read;
+  }
+
+  private async readFromCloud(
+    range: DateRange,
+    key: string,
+    hit: { at: number; records: LogbookRecord[] } | undefined,
+    now: number,
+    version: number,
+  ): Promise<LogbookRecord[]> {
     try {
       const uploads = await this.cloud.uploads(range);
       const entries = await this.cloud.entriesOfUploads(uploads.map((u) => u.id));
       const records = this.toRecords(uploads, entries);
-      this.cache.set(key, { at: now, records });
+      if (version === this.version) this.cache.set(key, { at: now, records });
       this.stale = false;
       return records;
     } catch (err) {

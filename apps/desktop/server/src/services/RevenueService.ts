@@ -74,10 +74,8 @@ export class RevenueService {
     if (!Number.isInteger(year) || year < 2000 || year > 2100) throw new ValidationError('Invalid year.');
     if (!Number.isInteger(month) || month < 1 || month > 12) throw new ValidationError('Invalid month.');
 
-    const [comparison, yearTotal] = await Promise.all([
-      this.engine.compareWithPrevious(year, month),
-      this.engine.year(year),
-    ]);
+    // One pass: the data is asked for once and each month is worked out once (this used to be 14 separate months).
+    const { comparison, yearTotal } = await this.engine.report(year, month);
     const { current, previous } = comparison;
     return {
       logbookStale: this.logbook?.isStale?.() ?? false,
