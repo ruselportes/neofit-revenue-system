@@ -56,7 +56,7 @@ export default function MemberForm({ member, rates, onClose, onSaved }: { member
         onSaved(`${name} was updated.`);
       } else {
         const result = await api.members.create({ ...details, joinedDate: joined, ...optionalAmount(amount) });
-        onSaved(`${name} was added as ${result.member.memberId}. Receipt ${result.payment.receiptNo}.`);
+        onSaved(`${cleanedName} was added as ${result.member.memberId}. Receipt ${result.payment.receiptNo}.`);
       }
     } catch (err) {
       setError(messageOf(err));
