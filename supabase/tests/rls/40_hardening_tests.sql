@@ -46,4 +46,23 @@ do $$ begin
   perform t.logout();
   perform t.eq((select count(*) from public.profiles where role = 'staff' and email = 'a@neofit.test'), 1, 'staff made with the staff role in app metadata still get a profile');
 end $$;
+
+-- Migration 0010: no ".." in photo file names or photo paths. Storage accepted the name "<own id>/../<other id>/x.jpg"
+-- (found by running the storage check against the real project): its first folder is the uploader's own, so the rule let
+-- it in, and a client that tidies ".." away would then reach another folder.
+do $$ begin
+  insert into storage.buckets (id, name, public) values ('avatars', 'avatars', false) on conflict do nothing;
+  perform t.login('m1');
+  perform t.denied('insert into storage.objects (bucket_id, name) values (''avatars'', auth.uid()::text || ''/../'' || gen_random_uuid()::text || ''/x.jpg'')', 'a file name that climbs out of the folder with ".." is refused');
+  perform t.denied('insert into storage.objects (bucket_id, name) values (''avatars'', auth.uid()::text || ''/./x.jpg'')', 'a file name with a "." folder is refused');
+  perform t.denied('insert into storage.objects (bucket_id, name) values (''avatars'', auth.uid()::text || ''//x.jpg'')', 'a file name with an empty folder is refused');
+  perform t.rows('insert into storage.objects (bucket_id, name) values (''avatars'', auth.uid()::text || ''/1767225600000.jpg'')', 1, 'a normal photo file name is still accepted');
+  perform t.denied('update public.member_accounts set avatar_path = auth.uid()::text || ''/../'' || gen_random_uuid()::text || ''/x.jpg'' where user_id = auth.uid()', 'a photo path with ".." is refused');
+  perform t.denied('update public.member_accounts set avatar_path = auth.uid()::text || ''//x.jpg'' where user_id = auth.uid()', 'a photo path with an empty folder is refused');
+  perform t.rows('update public.member_accounts set avatar_path = auth.uid()::text || ''/1767225600001.jpg'' where user_id = auth.uid()', 1, 'a normal photo path is accepted');
+  perform t.logout();
+  perform t.login('staffa');
+  perform t.denied('update public.profiles set avatar_path = auth.uid()::text || ''/../'' || gen_random_uuid()::text || ''/x.jpg'' where id = auth.uid()', 'a staff photo path with ".." is refused');
+  perform t.logout();
+end $$;
 do $$ begin raise notice 'ALL HARDENING CHECKS PASSED'; end $$;
