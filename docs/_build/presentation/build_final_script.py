@@ -128,7 +128,8 @@ CHECKLIST = [
     "A printed sample logbook page with clear handwriting, one amount that is not a rate (75) and one name written twice.",
     "A member on the desktop whose plan ends soon, linked to the member account on phone 2.",
     "Test accounts and sample data only. Never show real member names or passwords on the projector.",
-    "The backup screen recording of the whole demo on the laptop, ready to play.",
+    "The backup video NeoFit-Demo-Backup.mp4 (in the final-defense folder, 2:46) copied to the laptop and opened once, "
+    "so it plays without the internet.",
 ]
 
 DEMO = [
@@ -166,11 +167,23 @@ BACKUP = [
     ("No internet in the room", "Use the mobile hotspot. If there is still no connection, do step 3 (offline scan) first and "
      "say the page will sync later; show the desktop's own data, which works offline."),
     ("The AI reads badly or is slow", "Say that every row is checked by a person before saving; fix the rows live. If it takes "
-     "more than 30 seconds, switch to the offline reader or play that part of the recording."),
+     "more than 30 seconds, switch to the offline reader or play the video from 0:06."),
     ("No AI scans left today", "Show the counter as a feature (the free quota), then scan offline with ML Kit."),
     ("The member phone does not update", "Pull down to refresh; wait a few seconds for the desktop to sync. If it still does "
-     "not update, show it in the recording."),
-    ("A device or the projector fails", "Play the backup screen recording and narrate it."),
+     "not update, play the video from 2:10."),
+    ("A device or the projector fails", "Play the backup video and narrate it. To show one step only, jump to its start time "
+     "(see Backup video below)."),
+]
+
+# Start of each step in docs/presentation/final-defense/NeoFit-Demo-Backup.mp4.
+VIDEO_STEPS = [
+    ("0:06", "Scan today's page", "Staff signs in, photographs the page; Gemini reads it; DUP and AMOUNT? flags."),
+    ("0:32", "Review and save", "75 changed to 70, the repeated Ian deleted; total ₱1,300."),
+    ("0:39", "No internet", "Saved offline, History shows 1 page waiting; back online, Upload waiting pages, synced."),
+    ("1:04", "Renew at the desk", "Staff renew Rose Garcia on the phone Members tab; receipt number; plan ends Jan 25."),
+    ("1:22", "Owner's revenue", "Owner dashboard, Revenue history, the page's entries scanned by Ana Reyes."),
+    ("1:43", "Desktop records", "Desktop sign-in, Dashboard, Logbook with today's scans, Members, Revenue."),
+    ("2:10", "The member sees it", "Rose signs in: new end date and days left, notifications, Payments, receipt."),
 ]
 
 QUESTIONS = [
@@ -326,6 +339,16 @@ for title, who, steps, expected in DEMO:
     r.font.color.rgb = RGBColor.from_string("08694F"); p.add_run(expected)
 doc.add_paragraph("If something goes wrong", style="Heading 2")
 table([["Problem", "What to do"]] + [[a, b] for a, b in BACKUP], [Inches(2.0), Inches(4.5)])
+
+doc.add_paragraph("Backup video", style="Heading 2")
+doc.add_paragraph("NeoFit-Demo-Backup.mp4 (2:46, 1080p, no sound, captions on screen) shows the same day at NeoFit in seven "
+                  "steps. It was recorded on a test setup with sample data and test accounts: the phone app ran in a "
+                  "browser, the camera showed a printed-style sample page, and Gemini read it for real. Rayla plays it; the "
+                  "narrator talks over it. Say so if the panel asks: “This is a recording of the system on test data.”")
+doc.add_paragraph("In the video the staff member renews the member on the phone; in the live demo the desktop renews. Both "
+                  "are real ways to renew, and both save a payment with its own receipt number.")
+table([["Starts at", "Step", "What it shows"]] + [[a, b, c] for a, b, c in VIDEO_STEPS],
+      [Inches(0.9), Inches(1.6), Inches(4.0)])
 
 doc.add_paragraph("Expected questions", style="Heading 1")
 doc.add_paragraph("Short answers to the questions the panel is most likely to ask, with who answers each one.")
