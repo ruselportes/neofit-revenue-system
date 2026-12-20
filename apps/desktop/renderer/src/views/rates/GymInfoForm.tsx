@@ -23,6 +23,7 @@ export default function GymInfoForm() {
   const [form, setForm] = useState<Omit<GymInfo, 'updatedAt'> | null>(null);
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string }>();
   const [busy, setBusy] = useState(false);
+  const [hoursSaved, setHoursSaved] = useState(false);
 
   useEffect(() => {
     if (loaded.data) setForm({ ...loaded.data, hours: startingHours(loaded.data.hours) });
@@ -35,7 +36,7 @@ export default function GymInfoForm() {
     setForm({ ...form, hours: form.hours.map((h) => (h.day === day ? { ...h, ...change } : h)) });
   const setField = (key: 'address' | 'phone' | 'email' | 'facebookUrl' | 'note', value: string) => setForm({ ...form, [key]: value });
   // Hours that were never saved start from the defaults above; the caption asks the admin to check them.
-  const hoursNotSet = !!loaded.data && loaded.data.hours.length === 0;
+  const hoursNotSet = !hoursSaved && !!loaded.data && loaded.data.hours.length === 0;
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -44,6 +45,7 @@ export default function GymInfoForm() {
     try {
       const saved = await api.cloud.saveGymInfo(form);
       setForm({ ...saved, hours: startingHours(saved.hours) });
+      setHoursSaved(true);
       setMessage({ kind: 'ok', text: 'Saved. Members see it the next time they open Home.' });
     } catch (err) {
       setMessage({ kind: 'error', text: messageOf(err) });
