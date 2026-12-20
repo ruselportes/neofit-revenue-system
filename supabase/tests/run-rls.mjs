@@ -45,6 +45,7 @@ const script = [
   readFileSync(join(here, '..', 'migrations', '0007_member_email_change.sql'), 'utf8'),
   readFileSync(join(here, '..', 'migrations', '0003_gym_info.sql'), 'utf8'),
   readFileSync(join(here, '..', 'migrations', '0008_limit_member_text_and_gym_info_grants.sql'), 'utf8'),
+  readFileSync(join(here, '..', 'migrations', '0009_profile_only_with_app_role.sql'), 'utf8'),
   sql('rls/10_rls_tests.sql'),
   sql('rls/20_profile_tests.sql'),
   sql('rls/30_staff_member_tests.sql'),

@@ -19,10 +19,15 @@ rates, and every Row-Level Security policy of Table 11.0.
 ## 3. Create the owner account
 
 1. **Authentication > Users > Add user:** create the owner (email and password, confirm the email).
-2. A trigger creates the profile as **staff**. Promote it in the SQL editor:
+2. A sign-in account gets a profile only when it carries a role in app metadata (migration 0009), so a new dashboard user has none yet.
+   Make the owner's profile in the SQL editor:
 
    ```sql
-   update public.profiles set role = 'owner' where email = 'owner@yourgym.com';
+   update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"owner"}'::jsonb where email = 'owner@yourgym.com';
+   insert into public.profiles (id, email, full_name, role)
+   select id, email, coalesce(nullif(raw_user_meta_data ->> 'full_name', ''), email), 'owner'
+   from auth.users where email = 'owner@yourgym.com'
+   on conflict (id) do update set role = 'owner';
    ```
 
 3. Staff accounts are added by the owner from the desktop **Staff** page or the phone's **Staff** tab (the

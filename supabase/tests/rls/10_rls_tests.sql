@@ -77,9 +77,10 @@ insert into t.ids values
 
 -- Profile trigger
 insert into auth.users (id, email, raw_app_meta_data) values (t.id('owner'), 'owner@neofit.test', '{"role":"owner"}');
-insert into auth.users (id, email) values (t.id('staffa'), 'a@neofit.test'), (t.id('staffb'), 'b@neofit.test'), (t.id('disabled'), 'd@neofit.test');
+-- Staff accounts are made by the owner's staff-access function, which sets the role in app metadata.
+insert into auth.users (id, email, raw_app_meta_data) values (t.id('staffa'), 'a@neofit.test', '{"role":"staff"}'), (t.id('staffb'), 'b@neofit.test', '{"role":"staff"}'), (t.id('disabled'), 'd@neofit.test', '{"role":"staff"}');
 -- Tries to make itself an owner through the editable user metadata:
-insert into auth.users (id, email, raw_user_meta_data) values (t.id('evil'), 'evil@neofit.test', '{"role":"owner","full_name":"Evil"}');
+insert into auth.users (id, email, raw_app_meta_data, raw_user_meta_data) values (t.id('evil'), 'evil@neofit.test', '{"role":"staff"}', '{"role":"owner","full_name":"Evil"}');
 
 -- Members: the desktop publishes the row first, then the invite creates the account.
 insert into public.member_accounts (id, member_id, name, email, plan, status, expiry_date) values

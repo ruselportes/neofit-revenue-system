@@ -27,4 +27,23 @@ do $$ begin
   perform t.logout();
 end $$;
 
+
+-- Migration 0009: a sign-in account gets a profile only when the owner's function (or the SQL editor) sets a role in app
+-- metadata. A stranger who registers themselves, if sign-up were ever switched on by mistake, gets no profile and so
+-- no staff rights. They can only put values in user_metadata, which the database never trusts.
+insert into t.ids values ('stranger', gen_random_uuid()), ('stranger2', gen_random_uuid()), ('addedowner', gen_random_uuid());
+insert into auth.users (id, email) values (t.id('stranger'), 'stranger@neofit.test');
+insert into auth.users (id, email, raw_user_meta_data) values (t.id('stranger2'), 'stranger2@neofit.test', '{"role":"owner","full_name":"Stranger"}');
+insert into auth.users (id, email, raw_app_meta_data) values (t.id('addedowner'), 'addedowner@neofit.test', '{"role":"owner"}');
+do $$ begin
+  perform t.eq((select count(*) from public.profiles where id = t.id('stranger')), 0, 'a self-registered account gets no profile');
+  perform t.eq((select count(*) from public.profiles where id = t.id('stranger2')), 0, 'a self-registered account that types "owner" into user_metadata gets no profile');
+  perform t.eq((select count(*) from public.profiles where id = t.id('addedowner') and role = 'owner'), 1, 'an account made with the owner role in app metadata is an owner');
+  perform t.login('stranger');
+  perform t.eq(t.count('select 1 from public.staff_members'), 0, 'the stranger sees no member in the staff view');
+  perform t.eq(t.count('select 1 from public.logbook_uploads'), 0, 'the stranger sees no logbook page');
+  perform t.eq(t.count('select 1 from public.profiles'), 0, 'the stranger sees no profile');
+  perform t.logout();
+  perform t.eq((select count(*) from public.profiles where role = 'staff' and email = 'a@neofit.test'), 1, 'staff made with the staff role in app metadata still get a profile');
+end $$;
 do $$ begin raise notice 'ALL HARDENING CHECKS PASSED'; end $$;

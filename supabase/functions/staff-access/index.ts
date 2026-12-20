@@ -1,7 +1,7 @@
 // Edge Function: staff-access. Called by the owner from the desktop or the phone, with the owner's session.
 //   add:    creates a staff sign-in account (already confirmed) and emails a sign-in code. The staff member signs in with
 //           the code and creates their own password, so the owner never knows it. The profile is made by the
-//           handle_new_user trigger with the role "staff".
+//           handle_new_user trigger with the role "staff" (taken from app_metadata, migration 0009).
 //   resend: emails a new sign-in code to an active staff account (a lost code or a forgotten password).
 // Disabling and enabling an account need no function: the owner updates profiles.is_active, which RLS allows.
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -68,6 +68,9 @@ Deno.serve(async (req) => {
   const created = await admin.auth.admin.createUser({
     email: request.email,
     email_confirm: true,
+    // The role goes in app metadata, which only this function can set: the database makes a profile only for an account
+    // that carries one (migration 0009), so nobody can become staff by registering themselves.
+    app_metadata: { role: 'staff' },
     user_metadata: { full_name: request.fullName },
   });
   if (created.error) {
