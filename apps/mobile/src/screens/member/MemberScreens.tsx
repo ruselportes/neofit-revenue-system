@@ -10,7 +10,7 @@ import type { MemberStackParams } from '../../navigation/types';
 import { notify } from '../../platform/confirm';
 import { useAvatarUrls } from '../../ProfilePhoto';
 import { messageOf, useAsync, useAuthState, useServices } from '../../state';
-import { Badge, Body, Button, Card, GroupHeader, Loading, Notice, Row, Screen, StatusTone, Title, colors, statusColor } from '../../ui';
+import { Badge, Body, Button, Card, GroupHeader, Loading, Notice, Row, Screen, statusTone, Title, colors, statusColor } from '../../ui';
 import { Bell, GymCard, NewsCard, PaymentRow, PeriodSwitch, RateCard, Ticket, TicketLine } from './parts';
 import type { AnnouncementRow } from '../../cloud/types';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -88,7 +88,7 @@ export function MemberHomeScreen() {
           <View style={{ flex: 1, gap: 4, alignItems: 'flex-start' }}>
             <Text accessibilityRole="header" numberOfLines={2} style={{ color: colors.text, fontSize: 21, fontWeight: '900' }}>{account.name}</Text>
             <Text style={{ color: colors.muted, fontSize: 14, fontWeight: '700' }}>{account.memberId}</Text>
-            <Badge tone={StatusTone(status)} text={status} />
+            <Badge tone={statusTone(status)} text={status} />
           </View>
         </View>
         <View style={{ height: 1, backgroundColor: colors.border }} />

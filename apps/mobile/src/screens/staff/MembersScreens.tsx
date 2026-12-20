@@ -12,7 +12,7 @@ import { contactProblem } from '../../profileRules';
 import { messageOf, useAsync, useServices } from '../../state';
 import { splitPlan } from '../../memberView';
 import { Avatar, useAvatarUrls } from '../../ProfilePhoto';
-import { Badge, Body, Button, Card, EmptyState, Field, FilterChips, Label, Loading, Notice, Row, Screen, StatusTone, Title, colors } from '../../ui';
+import { Badge, Body, Button, Card, EmptyState, Field, FilterChips, Label, Loading, Notice, Row, Screen, statusTone, Title, colors } from '../../ui';
 
 type Nav = NativeStackNavigationProp<StaffMembersParams>;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -81,7 +81,7 @@ export function MemberListScreen() {
                 <View style={{ flex: 1, gap: 3 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                     <Text style={{ color: colors.text, fontSize: 16, fontWeight: '800', flexShrink: 1 }} numberOfLines={1}>{m.name}</Text>
-                    <Badge text={status} tone={StatusTone(status)} />
+                    <Badge text={status} tone={statusTone(status)} />
                   </View>
                   <Text style={{ color: colors.muted, fontSize: 13 }}>{m.memberId} · {splitPlan(m.plan).title}</Text>
                   <Text style={{ color: colors.muted, fontSize: 13 }}>Ends {shortDate(m.expiryDate)}</Text>
@@ -163,7 +163,7 @@ export function MemberDetailScreen() {
         <Avatar name={member.name} size={84} url={member.avatarPath ? photo.get(member.avatarPath) : null} />
         <Text accessibilityRole="header" style={{ color: colors.text, fontSize: 22, fontWeight: '900', textAlign: 'center' }}>{member.name}</Text>
         <Text style={{ color: colors.muted }}>{member.memberId}</Text>
-        <Badge text={status} tone={StatusTone(status)} />
+        <Badge text={status} tone={statusTone(status)} />
       </View>
 
       <Card>
