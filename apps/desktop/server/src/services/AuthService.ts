@@ -98,7 +98,8 @@ export class AuthService {
     const user = this.users.findById(Number(userId));
     if (!user) throw new UnauthorizedError('Sign in required.');
     if (typeof password !== 'string' || !(await this.hasher.verify(password, user.passwordHash))) {
-      throw new UnauthorizedError('The password is not correct.');
+      // Not 401: the sign-in is still good, and the app signs out on any 401.
+      throw new ValidationError('The password is not correct.');
     }
     const recoveryKey = generateKey();
     this.users.setRecoveryHash(user.id, await this.hasher.hash(normalizeKey(recoveryKey)));

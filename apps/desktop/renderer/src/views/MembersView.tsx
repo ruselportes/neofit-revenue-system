@@ -94,7 +94,7 @@ export default function MembersView({ autoOpenForm }: { autoOpenForm: boolean })
               ))}
               {members.data && shown.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="empty">
+                  <td colSpan={6} className="empty">
                     {members.data.length === 0 ? 'No members yet. Add the first one.' : 'No members match your search.'}
                   </td>
                 </tr>

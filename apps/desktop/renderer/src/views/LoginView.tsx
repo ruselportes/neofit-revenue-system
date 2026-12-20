@@ -5,7 +5,7 @@ import { Notice, PasswordInput, RecoveryKeyPanel } from '../components';
 import { messageOf } from '../state';
 import logoImg from '../assets/logo.png';
 
-type Mode = 'signin' | 'setup' | 'forgot' | 'key' | 'email';
+type Mode = 'signin' | 'setup' | 'forgot' | 'email';
 
 /** The heading, the line under it and the button of the main form. Any other mode uses the sign-in text. */
 const FORM_TEXT = {
@@ -125,7 +125,6 @@ export default function LoginView({ api, onSignedIn }: { api: Api; onSignedIn: (
     }
     const result = await (mode === 'setup' ? api.auth.setup(email, password, keep) : api.auth.resetPassword(email, recoveryKey, password, keep));
     setIssued(result);
-    setMode('key');
   };
 
   const submit = async (e: FormEvent) => {
@@ -217,7 +216,8 @@ export default function LoginView({ api, onSignedIn }: { api: Api; onSignedIn: (
     );
   }
 
-  if (mode === 'key' && issued) return <SaveKeyScreen recoveryKey={issued.recoveryKey} onDone={() => void finishSetup()} />;
+  // A new recovery key was issued (first setup or a reset): show it before anything else.
+  if (issued) return <SaveKeyScreen recoveryKey={issued.recoveryKey} onDone={() => void finishSetup()} />;
 
   const text = mode === 'setup' || mode === 'forgot' ? FORM_TEXT[mode] : FORM_TEXT.signin;
 
@@ -265,7 +265,7 @@ export default function LoginView({ api, onSignedIn }: { api: Api; onSignedIn: (
         {mode === 'setup' && canConnect && (
           <CloudLoginFields email={cloudEmail} password={cloudPassword} onEmail={setCloudEmail} onPassword={setCloudPassword} />
         )}
-        {canRemember && mode !== 'key' && <KeepSignedIn checked={remember} onChange={setRemember} />}
+        {canRemember && <KeepSignedIn checked={remember} onChange={setRemember} />}
         <button className="btn primary" disabled={busy}>
           {busy ? 'Please wait…' : text.button}
         </button>

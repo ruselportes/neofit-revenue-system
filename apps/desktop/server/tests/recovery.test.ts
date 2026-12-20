@@ -73,7 +73,9 @@ describe('recovery key', () => {
       expect((await api.request('POST', '/api/recovery-key', { password: ADMIN.password })).status).toBe(401); // no token
 
       const wrong = await api.request('POST', '/api/recovery-key', { password: 'not-the-password' }, login.body.token);
-      expect(wrong.status).toBe(401);
+      expect(wrong.status).toBe(400);
+      // A wrong password does not end the sign-in.
+      expect((await api.request('GET', '/api/session', undefined, login.body.token)).status).toBe(200);
 
       const first = await api.request('POST', '/api/recovery-key', { password: ADMIN.password }, login.body.token);
       expect(first.status).toBe(201);
