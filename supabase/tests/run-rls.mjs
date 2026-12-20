@@ -43,9 +43,12 @@ const script = [
   readFileSync(join(here, '..', 'migrations', '0005_staff_members.sql'), 'utf8'),
   readFileSync(join(here, '..', 'migrations', '0006_staff_see_member_photos.sql'), 'utf8'),
   readFileSync(join(here, '..', 'migrations', '0007_member_email_change.sql'), 'utf8'),
+  readFileSync(join(here, '..', 'migrations', '0003_gym_info.sql'), 'utf8'),
+  readFileSync(join(here, '..', 'migrations', '0008_limit_member_text_and_gym_info_grants.sql'), 'utf8'),
   sql('rls/10_rls_tests.sql'),
   sql('rls/20_profile_tests.sql'),
   sql('rls/30_staff_member_tests.sql'),
+  sql('rls/40_hardening_tests.sql'),
 ].join('\n;\n');
 
 const run = docker(['exec', '-i', NAME, 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q'], script);
@@ -56,7 +59,7 @@ for (const l of lines.filter((l) => /NOTICE:\s+(PASS|ALL)|ERROR|FAIL|DETAIL|CONT
 }
 cleanup();
 
-if (run.status !== 0 || !lines.some((l) => l.includes('ALL SECURITY CHECKS PASSED')) || !lines.some((l) => l.includes('ALL PROFILE CHECKS PASSED')) || !lines.some((l) => l.includes('ALL STAFF MEMBER CHECKS PASSED'))) {
+if (run.status !== 0 || !lines.some((l) => l.includes('ALL SECURITY CHECKS PASSED')) || !lines.some((l) => l.includes('ALL PROFILE CHECKS PASSED')) || !lines.some((l) => l.includes('ALL STAFF MEMBER CHECKS PASSED')) || !lines.some((l) => l.includes('ALL HARDENING CHECKS PASSED'))) {
   console.error(`\nSecurity tests FAILED (${passes.length} checks passed before the failure).`);
   process.exit(1);
 }
