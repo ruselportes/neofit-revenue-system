@@ -354,9 +354,9 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Title | Desktop Password Reset with the Recovery Key |
 | Requirement | FR-01 (UC-01) |
 | Preconditions | The administrator account has a saved recovery key. A second window or a saved sign-in from before the reset exists. |
-| Test Steps | 1. On the Login view click “Forgot password?”.<br>2. Enter the email address, the recovery key typed in lower case without dashes, and a new password.<br>3. Save the new key that is shown.<br>4. Try the old key again. |
+| Test Steps | 1. On the Login view click “Forgot password?”.<br>2. Enter the email address, the recovery key typed in lower case without dashes, and a new password.<br>3. Save the new key that is shown.<br>4. Try the old key again.<br>5. Sign in, click Recovery key in the sidebar and enter a wrong password, then the correct one. |
 | Test Data | Administrator email address; saved recovery key; new password |
-| Expected Result | The new password works and the old one does not. A new key is shown once. Every saved sign-in made before the reset is refused. The old key is refused. |
+| Expected Result | The new password works and the old one does not. A new key is shown once. Every saved sign-in made before the reset is refused. The old key is refused. In the sidebar, the wrong password shows an error and the administrator stays signed in; the correct one shows a new key once. |
 | Actual Result |  |
 | Status |  |
 
@@ -849,7 +849,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 | Preconditions | The administrator is signed in; the desktop is connected to the cloud database; no gym details have been saved yet. |
 | Test Steps | 1. Open Rates and look at Gym hours and contact for members.<br>2. Set Sunday to 7:00 AM to 12:00 PM and keep Monday to Saturday at 6:00 AM to 9:00 PM; enter the address, phone, email, Facebook link and note; click Save Gym Information.<br>3. Open Home on a member's phone.<br>4. Tick Closed for Sunday and save again. |
 | Test Data | Phone 0908 305 2660; Facebook link https://www.facebook.com/…; note “Closed on holidays.” |
-| Expected Result | The form first shows 6:00 AM to 9:00 PM for Monday to Saturday with Sunday closed and says the hours are not set yet. After saving, a message confirms it, and the member's gym card shows the saved hours and contact details. After the second save, Sunday shows Closed in the member's week. |
+| Expected Result | The form first shows 6:00 AM to 9:00 PM for Monday to Saturday with Sunday closed and says the hours are not set yet. After saving, a message confirms it, the not-set note is gone, and the member's gym card shows the saved hours and contact details. After the second save, Sunday shows Closed in the member's week. |
 | Actual Result |  |
 | Status |  |
 
