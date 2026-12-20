@@ -80,6 +80,14 @@ Deno.serve(async (req) => {
   const userId = created.data.user?.id;
   if (!userId) return json({ error: 'The account was not created.' }, 500);
 
+  // Make the profile here, with the service role, instead of relying on the database trigger: the sign-in service may add
+  // the app metadata in a second step, after the trigger has already run and seen no role. A profile made by the trigger
+  // (id already there) is fine too.
+  const made = await admin.from('profiles').insert({ id: userId, email: request.email, full_name: request.fullName, role: 'staff' });
+  if (made.error && made.error.code !== '23505') {
+    await admin.auth.admin.deleteUser(userId);
+    return json({ error: 'The staff account could not be set up. Try again.' }, 500);
+  }
   const { data: profile } = await admin.from('profiles').select('id').eq('id', userId).maybeSingle();
   if (!profile) {
     // The trigger did not make a staff profile, so this sign-in would open nothing: take it back.
