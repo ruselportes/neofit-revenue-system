@@ -76,7 +76,7 @@ The system will provide the following features to its target users:
   - **Renewal Reminders:** Sends a push notification 7, 3 and 1 day before the plan expires, reminding the member to renew at the front desk.
 - **User and Access Management Module Functionalities**
   - **User Authentication:** Requires the staff, the owner, the administrator and invited members to sign in.
-  - **Role-Based Access Control:** Limits features by role: the staff scan, review and add and renew members, the owner also sees revenue and manages staff, and a member sees only their own records.
+  - **Role-Based Access Control:** Limits features by role: the staff scan, review, and add and renew members; the owner scans, sees revenue and manages staff; the administrator manages members on the desktop; and a member sees only their own records.
   - **Staying Signed In:** Keeps users signed in when the application is closed or the phone has no signal at launch, and lets the administrator stay signed in on the gym's computer for 30 days.
   - **Password Recovery:** Lets the administrator reset a forgotten desktop password with a code emailed to the gym owner or, without internet, with a one-time recovery key; the staff, the owner and members set a new password with an emailed code.
   - **Data Protection:** Uses database row-level security and encrypted connections to protect the records.
