@@ -3,7 +3,8 @@
 Capstone project (IT 428), College of Computer Studies, Trinidad Municipal College. The panel approved this title (Option B) in October 2026.
 
 - **Project folder:** `C:\projects\neofit-revenue-system`
-- **GitHub repository:** `neofit-revenue-system`, to be created when development starts
+- **GitHub repository:** [ruselportes/neofit-revenue-system](https://github.com/ruselportes/neofit-revenue-system)
+- **Downloads:** the desktop installer is on the [releases page](https://github.com/ruselportes/neofit-revenue-system/releases/latest)
 
 ## Team
 
@@ -27,17 +28,33 @@ Capstone project (IT 428), College of Computer Studies, Trinidad Municipal Colle
 | Project Title Approval Form | Done | `docs/presentation/option-b/Project-Title-Approval-Form-Option-B.docx` |
 | Title hearing presentation (12 slides) | Done, chosen by the panel | `docs/presentation/option-b/Title-Presentation-Option-B.pptx` |
 | Presentation script | Done | `docs/presentation/option-b/Presentation-Script-Option-B.docx` |
-| Software Project Management Plan (SPMP) | Updated to the approved title and member access | `docs/SPMP.docx` (Markdown copy: `docs/SPMP.md`) |
-| Software Requirements Specification (SRS) | Updated to the approved title and member access | `docs/SRS.docx` (Markdown copy: `docs/SRS.md`) |
-| Software Design Description (SDD) | Updated to the approved title and member access; includes Section 5 (Human Interface Design) | `docs/SDD.docx` (Markdown copy: `docs/SDD.md`) |
-| Software Test Document (STD) | First draft (test cases TC-01 to TC-60) | `docs/STD.docx` (Markdown copy: `docs/STD.md`) |
-| Source code | Later | Development starts after the documents are approved; the code will live in this repository |
+| Software Project Management Plan (SPMP) | Done | `docs/SPMP.docx` (Markdown copy: `docs/SPMP.md`) |
+| Software Requirements Specification (SRS) | Done | `docs/SRS.docx` (Markdown copy: `docs/SRS.md`) |
+| Software Design Description (SDD) | Done, includes Section 5 (Human Interface Design) | `docs/SDD.docx` (Markdown copy: `docs/SDD.md`) |
+| Software Test Document (STD) | Written, test cases TC-01 to TC-75 | `docs/STD.docx` (Markdown copy: `docs/STD.md`) |
+| Source code | Built and released | `apps/`, `packages/`, `supabase/` |
 
 The approved scope has no attendance module and no online payment. The desktop app covers members, payments, rates, announcements, revenue and the logbook. Invited members get their own screens in the mobile app (membership, payments and receipts, rates and announcements, renewal reminders); the adviser approved this on 2026-10-24.
+
+## Source code
+
+The desktop app (Electron, React and a local SQLite database), the Android phone app (Expo and React Native) and the Supabase cloud share the business rules in `packages/core`. The code needs Node 22.
+
+```bash
+npm install
+npm run typecheck
+npm test
+```
+
+See [DEVELOPMENT.md](DEVELOPMENT.md) for how to run and package the applications, and [supabase/README.md](supabase/README.md) for the cloud setup.
 
 ## Folder layout
 
 ```
+apps/desktop/                             desktop app (server/, renderer/, electron/)
+apps/mobile/                              Android phone app for staff, the owner and members
+packages/core/                            business rules shared by both apps
+supabase/                                 database, security rules and Edge Functions
 docs/
   SPMP.docx, SPMP.md                     Software Project Management Plan (school template, Tahoma)
   SRS.docx, SRS.md                       Software Requirements Specification (14 use cases)
