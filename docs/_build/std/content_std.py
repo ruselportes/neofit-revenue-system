@@ -66,9 +66,9 @@ TC = [
      "After step 2 the dashboard opens without the password, after a short “Starting…” screen. The saved file is not readable as plain text. After step 4 the Login view opens."),
     ("Desktop Sign Out Cancels the Saved Sign-In", "FR-01", "UC-01",
      "The administrator is signed in with “Keep me signed in”.",
-     ["Click Sign out in the sidebar.", "Close and reopen the application."],
+     ["Click Sign out in the sidebar.", "Close and reopen the application.", "Enter a wrong password eight times, then the correct one.", "Wait 5 minutes and sign in with the correct password."],
      "Administrator account",
-     "The Login view opens and asks for the password. The saved sign-in file is deleted, and the earlier token is refused by the local API."),
+     "The Login view opens and asks for the password. The saved sign-in file is deleted, and the earlier token is refused by the local API. After eight wrong passwords even the correct one is refused with a message to wait; after 5 minutes it signs in."),
     ("Desktop Password Reset with the Recovery Key", "FR-01", "UC-01",
      "The administrator account has a saved recovery key. A second window or a saved sign-in from before the reset exists.",
      ["On the Login view click “Forgot password?”.", "Enter the email address, the recovery key typed in lower case without dashes, and a new password.", "Save the new key that is shown.", "Try the old key again.", "Sign in, click Recovery key in the sidebar and enter a wrong password, then the correct one."],
@@ -193,9 +193,9 @@ TC = [
      "The new member is Pending. The others are Expiring Soon, Expired and Active, following the status rules of the SDD."),
     ("Renew a Membership", "FR-08", "UC-08",
      "An active member's plan ends in 3 days; an expired member exists.",
-     ["Open Details of the active member and click Renew.", "Renew the expired member."],
+     ["Open Details of the active member and click Renew.", "Renew the expired member.", "Open the Renew dialog for a member in two windows, renew in the first, then renew in the second."],
      "Two test members",
-     "Each renewal records a new payment with a new receipt number. The active member's new period starts the day after the current one ends; the expired member's starts today."),
+     "Each renewal records a new payment with a new receipt number. The active member's new period starts the day after the current one ends; the expired member's starts today. The second window's renewal is refused and adds no second payment."),
     ("Delete a Member", "FR-08", "UC-08",
      "An invited member exists.",
      ["Click Delete on the member.", "Cancel, then delete again and confirm.", "Try to sign in on the phone as that member."],
@@ -434,7 +434,7 @@ DOC = []
 add = DOC.append
 
 add(("h1", "Overview"))
-add(("p", "This Software Test Document (STD) describes how the Revenue Collection and Monitoring System with AI-Integrated Logbook Scanning for NeoFit Fitness Gym will be tested. It states what will be tested and how, the environment and the tools, the roles and the schedule, the criteria for passing, and the test cases that verify the functional requirements FR-01 to FR-14 and the use cases UC-01 to UC-14 of the Software Requirements Specification (SRS), together with its performance requirements. The design that the tests check is described in the Software Design Description (SDD), and the schedule follows the Software Project Management Plan (SPMP)."))
+add(("p", "This Software Test Document (STD) describes how the Revenue Collection and Monitoring System with AI-Integrated Logbook Scanning for NeoFit Fitness Gym will be tested. It states what will be tested and how, the environment and the tools, the roles and the schedule, the criteria for passing, and the test cases that verify the functional requirements and use cases of the Software Requirements Specification (SRS), together with its performance requirements. The design that the tests check is described in the Software Design Description (SDD), and the schedule follows the Software Project Management Plan (SPMP)."))
 add(("p", "The test cases are written before the system is tested. Their actual results and pass or fail status are left empty and will be filled in when each test is run."))
 
 add(("h2", "System Overview"))
@@ -467,7 +467,7 @@ add(tab("schedule", "Test Schedule", [2.6, 1.7, 2.2], ["Test Phase", "Schedule",
 add(("h3", "Pass and Fail Criteria"))
 add(("p", "A test case passes when every expected result is observed; it fails when any expected result is not observed or an unexpected error appears, and the failure is recorded as a defect with its steps and severity. The system is accepted for deployment when the following criteria are met:"))
 add(("bullets", [
-    "All test cases of FR-01 to FR-14 pass, or the remaining failures are minor and accepted by NeoFit and the Project Manager.",
+    "All test cases of the functional requirements pass, or the remaining failures are minor and accepted by NeoFit and the Project Manager.",
     "No critical defect remains open: no lost page, no saved entry without confirmation, no invented amount, no payment counted twice, and no member able to see another member's records.",
     "The OCR accuracy and performance targets in Sections 2.1.1 and 2.1.2 are met.",
     "NeoFit's representative signs the Project Acceptance Form after the user acceptance test.",
@@ -529,8 +529,8 @@ FR_NAMES = ["User Authentication and Role-Based Access", "Logbook Page Capture",
             "Offline Queue and Synchronization", "Owner Revenue Monitoring", "Staff Account Management", "Member Management",
             "Rates and Announcements Management", "Logbook Management", "Revenue Analytics and Reports",
             "Member Sign-In and Membership Status", "Member Payment History and Receipts", "Membership Renewal Reminders"]
-add(tab("trace", "Requirements and Test Cases", [0.8, 2.9, 0.8, 2.0], ["FR", "Feature", "Use Case", "Test Cases"],
-        [[f"FR-{i:02d}", name, f"UC-{i:02d}", ranges(sorted(set(trace[f"FR-{i:02d}"])))] for i, name in enumerate(FR_NAMES, 1)]))
+add(tab("trace", "Requirements and Test Cases", [3.6, 2.9], ["Feature", "Test Cases"],
+        [[name, ranges(sorted(set(trace[f"FR-{i:02d}"])))] for i, name in enumerate(FR_NAMES, 1)]))
 add(("p", "The quality attributes of the SRS are tested as well: reliability (no lost pages, no payment counted twice, input rules), availability (offline scanning, staying signed in without signal), security (roles, Row-Level Security, the recovery key and the encrypted saved sign-in), maintainability (installation from the download page, over-the-air updates and desktop updates) and portability (Android 7.0 or later and Windows 10 or later)."))
 
 add(("h3", "OCR Accuracy Test"))
@@ -593,13 +593,13 @@ add(tab("tools", "Testing Tools", [1.8, 4.7], ["Tool", "Use"], [
 
 # ---------------- 3. Test Cases ----------------
 add(("h1", "Test Cases"))
-add(("p", "Each test case below gives its identifier, its title, the requirement and use case it verifies, the preconditions, the steps, the test data and the expected result. The Actual Result and Status rows are filled in when the test is run; Status is Pass or Fail."))
+add(("p", "Each test case below gives its identifier, its title, the requirement it verifies, the preconditions, the steps, the test data and the expected result. The Actual Result and Status rows are filled in when the test is run; Status is Pass or Fail."))
 for n, (title, fr, uc, pre, steps, data, exp) in enumerate(TC, 1):
     add(("h2", f"Test Case #{n}"))
     add(tab(f"tc{n}", f"{tc_id(n)} {title}", [1.6, 4.9], None, [
         ["Test Case ID", tc_id(n)],
         ["Title", title],
-        ["Requirement", f"{fr} ({uc})"],
+        ["Requirement", "; ".join(FR_NAMES[int(x.strip()[3:]) - 1] for x in fr.split(","))],
         ["Preconditions", pre],
         ["Test Steps", [f"{i}. {s}" for i, s in enumerate(steps, 1)]],
         ["Test Data", data],

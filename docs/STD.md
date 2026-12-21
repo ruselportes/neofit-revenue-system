@@ -8,7 +8,7 @@
 
 ## 1. Overview
 
-This Software Test Document (STD) describes how the Revenue Collection and Monitoring System with AI-Integrated Logbook Scanning for NeoFit Fitness Gym will be tested. It states what will be tested and how, the environment and the tools, the roles and the schedule, the criteria for passing, and the test cases that verify the functional requirements FR-01 to FR-14 and the use cases UC-01 to UC-14 of the Software Requirements Specification (SRS), together with its performance requirements. The design that the tests check is described in the Software Design Description (SDD), and the schedule follows the Software Project Management Plan (SPMP).
+This Software Test Document (STD) describes how the Revenue Collection and Monitoring System with AI-Integrated Logbook Scanning for NeoFit Fitness Gym will be tested. It states what will be tested and how, the environment and the tools, the roles and the schedule, the criteria for passing, and the test cases that verify the functional requirements and use cases of the Software Requirements Specification (SRS), together with its performance requirements. The design that the tests check is described in the Software Design Description (SDD), and the schedule follows the Software Project Management Plan (SPMP).
 
 The test cases are written before the system is tested. Their actual results and pass or fail status are left empty and will be filled in when each test is run.
 
@@ -58,7 +58,7 @@ The roles follow the SPMP. The Database & QA Lead prepares this document, runs t
 
 A test case passes when every expected result is observed; it fails when any expected result is not observed or an unexpected error appears, and the failure is recorded as a defect with its steps and severity. The system is accepted for deployment when the following criteria are met:
 
-- All test cases of FR-01 to FR-14 pass, or the remaining failures are minor and accepted by NeoFit and the Project Manager.
+- All test cases of the functional requirements pass, or the remaining failures are minor and accepted by NeoFit and the Project Manager.
 - No critical defect remains open: no lost page, no saved entry without confirmation, no invented amount, no payment counted twice, and no member able to see another member's records.
 - The OCR accuracy and performance targets in Sections 2.1.1 and 2.1.2 are met.
 - NeoFit's representative signs the Project Acceptance Form after the user acceptance test.
@@ -105,22 +105,22 @@ This section states the features that are tested and those that are not, the OCR
 
 Every functional requirement of the SRS is tested through its use case. The table below lists the test cases of each requirement; some test cases check more than one requirement.
 
-| FR | Feature | Use Case | Test Cases |
-|---|---|---|---|
-| FR-01 | User Authentication and Role-Based Access | UC-01 | TC-01 to TC-12, TC-50, TC-61 to TC-65, TC-67, TC-68, TC-75 |
-| FR-02 | Logbook Page Capture | UC-02 | TC-13 to TC-15 |
-| FR-03 | Hybrid AI OCR Extraction | UC-03 | TC-15 to TC-18 |
-| FR-04 | Entry Validation and Review | UC-04 | TC-19 to TC-21 |
-| FR-05 | Offline Queue and Synchronization | UC-05 | TC-22, TC-23 |
-| FR-06 | Owner Revenue Monitoring | UC-06 | TC-24 to TC-26, TC-73 |
-| FR-07 | Staff Account Management | UC-07 | TC-04, TC-12, TC-27, TC-65, TC-66 |
-| FR-08 | Member Management | UC-08 | TC-28 to TC-35, TC-70 to TC-72, TC-74, TC-75 |
-| FR-09 | Rates and Announcements Management | UC-09 | TC-36 to TC-39, TC-54, TC-55 |
-| FR-10 | Logbook Management | UC-10 | TC-40 to TC-43 |
-| FR-11 | Revenue Analytics and Reports | UC-11 | TC-44 to TC-46 |
-| FR-12 | Member Sign-In and Membership Status | UC-12 | TC-11, TC-47 to TC-55, TC-60 to TC-62, TC-68, TC-69, TC-74 |
-| FR-13 | Member Payment History and Receipts | UC-13 | TC-56, TC-57, TC-60 |
-| FR-14 | Membership Renewal Reminders | UC-14 | TC-52, TC-53, TC-58, TC-59 |
+| Feature | Test Cases |
+|---|---|
+| User Authentication and Role-Based Access | TC-01 to TC-12, TC-50, TC-61 to TC-65, TC-67, TC-68, TC-75 |
+| Logbook Page Capture | TC-13 to TC-15 |
+| Hybrid AI OCR Extraction | TC-15 to TC-18 |
+| Entry Validation and Review | TC-19 to TC-21 |
+| Offline Queue and Synchronization | TC-22, TC-23 |
+| Owner Revenue Monitoring | TC-24 to TC-26, TC-73 |
+| Staff Account Management | TC-04, TC-12, TC-27, TC-65, TC-66 |
+| Member Management | TC-28 to TC-35, TC-70 to TC-72, TC-74, TC-75 |
+| Rates and Announcements Management | TC-36 to TC-39, TC-54, TC-55 |
+| Logbook Management | TC-40 to TC-43 |
+| Revenue Analytics and Reports | TC-44 to TC-46 |
+| Member Sign-In and Membership Status | TC-11, TC-47 to TC-55, TC-60 to TC-62, TC-68, TC-69, TC-74 |
+| Member Payment History and Receipts | TC-56, TC-57, TC-60 |
+| Membership Renewal Reminders | TC-52, TC-53, TC-58, TC-59 |
 
 *Table 3.0 Requirements and Test Cases*
 
@@ -207,7 +207,7 @@ The tests run in the environment below. A separate Supabase project with test ac
 
 ## 3. Test Cases
 
-Each test case below gives its identifier, its title, the requirement and use case it verifies, the preconditions, the steps, the test data and the expected result. The Actual Result and Status rows are filled in when the test is run; Status is Pass or Fail.
+Each test case below gives its identifier, its title, the requirement it verifies, the preconditions, the steps, the test data and the expected result. The Actual Result and Status rows are filled in when the test is run; Status is Pass or Fail.
 
 
 ### 3.1. Test Case #1
@@ -216,7 +216,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-01 |
 | Title | Staff Sign-In and Staff Screens |
-| Requirement | FR-01 (UC-01) |
+| Requirement | User Authentication and Role-Based Access |
 | Preconditions | An active staff account exists in the cloud authentication service. The phone is online. |
 | Test Steps | 1. Open the mobile application and tap “Staff and owner sign in”.<br>2. Enter the staff email address and password.<br>3. Tap Sign In. |
 | Test Data | Active staff account A |
@@ -233,7 +233,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-02 |
 | Title | Owner Sign-In and Owner Screens |
-| Requirement | FR-01 (UC-01) |
+| Requirement | User Authentication and Role-Based Access |
 | Preconditions | An active owner account exists. The phone is online. |
 | Test Steps | 1. Open the staff and owner sign-in screen.<br>2. Enter the owner email address and password.<br>3. Tap Sign In. |
 | Test Data | Owner account |
@@ -250,7 +250,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-03 |
 | Title | Wrong Staff or Owner Password |
-| Requirement | FR-01 (UC-01) |
+| Requirement | User Authentication and Role-Based Access |
 | Preconditions | An active staff account exists. |
 | Test Steps | 1. Enter the staff email address with a wrong password and tap Sign In.<br>2. Enter an address that has no account and any password, and tap Sign In. |
 | Test Data | Active staff account A; wrong password; unknown address |
@@ -267,7 +267,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-04 |
 | Title | Disabled Staff Account Refused |
-| Requirement | FR-01, FR-07 (UC-01, UC-07) |
+| Requirement | User Authentication and Role-Based Access; Staff Account Management |
 | Preconditions | Staff account B has been disabled by the owner (Test Case #27). |
 | Test Steps | 1. Sign in on the phone with staff account B and the correct password. |
 | Test Data | Disabled staff account B |
@@ -284,7 +284,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-05 |
 | Title | Owner Changes Password and Profile |
-| Requirement | FR-01 (UC-01) |
+| Requirement | User Authentication and Role-Based Access |
 | Preconditions | The owner is signed in on the phone. |
 | Test Steps | 1. Open Settings, open Name, change it and save.<br>2. Open Password, enter a new password and save.<br>3. Sign out and sign in with the new password. |
 | Test Data | Owner account; new name; new password of at least 8 characters |
@@ -301,7 +301,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-06 |
 | Title | Desktop First-Run Setup and Recovery Key |
-| Requirement | FR-01 (UC-01) |
+| Requirement | User Authentication and Role-Based Access |
 | Preconditions | The desktop application is installed on a computer where it has never been opened. |
 | Test Steps | 1. Open the desktop application.<br>2. Enter an email address and a password of at least 8 characters and create the account.<br>3. Try to continue before ticking “I saved my recovery key”.<br>4. Copy or save the key, tick the box and continue. |
 | Test Data | Administrator email address and password |
@@ -318,7 +318,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-07 |
 | Title | Desktop Keep Me Signed In |
-| Requirement | FR-01 (UC-01) |
+| Requirement | User Authentication and Role-Based Access |
 | Preconditions | The administrator account exists. The desktop application is closed. |
 | Test Steps | 1. Open the application, sign in with “Keep me signed in on this computer” ticked.<br>2. Close the application fully and open it again.<br>3. Open the file neofit-session.bin in the application's data folder with a text editor.<br>4. Sign in again with the box unticked, close and reopen the application. |
 | Test Data | Administrator account |
@@ -335,11 +335,11 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-08 |
 | Title | Desktop Sign Out Cancels the Saved Sign-In |
-| Requirement | FR-01 (UC-01) |
+| Requirement | User Authentication and Role-Based Access |
 | Preconditions | The administrator is signed in with “Keep me signed in”. |
-| Test Steps | 1. Click Sign out in the sidebar.<br>2. Close and reopen the application. |
+| Test Steps | 1. Click Sign out in the sidebar.<br>2. Close and reopen the application.<br>3. Enter a wrong password eight times, then the correct one.<br>4. Wait 5 minutes and sign in with the correct password. |
 | Test Data | Administrator account |
-| Expected Result | The Login view opens and asks for the password. The saved sign-in file is deleted, and the earlier token is refused by the local API. |
+| Expected Result | The Login view opens and asks for the password. The saved sign-in file is deleted, and the earlier token is refused by the local API. After eight wrong passwords even the correct one is refused with a message to wait; after 5 minutes it signs in. |
 | Actual Result |  |
 | Status |  |
 
@@ -352,7 +352,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-09 |
 | Title | Desktop Password Reset with the Recovery Key |
-| Requirement | FR-01 (UC-01) |
+| Requirement | User Authentication and Role-Based Access |
 | Preconditions | The administrator account has a saved recovery key. A second window or a saved sign-in from before the reset exists. |
 | Test Steps | 1. On the Login view click “Forgot password?”.<br>2. Enter the email address, the recovery key typed in lower case without dashes, and a new password.<br>3. Save the new key that is shown.<br>4. Try the old key again.<br>5. Sign in, click Recovery key in the sidebar and enter a wrong password, then the correct one. |
 | Test Data | Administrator email address; saved recovery key; new password |
@@ -369,7 +369,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-10 |
 | Title | Recovery Key Lockout |
-| Requirement | FR-01 (UC-01) |
+| Requirement | User Authentication and Role-Based Access |
 | Preconditions | The administrator account exists. |
 | Test Steps | 1. On “Forgot password?” enter the correct email address and a wrong key five times.<br>2. Enter the correct key at once.<br>3. Enter a wrong email address with any key. |
 | Test Data | Five wrong keys; the correct key |
@@ -386,7 +386,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-11 |
 | Title | Phone Stays Signed In Without Signal |
-| Requirement | FR-01, FR-12 (UC-01, UC-12) |
+| Requirement | User Authentication and Role-Based Access; Member Sign-In and Membership Status |
 | Preconditions | Staff account A and member account M1 have each signed in once with a connection. |
 | Test Steps | 1. Close the application fully.<br>2. Turn on airplane mode and open the application.<br>3. Turn the connection back on and wait.<br>4. Repeat with the member account. |
 | Test Data | Staff account A; member account M1 |
@@ -403,7 +403,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-12 |
 | Title | Phone Signs Out When the Account Is Refused |
-| Requirement | FR-01, FR-07 (UC-01, UC-07) |
+| Requirement | User Authentication and Role-Based Access; Staff Account Management |
 | Preconditions | Staff account A is signed in on a phone that is offline. |
 | Test Steps | 1. While the phone is offline, the owner disables staff account A.<br>2. Turn the phone's connection back on, or bring the application back to the front. |
 | Test Data | Staff account A |
@@ -420,7 +420,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-13 |
 | Title | Capture a Page with the Camera |
-| Requirement | FR-02 (UC-02) |
+| Requirement | Logbook Page Capture |
 | Preconditions | The staff member is signed in and camera access is allowed. AI scans are left for the day. |
 | Test Steps | 1. Open Scan.<br>2. Keep today's date, align the page in the frame and tap the shutter. |
 | Test Data | Logbook page P1 (legible, 12 lines) |
@@ -437,7 +437,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-14 |
 | Title | Import from the Gallery and Select an Earlier Date |
-| Requirement | FR-02 (UC-02) |
+| Requirement | Logbook Page Capture |
 | Preconditions | The staff member is signed in and gallery access is allowed. |
 | Test Steps | 1. Open Scan and move the log date back two days.<br>2. Try to move the date past today.<br>3. Tap the gallery button and choose a photo of a page. |
 | Test Data | Photo of logbook page P2 |
@@ -454,7 +454,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-15 |
 | Title | Daily AI Scan Limit |
-| Requirement | FR-02, FR-03 (UC-02, UC-03) |
+| Requirement | Logbook Page Capture; Hybrid AI OCR Extraction |
 | Preconditions | Five online scans have been used since 8:00 AM. |
 | Test Steps | 1. Open Scan and capture a page while online.<br>2. Repeat after 8:00 AM the next day. |
 | Test Data | Any logbook page |
@@ -471,7 +471,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-16 |
 | Title | Online Reading with Gemini 2.5 Flash |
-| Requirement | FR-03 (UC-03) |
+| Requirement | Hybrid AI OCR Extraction |
 | Preconditions | The phone is online and AI scans are left. |
 | Test Steps | 1. Capture logbook page P1.<br>2. Wait for the review screen. |
 | Test Data | Page P1 and its manual transcription |
@@ -488,7 +488,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-17 |
 | Title | Offline Reading with ML Kit and Text Cleanup |
-| Requirement | FR-03 (UC-03) |
+| Requirement | Hybrid AI OCR Extraction |
 | Preconditions | The phone is in airplane mode. |
 | Test Steps | 1. Capture a page whose lines include “3. AJ – 60”, “Ian – 450 – G-Cash” and “P450.”. |
 | Test Data | Test page P3 with row numbers, payment tags and peso signs |
@@ -505,7 +505,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-18 |
 | Title | Unreadable Amount Left Blank |
-| Requirement | FR-03 (UC-03) |
+| Requirement | Hybrid AI OCR Extraction |
 | Preconditions | The phone is online or offline. |
 | Test Steps | 1. Capture a page with a line whose amount is smudged or missing. |
 | Test Data | Test page P4 with the line “Janice” and a smudged amount |
@@ -522,7 +522,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-19 |
 | Title | Amount Not in the Rate Table Flagged |
-| Requirement | FR-04 (UC-04) |
+| Requirement | Entry Validation and Review |
 | Preconditions | Entries have been extracted from a page. |
 | Test Steps | 1. Read a page that contains the amounts 70 and 75.<br>2. Look at the review screen. |
 | Test Data | Test page P5 with 70 and 75 |
@@ -539,7 +539,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-20 |
 | Title | Repeated Lines Flagged |
-| Requirement | FR-04 (UC-04) |
+| Requirement | Entry Validation and Review |
 | Preconditions | The phone is offline. |
 | Test Steps | 1. Read a page with the line “Rose – 90” written twice. |
 | Test Data | Test page P6 |
@@ -556,7 +556,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-21 |
 | Title | Edit, Delete, Add and Confirm Entries |
-| Requirement | FR-04 (UC-04) |
+| Requirement | Entry Validation and Review |
 | Preconditions | The review screen shows extracted entries. |
 | Test Steps | 1. Edit one amount, delete one row and add one row by hand.<br>2. Delete every name and tap Confirm and Save.<br>3. Restore the names, tap Confirm and Save, and confirm. |
 | Test Data | Entries of page P1 |
@@ -573,7 +573,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-22 |
 | Title | Save a Page While Online |
-| Requirement | FR-05 (UC-05) |
+| Requirement | Offline Queue and Synchronization |
 | Preconditions | A page has been confirmed and the phone is online. |
 | Test Steps | 1. Confirm and save the page.<br>2. Open History. |
 | Test Data | Page P1 |
@@ -590,7 +590,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-23 |
 | Title | Offline Queue and Later Synchronization |
-| Requirement | FR-05 (UC-05) |
+| Requirement | Offline Queue and Synchronization |
 | Preconditions | The phone is in airplane mode. |
 | Test Steps | 1. Confirm and save two pages.<br>2. Close the application, turn the connection on and open History.<br>3. Pull the list down to refresh twice. |
 | Test Data | Pages P2 and P3 |
@@ -607,7 +607,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-24 |
 | Title | Owner Dashboard Totals |
-| Requirement | FR-06 (UC-06) |
+| Requirement | Owner Revenue Monitoring |
 | Preconditions | Uploads exist for today, earlier this week, this month and this year. |
 | Test Steps | 1. Sign in as the owner and open Dashboard.<br>2. Add up the same uploads by hand. |
 | Test Data | Test uploads with known totals |
@@ -624,7 +624,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-25 |
 | Title | Owner Revenue History and Entries |
-| Requirement | FR-06 (UC-06) |
+| Requirement | Owner Revenue Monitoring |
 | Preconditions | Uploads from two staff accounts exist. |
 | Test Steps | 1. Open History as the owner.<br>2. Tap one upload. |
 | Test Data | Uploads by staff A and staff C |
@@ -641,7 +641,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-26 |
 | Title | Export Revenue Records as CSV |
-| Requirement | FR-06 (UC-06) |
+| Requirement | Owner Revenue Monitoring |
 | Preconditions | Uploads exist. |
 | Test Steps | 1. Open Settings and tap Export Reports (CSV).<br>2. Open the file in a spreadsheet. |
 | Test Data | Existing uploads |
@@ -658,7 +658,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-27 |
 | Title | Disable and Re-enable a Staff Account |
-| Requirement | FR-07 (UC-07) |
+| Requirement | Staff Account Management |
 | Preconditions | The owner is signed in; staff account B is active. |
 | Test Steps | 1. Open Staff, disable staff account B and confirm.<br>2. Re-enable the account. |
 | Test Data | Staff account B |
@@ -675,7 +675,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-28 |
 | Title | Add a Member with a Payment Receipt |
-| Requirement | FR-08 (UC-08) |
+| Requirement | Member Management |
 | Preconditions | The administrator is signed in to the desktop application. |
 | Test Steps | 1. Open Members and click Add New Member.<br>2. Enter a name, an email address, the plan Regular Plan - Monthly (No Treadmill) and today's start date; leave the contact number and photo empty.<br>3. Save. |
 | Test Data | Name “Ana Reyes”; email anareyes@example.com |
@@ -692,7 +692,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-29 |
 | Title | Member Name and Contact Number Rules |
-| Requirement | FR-08 (UC-08) |
+| Requirement | Member Management |
 | Preconditions | The member form is open. |
 | Test Steps | 1. Type “Ian3 Reyes!” in the name.<br>2. Save a name with one letter.<br>3. Type “0917abc1234” in the contact number.<br>4. Save a contact number with 6 digits, then one with 11 digits.<br>5. Save “Niño Peña” as the name. |
 | Test Data | Names and contact numbers listed in the steps |
@@ -709,7 +709,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-30 |
 | Title | Member Email Required and Unique |
-| Requirement | FR-08 (UC-08) |
+| Requirement | Member Management |
 | Preconditions | Member Ana Reyes exists with anareyes@example.com. |
 | Test Steps | 1. Save a new member without an email address.<br>2. Save a new member with anareyes@example.com. |
 | Test Data | Email addresses listed in the steps |
@@ -726,7 +726,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-31 |
 | Title | Future Start Date and Member Status |
-| Requirement | FR-08 (UC-08) |
+| Requirement | Member Management |
 | Preconditions | The member form is open. |
 | Test Steps | 1. Add a member whose plan starts in five days.<br>2. Check members whose plans end in three days, ended yesterday and end in a month. |
 | Test Data | Start date today + 5 days; existing test members |
@@ -743,11 +743,11 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-32 |
 | Title | Renew a Membership |
-| Requirement | FR-08 (UC-08) |
+| Requirement | Member Management |
 | Preconditions | An active member's plan ends in 3 days; an expired member exists. |
-| Test Steps | 1. Open Details of the active member and click Renew.<br>2. Renew the expired member. |
+| Test Steps | 1. Open Details of the active member and click Renew.<br>2. Renew the expired member.<br>3. Open the Renew dialog for a member in two windows, renew in the first, then renew in the second. |
 | Test Data | Two test members |
-| Expected Result | Each renewal records a new payment with a new receipt number. The active member's new period starts the day after the current one ends; the expired member's starts today. |
+| Expected Result | Each renewal records a new payment with a new receipt number. The active member's new period starts the day after the current one ends; the expired member's starts today. The second window's renewal is refused and adds no second payment. |
 | Actual Result |  |
 | Status |  |
 
@@ -760,7 +760,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-33 |
 | Title | Delete a Member |
-| Requirement | FR-08 (UC-08) |
+| Requirement | Member Management |
 | Preconditions | An invited member exists. |
 | Test Steps | 1. Click Delete on the member.<br>2. Cancel, then delete again and confirm.<br>3. Try to sign in on the phone as that member. |
 | Test Data | Invited test member |
@@ -777,7 +777,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-34 |
 | Title | Invite a Member to the Member Screens |
-| Requirement | FR-08 (UC-08) |
+| Requirement | Member Management |
 | Preconditions | A member with an email address exists and has not been invited. |
 | Test Steps | 1. Open Details and click Send Invite.<br>2. Click Send a new code later.<br>3. Disconnect the computer and try again. |
 | Test Data | Member M1 with a test inbox |
@@ -794,7 +794,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-35 |
 | Title | Desktop Dashboard Alerts |
-| Requirement | FR-08 (UC-08) |
+| Requirement | Member Management |
 | Preconditions | Members with expired and expiring plans exist, and entries were scanned today. |
 | Test Steps | 1. Open Dashboard. |
 | Test Data | Test members and today's uploads |
@@ -811,7 +811,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-36 |
 | Title | Edit, Reset and Publish Rates |
-| Requirement | FR-09 (UC-09) |
+| Requirement | Rates and Announcements Management |
 | Preconditions | The administrator is signed in; the computer is online. |
 | Test Steps | 1. Change the Regular No Treadmill monthly rate to 750 and click Save Rates.<br>2. Open Rates & News on a member's phone.<br>3. Click Reset Default and save.<br>4. Repeat the change while offline, then reconnect. |
 | Test Data | Rate 750 |
@@ -828,7 +828,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-37 |
 | Title | Post and Remove Announcements |
-| Requirement | FR-09 (UC-09) |
+| Requirement | Rates and Announcements Management |
 | Preconditions | The computer is online. |
 | Test Steps | 1. Post an announcement with a title and a message.<br>2. Remove it after confirming.<br>3. Disconnect and open Rates. |
 | Test Data | Title “Holiday hours on Nov 1–2” |
@@ -845,7 +845,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-38 |
 | Title | Set the Gym Hours and Contact Details |
-| Requirement | FR-09 (UC-09) |
+| Requirement | Rates and Announcements Management |
 | Preconditions | The administrator is signed in; the desktop is connected to the cloud database; no gym details have been saved yet. |
 | Test Steps | 1. Open Rates and look at Gym hours and contact for members.<br>2. Set Sunday to 7:00 AM to 12:00 PM and keep Monday to Saturday at 6:00 AM to 9:00 PM; enter the address, phone, email, Facebook link and note; click Save Gym Information.<br>3. Open Home on a member's phone.<br>4. Tick Closed for Sunday and save again. |
 | Test Data | Phone 0908 305 2660; Facebook link https://www.facebook.com/…; note “Closed on holidays.” |
@@ -862,7 +862,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-39 |
 | Title | Gym Information Rules |
-| Requirement | FR-09 (UC-09) |
+| Requirement | Rates and Announcements Management |
 | Preconditions | The administrator is on the Rates view with the gym details form. |
 | Test Steps | 1. Set Monday to close at 6:00 AM, the same time it opens, and save.<br>2. Fix Monday; enter the phone “09A8-305”, then a phone with 5 digits, and save each.<br>3. Fix the phone; enter the email “neofit@gym” and save.<br>4. Fix the email; enter the Facebook link “http://facebook.com/neofit” and save.<br>5. Send PUT /api/gym-info with only five days of hours. |
 | Test Data | Invalid values given in the steps |
@@ -879,7 +879,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-40 |
 | Title | View Logbook Entries by Date |
-| Requirement | FR-10 (UC-10) |
+| Requirement | Logbook Management |
 | Preconditions | Synchronized uploads exist; the computer is online. |
 | Test Steps | 1. Open Logbook and open the calendar.<br>2. Select a day with entries. |
 | Test Data | Test uploads |
@@ -896,7 +896,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-41 |
 | Title | Add, Edit and Delete Logbook Entries |
-| Requirement | FR-10 (UC-10) |
+| Requirement | Logbook Management |
 | Preconditions | A day with entries is selected. |
 | Test Steps | 1. Add two entries by hand.<br>2. Edit one amount.<br>3. Delete one entry.<br>4. Delete all entries for the date and confirm. |
 | Test Data | Two manual entries |
@@ -913,7 +913,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-42 |
 | Title | No Future Logbook Dates |
-| Requirement | FR-10 (UC-10) |
+| Requirement | Logbook Management |
 | Preconditions | The Logbook view is open on the current month. |
 | Test Steps | 1. Try to pick tomorrow in the date picker.<br>2. Try the next-month arrow.<br>3. Send an entry dated tomorrow to the local API. |
 | Test Data | Tomorrow's date |
@@ -930,7 +930,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-43 |
 | Title | Connect the Desktop to the Cloud |
-| Requirement | FR-10 (UC-10) |
+| Requirement | Logbook Management |
 | Preconditions | The installed application has no saved cloud connection. |
 | Test Steps | 1. Open Logbook.<br>2. Enter a wrong owner password and connect.<br>3. Enter the correct owner email address and password and connect. |
 | Test Data | Owner cloud account |
@@ -947,7 +947,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-44 |
 | Title | Revenue Reconciliation Counts Each Payment Once |
-| Requirement | FR-11 (UC-11) |
+| Requirement | Revenue Analytics and Reports |
 | Preconditions | On one day, member Ana Reyes paid ₱700 at the desk and the logbook page of that day has “Ana – 700”; another member paid ₱450 with no logbook line. |
 | Test Steps | 1. Open Revenue for the month.<br>2. Open the breakdown of that day.<br>3. Compare with a manual tally. |
 | Test Data | The payments and uploads in the preconditions |
@@ -964,7 +964,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-45 |
 | Title | Revenue Month Limits and Offline Revenue |
-| Requirement | FR-11 (UC-11) |
+| Requirement | Revenue Analytics and Reports |
 | Preconditions | Revenue is open on the current month. |
 | Test Steps | 1. Try the next-month arrow.<br>2. Disconnect the computer and reopen Revenue. |
 | Test Data | Current month |
@@ -981,7 +981,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-46 |
 | Title | Download the Word Revenue Report |
-| Requirement | FR-11 (UC-11) |
+| Requirement | Revenue Analytics and Reports |
 | Preconditions | Revenue data exists for the month. |
 | Test Steps | 1. Click Download Report.<br>2. Open the file in Microsoft Word. |
 | Test Data | Month with test data |
@@ -998,7 +998,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-47 |
 | Title | Member Sign-In with Email and Password |
-| Requirement | FR-12 (UC-12) |
+| Requirement | Member Sign-In and Membership Status |
 | Preconditions | Member M1 has been invited and has a password. |
 | Test Steps | 1. Open the application on the Member Sign In screen and sign in.<br>2. Sign in with a wrong password.<br>3. Sign in with an address that is not a member. |
 | Test Data | Member M1; wrong password; unknown address |
@@ -1015,7 +1015,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-48 |
 | Title | First Sign-In with an Email Code |
-| Requirement | FR-12 (UC-12) |
+| Requirement | Member Sign-In and Membership Status |
 | Preconditions | Member M2 has been invited and has never signed in. |
 | Test Steps | 1. Tap “Get an email code”, enter the address and tap Send Code.<br>2. Type the code and sign in.<br>3. Close the application on Create Your Password and reopen it.<br>4. Save a password of 7 characters, then one of 8 characters typed twice. |
 | Test Data | Member M2; emailed code |
@@ -1032,7 +1032,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-49 |
 | Title | Forgotten Password and Code Errors |
-| Requirement | FR-12 (UC-12) |
+| Requirement | Member Sign-In and Membership Status |
 | Preconditions | Member M1 has a password. |
 | Test Steps | 1. Ask for a code, then ask again at once.<br>2. Type a wrong code.<br>3. Use “I already have a code” with the code from the invite.<br>4. Create a new password. |
 | Test Data | Member M1; wrong code |
@@ -1049,7 +1049,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-50 |
 | Title | Staff Code Sign-In; No Reveal |
-| Requirement | FR-12, FR-01 (UC-12, UC-01) |
+| Requirement | Member Sign-In and Membership Status; User Authentication and Role-Based Access |
 | Preconditions | Staff account A exists; one address has never been invited. |
 | Test Steps | 1. On the Member Sign In screen, ask for a code for the staff address and use it.<br>2. Sign in on the same screen with the staff email address and password.<br>3. Ask for a code for the address that was never invited. |
 | Test Data | Staff account A; uninvited address |
@@ -1066,7 +1066,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-51 |
 | Title | Member Changes the Password |
-| Requirement | FR-12 (UC-12) |
+| Requirement | Member Sign-In and Membership Status |
 | Preconditions | Member M1 is signed in. |
 | Test Steps | 1. Open Account and change the password with a wrong current password.<br>2. Change it with the correct current password.<br>3. Sign out and sign in with the new password. |
 | Test Data | Member M1 |
@@ -1083,7 +1083,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-52 |
 | Title | Member Home Screen |
-| Requirement | FR-12, FR-14 (UC-12, UC-14) |
+| Requirement | Member Sign-In and Membership Status; Membership Renewal Reminders |
 | Preconditions | Member M1 has a Regular Plan - Semi-Monthly (With Treadmill) from Sep 15 to Sep 30 and today is Sep 27. |
 | Test Steps | 1. Open Home.<br>2. Change the plan dates on the desktop so the plan starts next week, and refresh Home. |
 | Test Data | Member M1 with the dates given |
@@ -1100,7 +1100,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-53 |
 | Title | Notification Bell and Plan Warning |
-| Requirement | FR-12, FR-14 (UC-12, UC-14) |
+| Requirement | Member Sign-In and Membership Status; Membership Renewal Reminders |
 | Preconditions | Member M1's plan ends in 3 days; two announcements are posted; M1 has never opened the notifications on this phone. |
 | Test Steps | 1. Open Home and read the number on the bell.<br>2. Tap the bell.<br>3. Go back to Home.<br>4. Post a new announcement on the desktop and refresh Home.<br>5. Open the notifications, then set the phone's date to the next day and open Home.<br>6. Sign in on the same phone as member M2, whose plan is active, and open Home. |
 | Test Data | Members M1 and M2 |
@@ -1117,7 +1117,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-54 |
 | Title | Gym Card: Open, Closed and Not Set |
-| Requirement | FR-12, FR-09 (UC-12, UC-09) |
+| Requirement | Member Sign-In and Membership Status; Rates and Announcements Management |
 | Preconditions | The gym hours are Sunday closed and Monday to Saturday 6:00 AM to 9:00 PM, with the address, phone, email, Facebook link and note set. |
 | Test Steps | 1. Open Home on a Monday at 10:00 AM.<br>2. Tap “See all hours”.<br>3. Open Home on a Monday at 5:00 AM, a Monday at 10:00 PM and a Saturday at 10:00 PM.<br>4. Tap the phone number, the email address and Facebook.<br>5. Clear the hours in the cloud database and open Home. |
 | Test Data | Phone clock set to the times given |
@@ -1134,7 +1134,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-55 |
 | Title | Rates and News for the Member |
-| Requirement | FR-12, FR-09 (UC-12, UC-09) |
+| Requirement | Member Sign-In and Membership Status; Rates and Announcements Management |
 | Preconditions | Member M1 pays semi-monthly for the Regular Plan with treadmill. |
 | Test Steps | 1. Open Rates & News.<br>2. Switch to Monthly and Daily. |
 | Test Data | Member M1 |
@@ -1151,7 +1151,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-56 |
 | Title | Member Payment History |
-| Requirement | FR-13 (UC-13) |
+| Requirement | Member Payment History and Receipts |
 | Preconditions | Member M1 has three payments this year and two last year; one covers today. |
 | Test Steps | 1. Open Payments. |
 | Test Data | Member M1 |
@@ -1168,7 +1168,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-57 |
 | Title | Receipt, PDF and Share |
-| Requirement | FR-13 (UC-13) |
+| Requirement | Member Payment History and Receipts |
 | Preconditions | Member M1 is signed in and has payments. |
 | Test Steps | 1. Tap a payment.<br>2. Tap Save as PDF and open the file.<br>3. Tap Share and choose a messaging application.<br>4. Turn on airplane mode and open Payments. |
 | Test Data | Member M1 |
@@ -1185,7 +1185,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-58 |
 | Title | Renewal Reminders 7, 3 and 1 Days Before |
-| Requirement | FR-14 (UC-14) |
+| Requirement | Membership Renewal Reminders |
 | Preconditions | Members M1, M2 and M3 have allowed notifications; their plans end in 7, 3 and 1 days. |
 | Test Steps | 1. Run the send-reminders function at 8:00 AM, or start it by hand.<br>2. Tap one notification. |
 | Test Data | Members M1 to M3 with the dates given |
@@ -1202,7 +1202,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-59 |
 | Title | Reminder Once per Day and Special Cases |
-| Requirement | FR-14 (UC-14) |
+| Requirement | Membership Renewal Reminders |
 | Preconditions | Reminders were sent today (Test Case #58). |
 | Test Steps | 1. Run the function again the same day.<br>2. Renew M2 on the desktop and run it the next day.<br>3. Deny notifications for member M4 whose plan ends in 3 days.<br>4. Remove the application from M3's phone and run the function. |
 | Test Data | Members M1 to M4 |
@@ -1219,7 +1219,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-60 |
 | Title | Member Privacy with Two Member Accounts |
-| Requirement | FR-12, FR-13 (UC-12, UC-13) |
+| Requirement | Member Sign-In and Membership Status; Member Payment History and Receipts |
 | Preconditions | Members M1 and M2 are invited and have payments. |
 | Test Steps | 1. Sign in as M1 and note the payments shown.<br>2. With M1's session, request M2's member_accounts and member_payments rows through the Supabase API.<br>3. Sign in as M2 and repeat in the other direction. |
 | Test Data | Members M1 and M2 |
@@ -1236,7 +1236,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-61 |
 | Title | Members Cannot Read the Logbook or Staff Data |
-| Requirement | FR-12, FR-01 (UC-12, UC-01) |
+| Requirement | Member Sign-In and Membership Status; User Authentication and Role-Based Access |
 | Preconditions | Member M1 is signed in. |
 | Test Steps | 1. With M1's session, request the profiles, logbook_uploads and logbook_entries tables through the Supabase API.<br>2. Try to insert an announcement.<br>3. Try to change the hours and the phone number in gym_info. |
 | Test Data | Member M1 |
@@ -1253,7 +1253,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-62 |
 | Title | Install the Android Application from the Download Page |
-| Requirement | FR-01, FR-12 (UC-01, UC-12) |
+| Requirement | User Authentication and Role-Based Access; Member Sign-In and Membership Status |
 | Preconditions | An Android phone (Android 7.0 or later) without the application; the download page is published. |
 | Test Steps | 1. Open the download page on the phone and download the APK.<br>2. Allow installation from this source and install it.<br>3. Open the application. |
 | Test Data | Test phones with an older and a newer Android version |
@@ -1270,7 +1270,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-63 |
 | Title | Over-the-Air Update of the Mobile Application |
-| Requirement | FR-01 (UC-01) |
+| Requirement | User Authentication and Role-Based Access |
 | Preconditions | The application is installed; a new over-the-air update has been published to its channel. |
 | Test Steps | 1. Open the application with a connection.<br>2. Repeat with no connection. |
 | Test Data | Test update with a visible text change |
@@ -1287,7 +1287,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-64 |
 | Title | Automatic Desktop Update |
-| Requirement | FR-01 (UC-01) |
+| Requirement | User Authentication and Role-Based Access |
 | Preconditions | An older desktop version is installed; a newer version is published on GitHub Releases. |
 | Test Steps | 1. Open the desktop application and wait.<br>2. Click Restart now. |
 | Test Data | Older and newer installers |
@@ -1304,7 +1304,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-65 |
 | Title | Owner Adds a Staff Account |
-| Requirement | FR-07, FR-01 (UC-07, UC-01) |
+| Requirement | Staff Account Management; User Authentication and Role-Based Access |
 | Preconditions | The owner is signed in on the phone, and the desktop is connected to the cloud database; two new test inboxes are ready. |
 | Test Steps | 1. On the phone, open Staff, tap Add staff, enter a name and an email address and tap Add and send code.<br>2. As the new staff member, get the emailed code, type it and create a password.<br>3. Add a second staff account from the Staff view of the desktop. |
 | Test Data | Two new test addresses |
@@ -1321,7 +1321,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-66 |
 | Title | Staff Sign-In Code and Refused Addresses |
-| Requirement | FR-07 (UC-07) |
+| Requirement | Staff Account Management |
 | Preconditions | An active staff account and an invited member exist. |
 | Test Steps | 1. Tap Send code on the staff account and use the new code.<br>2. Add staff with the member's email address, then with the staff account's address.<br>3. Disable the account and look for Send code. |
 | Test Data | Member M1 address; staff account A address |
@@ -1338,7 +1338,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-67 |
 | Title | Desktop Password Reset by Email Code |
-| Requirement | FR-01 (UC-01) |
+| Requirement | User Authentication and Role-Based Access |
 | Preconditions | The desktop is connected to the cloud database and has a saved sign-in. |
 | Test Steps | 1. Click “Forgot password?”, enter a staff email address and use its code.<br>2. Repeat with the owner's email address, its code and a new password.<br>3. On a new reset, enter a wrong code five times. |
 | Test Data | Staff and owner inboxes |
@@ -1355,7 +1355,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-68 |
 | Title | Profile Photo and Own Details |
-| Requirement | FR-12, FR-01 (UC-12, UC-01) |
+| Requirement | Member Sign-In and Membership Status; User Authentication and Role-Based Access |
 | Preconditions | Member M1 and staff account A are signed in; the desktop is running and connected. |
 | Test Steps | 1. As M1, change the photo and the contact number on Account.<br>2. As staff A, change the photo and name.<br>3. After five minutes open Members on the desktop.<br>4. With M1's session, request another account's photo file. |
 | Test Data | Test pictures; 09171234567 |
@@ -1372,7 +1372,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-69 |
 | Title | Member Changes the Email Address |
-| Requirement | FR-12 (UC-12) |
+| Requirement | Member Sign-In and Membership Status |
 | Preconditions | Member M1 is signed in and can read both the current and a new inbox. |
 | Test Steps | 1. On Account, open Email, enter a wrong password and a new address.<br>2. Enter the correct password, then only the code from the new address.<br>3. Enter the code from the current address.<br>4. Sign out and sign in with the new address. |
 | Test Data | Member M1; new test address |
@@ -1389,7 +1389,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-70 |
 | Title | Staff Add a Member on the Phone |
-| Requirement | FR-08 (UC-08) |
+| Requirement | Member Management |
 | Preconditions | Staff account A is signed in and online; the desktop is running and connected. |
 | Test Steps | 1. Open Members, tap Add member, enter a name and mobile number, leave the email empty, choose a plan and confirm.<br>2. Add a second member with an email address.<br>3. After five minutes open Members and Revenue on the desktop. |
 | Test Data | Two new members |
@@ -1406,7 +1406,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-71 |
 | Title | Staff Renew and Invite from the Phone |
-| Requirement | FR-08 (UC-08) |
+| Requirement | Member Management |
 | Preconditions | A member whose plan ends soon and who has no email address exists. |
 | Test Steps | 1. Search for the member, open the member and tap Renew membership.<br>2. Add an email address and tap Save email and send invite.<br>3. Open the member again and look for a way to change the address. |
 | Test Data | Test member; test address |
@@ -1423,7 +1423,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-72 |
 | Title | Member Numbers Stay Unique |
-| Requirement | FR-08 (UC-08) |
+| Requirement | Member Management |
 | Preconditions | The desktop is offline. |
 | Test Steps | 1. Add a member on the desktop.<br>2. Add a member on a staff phone.<br>3. Reconnect the desktop and wait five minutes. |
 | Test Data | Two new members |
@@ -1440,7 +1440,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-73 |
 | Title | Owner Dashboard Counts Desk Payments |
-| Requirement | FR-06 (UC-06) |
+| Requirement | Owner Revenue Monitoring |
 | Preconditions | Today one member paid at the desk and is written in the logbook, and another paid at the desk with no logbook line. |
 | Test Steps | 1. Open the owner's Dashboard and add up the day by hand. |
 | Test Data | The two payments and the logbook page |
@@ -1457,7 +1457,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-74 |
 | Title | Who May Change a Member's Email |
-| Requirement | FR-08, FR-12 (UC-08, UC-12) |
+| Requirement | Member Management; Member Sign-In and Membership Status |
 | Preconditions | Member M1 is invited. |
 | Test Steps | 1. On the desktop, open M1 and give a new address in the invite box.<br>2. With a staff session, send a new address for M1 to the member-access and member-desk functions.<br>3. Open M1 on the desktop, change the address on M1's phone, then save on the desktop. |
 | Test Data | New test addresses |
@@ -1474,7 +1474,7 @@ Each test case below gives its identifier, its title, the requirement and use ca
 |---|---|
 | Test Case ID | TC-75 |
 | Title | Staff Cannot Write Member Tables |
-| Requirement | FR-08, FR-01 (UC-08, UC-01) |
+| Requirement | Member Management; User Authentication and Role-Based Access |
 | Preconditions | Staff account A is signed in. |
 | Test Steps | 1. With A's session, request the member_accounts and member_payments tables and try to insert and change rows through the Supabase API.<br>2. Request the staff_members view. |
 | Test Data | Staff account A |

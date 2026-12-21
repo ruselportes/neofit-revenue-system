@@ -28,7 +28,7 @@ This document covers the whole of the Revenue Collection and Monitoring System w
 - **Desktop application** (Electron, React, Vite, with a local Express API and a SQLite database) for the administrator at the gym's Windows computer. It manages members, their payments, rates, announcements, the gym information, staff accounts and logbook entries, publishes the member records to the cloud, takes in what the phones change, and computes revenue analytics and Word reports. It keeps the administrator signed in when asked, recovers a forgotten password with a recovery key, and updates itself.
 - **Supabase cloud database** (PostgreSQL, Auth, Row-Level Security and Edge Functions), the shared record that connects the two applications and the members. Its Edge Functions manage the member and staff sign-in accounts, record the members and payments that staff enter on the phone, and send the daily renewal reminders; private Storage holds the profile photos.
 
-The design addresses the functional requirements FR-01 to FR-14 and the non-functional requirements of the SRS. It is limited to one gym branch and to the Android and Windows platforms. The external services it relies on, the Gemini API, ML Kit, Supabase and the Expo Push Service, are described only through the interfaces that the system uses.
+The design addresses the functional requirements and the non-functional requirements of the SRS. It is limited to one gym branch and to the Android and Windows platforms. The external services it relies on, the Gemini API, ML Kit, Supabase and the Expo Push Service, are described only through the interfaces that the system uses.
 
 
 ### 1.3. Definitions, Acronyms, and Abbreviations
@@ -258,7 +258,7 @@ The tables below describe each table of the two databases. For every field they 
 The cloud database runs on Supabase PostgreSQL. Its keys are UUIDs, its dates use the Philippine time zone, and every table has Row-Level Security enabled.
 
 - **Table Name:** profiles
-- **Description:** Holds one profile for every staff or owner account. A database trigger creates the profile when a staff or owner account is added to Supabase Auth; accounts created by member invites get no profile.
+- **Description:** Holds one profile for every staff or owner account. A database trigger creates the profile only when a new Supabase Auth account carries a role in its app metadata, which only the staff-access Edge Function or the SQL editor can set; accounts created by member invites or by signing up get no profile.
 - **Primary Key:** id
 - **Foreign Key:** id references auth.users(id), deleted with the account
 
@@ -270,7 +270,7 @@ The cloud database runs on Supabase PostgreSQL. Its keys are UUIDs, its dates us
 | role | text | 5 | Role of the user: “staff” or “owner”. Checked by a constraint. |
 | is_active | boolean | 1 | FALSE when the owner has disabled the account; a disabled account cannot sign in. Default TRUE. |
 | created_at | timestamptz | 8 | Date and time the profile was created. Default: now. |
-| avatar_path | text | 255 | Path of the profile photo in Storage. Empty when there is none. |
+| avatar_path | text | 200 | Path of the profile photo in Storage, at most 200 characters. Empty when there is none. |
 
 *Table 3.0 profiles Table*
 
@@ -342,12 +342,12 @@ The cloud database runs on Supabase PostgreSQL. Its keys are UUIDs, its dates us
 | status | text | 15 | Active, Expiring Soon, Expired or Pending, as computed by the desktop. |
 | joined_date | date | 4 | Start of the current plan. |
 | expiry_date | date | 4 | End of the current plan; used for the days left and the reminders. |
-| push_token | text | 255 | Expo push token of the member's phone. Empty when notifications are not allowed. |
+| push_token | text | 200 | Expo push token of the member's phone, at most 200 characters. Empty when notifications are not allowed. |
 | last_reminder_on | date | 4 | Date the last renewal reminder was sent, so that no reminder is sent twice on one day. |
 | invited_at | timestamptz | 8 | Date and time the invite was sent. |
 | updated_at | timestamptz | 8 | Date and time the row was last written. Default: now. |
 | contact | text | 20 | Contact number of the member, with 7 to 15 digits; may be empty. |
-| avatar_path | text | 255 | Path of the member's photo in Storage. |
+| avatar_path | text | 200 | Path of the member's photo in Storage, at most 200 characters. |
 | contact_changed_at | timestamptz | 8 | Set when the member changes the contact number; cleared when the desktop has taken it in. |
 | avatar_changed_at | timestamptz | 8 | Set when the member changes the photo; cleared when the desktop has taken it in. |
 | desk_applied_at | timestamptz | 8 | Empty while a change made on a phone waits for the desktop. |
@@ -489,7 +489,7 @@ The desktop database is a single SQLite file on the gym's computer. SQLite store
 |---|---|---|---|
 | id | TEXT | 36 | UUID of the payment, generated on the desktop and kept in the cloud copy. |
 | member_id | INTEGER | 8 | The member who paid. Required. |
-| receipt_no | TEXT | 14 | Receipt number in the form YYYY-MMDD-NN, where NN counts the payments recorded that day; YYYY-MMDD-Snn for a payment taken in from a phone. Unique. |
+| receipt_no | TEXT | 14 | Receipt number in the form YYYY-MMDD-NN, where NN is one more than the highest number used that day; YYYY-MMDD-Snn for a payment taken in from a phone. Unique. |
 | amount | REAL | 8 | Amount actually paid, in pesos; filled in from the rate of the plan and changed when the member pays a different amount. Required. |
 | plan | TEXT | 60 | Plan the payment was for. Required. |
 | period_start | DATE | 10 | First day covered by the payment. |
@@ -622,22 +622,22 @@ Each member has one or more payments in the member_payments table, starting with
 
 This section describes how the components work together to carry out the main functions of the system. Sequence diagrams show the messages exchanged, in time order, for the functions with the most interaction; the rules that the functions apply are given in tables. The table below traces each functional requirement of the SRS to its design.
 
-| Req. | Use Case | Design Elements | Detailed Design |
-|---|---|---|---|
-| FR-01 | User Authentication and Role-Based Access | LoginScreen, AuthContext, RootNavigator, desktop Login view, ElectronMain, users table | Section 4.1 |
-| FR-02 | Logbook Page Capture | CameraScreen, ScanLimiter | Section 4.2 |
-| FR-03 | Hybrid AI OCR Extraction | ReviewScreen, GeminiService, ML Kit, OcrParser | Sections 4.2 and 4.3 |
-| FR-04 | Entry Validation and Review | ReviewScreen, RateValidator | Section 4.4 |
-| FR-05 | Offline Queue and Synchronization | ReviewScreen, OfflineQueue, StaffHistoryScreen | Section 4.5 |
-| FR-06 | Owner Revenue Monitoring | DashboardScreen, OwnerHistoryScreen, OwnerSettingsScreen, DataService, member_payments table | Section 4.6 |
-| FR-07 | Staff Account Management | StaffManagementScreen, desktop Staff view, staff-access function, profiles table | Sections 4.6 and 4.14 |
-| FR-08 | Member Management | Members view, LocalApiServer, MemberSync, staff Members screens, member-desk function, members and member_payments tables | Sections 4.7, 4.11 and 4.15 |
-| FR-09 | Rates and Announcements Management | Rates view, MemberSync, GymInfoService, rates, announcements and gym_info tables | Section 4.8 |
-| FR-10 | Logbook Management | LogbookView, Logbook API, LogbookSync, Connect to the cloud form | Section 4.9 |
-| FR-11 | Revenue Analytics and Reports | RevenueView, RevenueEngine, NameMatcher, ReportExporter | Section 4.10 |
-| FR-12 | Member Sign-In and Membership Status | MemberLoginScreen, SetPasswordScreen, AuthContext, MemberHomeScreen, NotificationsScreen, MemberRatesScreen, MemberAccountScreen, MemberService, member-access function | Sections 4.1, 4.11, 4.12 and 4.16 |
-| FR-13 | Member Payment History and Receipts | MemberPaymentsScreen, ReceiptScreen, MemberService, member_payments table | Section 4.12 |
-| FR-14 | Membership Renewal Reminders | NotificationService, send-reminders function, Expo Push Service, NotificationsScreen | Sections 4.12 and 4.13 |
+| Use Case | Design Elements | Detailed Design |
+|---|---|---|
+| User Authentication and Role-Based Access | LoginScreen, AuthContext, RootNavigator, desktop Login view, ElectronMain, users table | Section 4.1 |
+| Logbook Page Capture | CameraScreen, ScanLimiter | Section 4.2 |
+| Hybrid AI OCR Extraction | ReviewScreen, GeminiService, ML Kit, OcrParser | Sections 4.2 and 4.3 |
+| Entry Validation and Review | ReviewScreen, RateValidator | Section 4.4 |
+| Offline Queue and Synchronization | ReviewScreen, OfflineQueue, StaffHistoryScreen | Section 4.5 |
+| Owner Revenue Monitoring | DashboardScreen, OwnerHistoryScreen, OwnerSettingsScreen, DataService, member_payments table | Section 4.6 |
+| Staff Account Management | StaffManagementScreen, desktop Staff view, staff-access function, profiles table | Sections 4.6 and 4.14 |
+| Member Management | Members view, LocalApiServer, MemberSync, staff Members screens, member-desk function, members and member_payments tables | Sections 4.7, 4.11 and 4.15 |
+| Rates and Announcements Management | Rates view, MemberSync, GymInfoService, rates, announcements and gym_info tables | Section 4.8 |
+| Logbook Management | LogbookView, Logbook API, LogbookSync, Connect to the cloud form | Section 4.9 |
+| Revenue Analytics and Reports | RevenueView, RevenueEngine, NameMatcher, ReportExporter | Section 4.10 |
+| Member Sign-In and Membership Status | MemberLoginScreen, SetPasswordScreen, AuthContext, MemberHomeScreen, NotificationsScreen, MemberRatesScreen, MemberAccountScreen, MemberService, member-access function | Sections 4.1, 4.11, 4.12 and 4.16 |
+| Member Payment History and Receipts | MemberPaymentsScreen, ReceiptScreen, MemberService, member_payments table | Section 4.12 |
+| Membership Renewal Reminders | NotificationService, send-reminders function, Expo Push Service, NotificationsScreen | Sections 4.12 and 4.13 |
 
 *Table 21.0 Requirements Traceability*
 
@@ -658,7 +658,7 @@ A user signs in to the mobile application as follows:
 
 Closing the application, a weak signal or an expired hourly token must not sign the user out. The Supabase client keeps the session in Secure Store and renews it while the application is in the foreground, and after every confirmed sign-in AuthContext also keeps the last identity: the role with the profile, or the member account. When the application opens, restore reads the saved session and loads the profile or the member account. If the server cannot be reached, the application opens with the last identity instead of the sign-in screen, and revalidate checks the sign-in again when the application returns to the foreground and when the connection returns. Only a definite answer signs the user out: a disabled account, an account without access, or a saved session that the server refuses.
 
-The desktop application follows the same pattern with its own account. Its Login view sends the email and password to POST /api/login; the local API compares the password with the bcrypt hash in the users table and returns a JWT that carries the account's session_version. The token lasts 24 hours, or 30 days when “Keep me signed in on this computer” is selected, which it is by default. ApiClient keeps the token in memory and sends it with every request; when a request is refused because the token is missing, expired or no longer current, the application returns to the Login view. The desktop keeps the administrator signed in as follows:
+The desktop application follows the same pattern with its own account. Its Login view sends the email and password to POST /api/login; the local API compares the password with the bcrypt hash in the users table and returns a JWT that carries the account's session_version. Eight wrong passwords for one address within 15 minutes lock that address for 5 minutes, and after 60 wrong passwords in one minute from any addresses, further attempts are turned away before the password is checked; both answer with HTTP 429. The token lasts 24 hours, or 30 days when “Keep me signed in on this computer” is selected, which it is by default. ApiClient keeps the token in memory and sends it with every request; when a request is refused because the token is missing, expired or no longer current, the application returns to the Login view. The desktop keeps the administrator signed in as follows:
 
 1. With “Keep me signed in”, ElectronMain saves the token in neofit-session.bin in the application's data folder, encrypted with Electron safeStorage, which uses the data protection of the signed-in Windows user. The token is never kept in the page's storage, and nothing is saved when encryption is not available.
 2. When the application starts, it reads the saved token and calls GET /api/session, which returns a new token, so a kept sign-in lasts another 30 days from every start. While this check runs, the window shows “Starting…” instead of the Login view.
@@ -753,7 +753,7 @@ The Staff Management screen lists the staff accounts with the number of active a
 
 ### 4.7. Member Management
 
-On the Members view, the administrator adds, edits, renews, views and deletes members. New members receive the next free member ID (M-001, M-002 and so on). Every payment, the first one and each renewal, is saved as a row of the member_payments table with the amount, the plan, the period it covers and a receipt number in the form YYYY-MMDD-NN, where NN counts the payments recorded that day (for example 2026-0915-02). The amount is filled in from the rate of the selected plan and can be changed when the member pays a different amount; the payment is counted as revenue on its payment date. A renewal starts the new period on the day after the current one ends, so paid days are kept. The member's status is computed from the plan dates with the rules below, and it is updated whenever members are listed.
+On the Members view, the administrator adds, edits, renews, views and deletes members. New members receive the next free member ID (M-001, M-002 and so on). Every payment, the first one and each renewal, is saved as a row of the member_payments table with the amount, the plan, the period it covers and a receipt number in the form YYYY-MMDD-NN, where NN is one more than the highest number used that day (for example 2026-0915-02), so a new number never repeats one already given. The amount is filled in from the rate of the selected plan and can be changed when the member pays a different amount; the payment is counted as revenue on its payment date. A renewal starts the new period on the day after the current one ends, so paid days are kept. The Renew dialog sends the end date it showed; if the member was renewed in the meantime, for example by a double click, a retry or another screen, the local API refuses the request (HTTP 409) and adds no second period or payment. The member's status is computed from the plan dates with the rules below, and it is updated whenever members are listed.
 
 | Status | Condition |
 |---|---|

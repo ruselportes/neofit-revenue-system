@@ -99,7 +99,7 @@ add(tab("terms", "Definition of Terms", [2.0, 4.5], ["Terms", "Definition"], [
     ["Use Case", "A description of how an actor uses the system to reach a goal, shown as a diagram and a description."],
     ["«include»", "A use case relationship in which one use case always performs the behavior of another."],
     ["Prototype", "A model of the planned screens of the system, used to visualize and validate the requirements before development."],
-    ["Functional Requirement (FR)", "A statement of a function that the system must perform."],
+    ["Functional Requirement", "A statement of a function that the system must perform."],
     ["Non-Functional Requirement", "A statement of a quality the system must have, such as performance, reliability or security."],
     ["Staff", "Front-desk personnel who scan and review logbook pages and add and renew members on the phone."],
     ["Owner", "The gym owner, who monitors revenue and manages staff accounts."],
@@ -139,11 +139,11 @@ add(("p", "The mobile application captures and reads the pages. It uses the Gemi
 add(("p", "The applications are installed and kept up to date without technical help. Staff, the owner and members install the Android application from an APK file offered on the system's download page, a static web page; later changes to the application reach the phones as over-the-air updates. The desktop application is installed on the gym's computer with a Windows installer, checks for a new version when it starts, downloads it in the background and asks the administrator to restart it. The installer carries the address of the cloud database, so the administrator connects the desktop application by entering only the owner's email address and password once."))
 
 add(("h2", "Product Functions"))
-add(("p", "From the viewpoint of its users, the system performs the following functions. The identifiers are used throughout the SPMP, the SDD and the STD."))
-add(("bullets", [f"**{fr} {uc['name']}:** {FR_TEXT[fr]}" for uc in USECASES for fr in [uc["fr"]]]))
-add(("p", "The table below traces each functional requirement to its use case and its prototype in Section 3.2."))
-add(tab("trace", "Functional Requirements Traceability", [0.8, 3.3, 1.2, 1.2], ["FR", "Function", "Use Case", "Prototype"],
-        [[uc["fr"], uc["name"], uc["id"], uc["pr"]] for uc in USECASES]))
+add(("p", "From the viewpoint of its users, the system performs the following functions."))
+add(("bullets", [f"**{uc['name']}:** {FR_TEXT[fr]}" for uc in USECASES for fr in [uc["fr"]]]))
+add(("p", "The table below traces each function to its prototype in Section 3.2."))
+add(tab("trace", "Functional Requirements Traceability", [4.5, 2.0], ["Function", "Prototype"],
+        [[uc["name"], uc["pr"]] for uc in USECASES]))
 
 add(("h2", "User Characteristics"))
 add(("p", "The users of the system are identified and described as follows:"))
@@ -226,18 +226,17 @@ add(tab("software", "Software Interfaces", [1.7, 2.5, 2.3], ["Interface", "Techn
 ]))
 
 add(("h2", "Functional Requirements"))
-add(("p", "The functional requirements FR-01 to FR-14 are specified as fourteen use cases. Each use case has a diagram and a description of its actors, preconditions, main flow, alternative flows and postconditions. Section 3.2.2 presents the prototype screens that realize each use case."))
+add(("p", "The functional requirements are specified as fourteen use cases. Each use case has a diagram and a description of its actors, preconditions, main flow, alternative flows and postconditions. Section 3.2.2 presents the prototype screens that realize each use case."))
 add(("h3", "Use Case"))
 for uc in USECASES:
-    add(("h4", f"({uc['id']}) {uc['name']} Use Case"))
-    add(("pk", f"{uc['desc']} This use case realizes {uc['fr']}."))
+    add(("h4", f"{uc['name']} Use Case"))
+    add(("pk", uc["desc"]))
     wide = 6.3 if uc["right"] else 5.9
     if len(uc["a"]) > 5:
         wide = 4.6
     add(fig(uc["id"], f"{uc['name']} Use Case", f"fig/{uc['id']}.png", wide))
     actors = ", ".join(uc["left"] + uc["right"])
-    add(tab(uc["id"] + "-desc", f"{uc['id']} {uc['name']} Description", [1.6, 4.9], None, [
-        ["Use Case ID", uc["id"]],
+    add(tab(uc["id"] + "-desc", f"{uc['name']} Description", [1.6, 4.9], None, [
         ["Use Case Name", uc["name"]],
         ["Actors", actors],
         ["Description", uc["desc"]],
@@ -294,7 +293,7 @@ add(("p", "The system shall produce correct and consistent records. No page shal
 add(("h3", "Availability"))
 add(("p", "Scanning shall remain available when the internet connection or the Gemini API is down, because the offline reader and the offline queue take over. The desktop application's member and rate functions shall work without internet access, since they use the local database; logbook editing and the logbook part of revenue analytics require access to the cloud database. A signed-in user shall not be signed out because the phone has no connection when the application opens: the application opens for the last signed-in user and confirms the sign-in once the connection returns. The member screens and the renewal reminders require an internet connection to show current data; member records changed while the desktop computer is offline shall be published when the connection returns. The system depends on the availability of Supabase, the Gemini API and the Expo Push Service under their service terms."))
 add(("h3", "Security"))
-add(("p", "Every user shall sign in before using the system, and each role shall reach only its own functions. Row-level security in the cloud database shall ensure that a staff account can only create uploads under its own identity, and a disabled staff account shall not be able to sign in. All traffic between the applications and the cloud services shall be encrypted with HTTPS. The desktop application shall store passwords and the recovery key only as hashes, end sessions after 24 hours, and accept API requests only from the same computer. When the administrator chooses “Keep me signed in”, the sign-in shall last 30 days, shall be stored encrypted with the protection of the Windows user account, and shall be cancelled at once by Sign Out or by a password reset. A recovery key shall be shown only once and shall work only once, and five wrong keys shall lock the password reset for 15 minutes. Service keys and passwords shall be kept in configuration files outside the source code; the desktop installer shall carry only the public address and key of the cloud database, never the owner's password. Member accounts shall be created only by invitation, sent from the desktop application or by staff on the phone, and sign-up without an invitation shall be disabled. Staff accounts shall be added only by the owner, and the owner shall never know a staff member’s password. Only the member, or the administrator on the desktop, shall change a member’s email address once it is set. A member’s password shall have at least 8 characters, and the current password shall be required to change it. An email code shall work only once and expire after one hour, a user who signs in with a code shall create a new password before reaching any screen, and the messages of the sign-in screens shall not state whether an email address belongs to a member. No two members shall share an email address. Row-level security shall let a member read only their own membership and payments; members shall have no access to the logbook, the uploads, the staff profiles or the records of other members, and only the owner's account shall change the rates, the announcements and the gym information. Staff shall read member details and photos but shall change member records and payments only through the functions that check them. Profile photos shall be kept in private storage, and a member’s photos shall be deleted when the member is removed. Member information shall be collected and used only for the purposes of the system, in line with the Data Privacy Act of 2012."))
+add(("p", "Every user shall sign in before using the system, and each role shall reach only its own functions. Row-level security in the cloud database shall ensure that a staff account can only create uploads under its own identity, and a disabled staff account shall not be able to sign in. All traffic between the applications and the cloud services shall be encrypted with HTTPS. The desktop application shall store passwords and the recovery key only as hashes, end sessions after 24 hours, and accept API requests only from the same computer. When the administrator chooses “Keep me signed in”, the sign-in shall last 30 days, shall be stored encrypted with the protection of the Windows user account, and shall be cancelled at once by Sign Out or by a password reset. A recovery key shall be shown only once and shall work only once, and five wrong keys shall lock the password reset for 15 minutes. Eight wrong desktop passwords for one address shall lock its sign-in for 5 minutes. Service keys and passwords shall be kept in configuration files outside the source code; the desktop installer shall carry only the public address and key of the cloud database, never the owner's password. Member accounts shall be created only by invitation, sent from the desktop application or by staff on the phone, and sign-up without an invitation shall be disabled. Staff accounts shall be added only by the owner, and the owner shall never know a staff member’s password. Only the member, or the administrator on the desktop, shall change a member’s email address once it is set. A member’s password shall have at least 8 characters, and the current password shall be required to change it. An email code shall work only once and expire after one hour, a user who signs in with a code shall create a new password before reaching any screen, and the messages of the sign-in screens shall not state whether an email address belongs to a member. No two members shall share an email address. Row-level security shall let a member read only their own membership and payments; members shall have no access to the logbook, the uploads, the staff profiles or the records of other members, and only the owner's account shall change the rates, the announcements and the gym information. Staff shall read member details and photos but shall change member records and payments only through the functions that check them. Profile photos shall be kept in private storage, and a member’s photos shall be deleted when the member is removed. Member information shall be collected and used only for the purposes of the system, in line with the Data Privacy Act of 2012."))
 add(("h3", "Maintainability"))
 add(("p", "The code shall be organized into separate screens, services and data-access modules, written in TypeScript where possible, and kept in a Git repository. The rate table shall be defined in one place for revenue computations. The Android application shall be installed once from an APK file on the system's download page, and later changes to it shall reach the phones as over-the-air updates through Expo EAS. The desktop application shall be installed with a Windows installer and shall update itself from GitHub Releases: it checks for a new version when it starts, downloads it in the background and offers “Restart now”. Fixes therefore reach NeoFit without manual reinstallation."))
 add(("h3", "Portability"))

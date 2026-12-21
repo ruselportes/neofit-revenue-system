@@ -63,7 +63,7 @@ The table below defines the terms, acronyms and abbreviations used in this docum
 | Use Case | A description of how an actor uses the system to reach a goal, shown as a diagram and a description. |
 | «include» | A use case relationship in which one use case always performs the behavior of another. |
 | Prototype | A model of the planned screens of the system, used to visualize and validate the requirements before development. |
-| Functional Requirement (FR) | A statement of a function that the system must perform. |
+| Functional Requirement | A statement of a function that the system must perform. |
 | Non-Functional Requirement | A statement of a quality the system must have, such as performance, reliability or security. |
 | Staff | Front-desk personnel who scan and review logbook pages and add and renew members on the phone. |
 | Owner | The gym owner, who monitors revenue and manages staff accounts. |
@@ -114,41 +114,41 @@ The applications are installed and kept up to date without technical help. Staff
 
 ### 2.2. Product Functions
 
-From the viewpoint of its users, the system performs the following functions. The identifiers are used throughout the SPMP, the SDD and the STD.
+From the viewpoint of its users, the system performs the following functions.
 
-- **FR-01 User Authentication and Role-Based Access:** Lets users sign in and sign out, and shows only the features of the user's role: staff, owner or administrator. A disabled staff account cannot sign in. Users stay signed in when the application is closed: the mobile application opens for the last signed-in user even without a connection and confirms the sign-in when the connection returns, and the desktop application can keep the administrator signed in for 30 days. A new staff member, or a staff member or owner who has forgotten the password, gets a one-time code by email and then creates a password. The administrator resets a forgotten desktop password with a code emailed to the gym owner or with a recovery key that is shown once when the account is created. Staff and the owner can change their own name and profile photo.
-- **FR-02 Logbook Page Capture:** Lets the staff and the owner capture a logbook page with the camera or import it from the gallery, assign it to today or an earlier date, and see the number of online AI scans left for the day.
-- **FR-03 Hybrid AI OCR Extraction:** Reads member names and payment amounts from the page: online through Google Gemini 2.5 Flash, or offline on the phone through Google ML Kit with automatic text cleanup.
-- **FR-04 Entry Validation and Review:** Flags amounts that are not official NeoFit rates and repeated lines, and lets the user edit, delete or add entries before confirming the page.
-- **FR-05 Offline Queue and Synchronization:** Saves confirmed pages to the cloud database, keeps them in a local queue when the phone is offline, and uploads the queue automatically later.
-- **FR-06 Owner Revenue Monitoring:** Shows the owner the revenue for the day, week, month and year from the logbook pages and the payments recorded at the front desk, counting a payment once when the member is also written in the logbook that day, shows the upload history with the staff member who scanned each page, and exports the upload records as CSV.
-- **FR-07 Staff Account Management:** Lets the owner add staff accounts from the desktop or the mobile application, send a new sign-in code to a staff member, see the staff accounts, and disable or re-enable them.
-- **FR-08 Member Management:** Lets the administrator add, edit, renew, view and delete members, record each payment with a receipt number, invite members to the member screens of the mobile application, and see membership alerts on the desktop dashboard. The system checks every member's name, contact number and email address before saving, and a plan may start on a later date. Staff can also add a member with the first payment, renew a member and send the invite from the mobile application, where the price comes from the rate table and the email address is optional; the desktop application takes in these records within a few minutes.
-- **FR-09 Rates and Announcements Management:** Lets the administrator view, edit and reset NeoFit's rate table, which all revenue computations use, post or remove the announcements that members see, and set the gym's opening hours for each day of the week and its address, phone number, email address, Facebook page and a short note, which members see on their Home screen. The system checks the hours, the phone number, the email address and the Facebook link, which must be an https address, before saving.
-- **FR-10 Logbook Management:** Lets the administrator view the synchronized logbook entries by date, up to the current day, and add, edit or delete entries; an entry cannot be dated in the future. The desktop application connects to the cloud database with the owner's account, entered once by the administrator.
-- **FR-11 Revenue Analytics and Reports:** Computes and charts revenue from the logbook scans and the member payments, counting each payment once, for any month up to the current one, and exports a Word revenue report.
-- **FR-12 Member Sign-In and Membership Status:** Lets an invited member sign in to the mobile application with an email address and password, using a one-time code sent by email to create the password the first time or after forgetting it, lets the member change the password, the email address, the contact number and the profile photo, and shows the member their own plan, start and end dates, days left and status, and the last payment, together with the gym's opening hours, whether it is open or closed at the moment, and its contact details, NeoFit's rates for each payment period and the dated announcements. A notification bell on the Home screen counts the unread notifications and opens the list of notifications: a warning with the renewal price when the plan is about to end or has ended, then the announcements, newest first. Members cannot pay in the application; they renew at the front desk.
-- **FR-13 Member Payment History and Receipts:** Shows a signed-in member only the payments recorded on their own member record, grouped by year with the amount paid this year and the payment that covers today marked, and gives a receipt for each payment that can be saved as a PDF file or shared.
-- **FR-14 Membership Renewal Reminders:** Sends an invited member a push notification 7, 3 and 1 day before the plan expires, reminding them to renew at the front desk, and keeps the same warning in the notification bell on the member's Home screen while the plan expires within seven days or has expired.
+- **User Authentication and Role-Based Access:** Lets users sign in and sign out, and shows only the features of the user's role: staff, owner or administrator. A disabled staff account cannot sign in. Users stay signed in when the application is closed: the mobile application opens for the last signed-in user even without a connection and confirms the sign-in when the connection returns, and the desktop application can keep the administrator signed in for 30 days. A new staff member, or a staff member or owner who has forgotten the password, gets a one-time code by email and then creates a password. The administrator resets a forgotten desktop password with a code emailed to the gym owner or with a recovery key that is shown once when the account is created. Staff and the owner can change their own name and profile photo.
+- **Logbook Page Capture:** Lets the staff and the owner capture a logbook page with the camera or import it from the gallery, assign it to today or an earlier date, and see the number of online AI scans left for the day.
+- **Hybrid AI OCR Extraction:** Reads member names and payment amounts from the page: online through Google Gemini 2.5 Flash, or offline on the phone through Google ML Kit with automatic text cleanup.
+- **Entry Validation and Review:** Flags amounts that are not official NeoFit rates and repeated lines, and lets the user edit, delete or add entries before confirming the page.
+- **Offline Queue and Synchronization:** Saves confirmed pages to the cloud database, keeps them in a local queue when the phone is offline, and uploads the queue automatically later.
+- **Owner Revenue Monitoring:** Shows the owner the revenue for the day, week, month and year from the logbook pages and the payments recorded at the front desk, counting a payment once when the member is also written in the logbook that day, shows the upload history with the staff member who scanned each page, and exports the upload records as CSV.
+- **Staff Account Management:** Lets the owner add staff accounts from the desktop or the mobile application, send a new sign-in code to a staff member, see the staff accounts, and disable or re-enable them.
+- **Member Management:** Lets the administrator add, edit, renew, view and delete members, record each payment with a receipt number, invite members to the member screens of the mobile application, and see membership alerts on the desktop dashboard. The system checks every member's name, contact number and email address before saving, and a plan may start on a later date. Staff can also add a member with the first payment, renew a member and send the invite from the mobile application, where the price comes from the rate table and the email address is optional; the desktop application takes in these records within a few minutes.
+- **Rates and Announcements Management:** Lets the administrator view, edit and reset NeoFit's rate table, which all revenue computations use, post or remove the announcements that members see, and set the gym's opening hours for each day of the week and its address, phone number, email address, Facebook page and a short note, which members see on their Home screen. The system checks the hours, the phone number, the email address and the Facebook link, which must be an https address, before saving.
+- **Logbook Management:** Lets the administrator view the synchronized logbook entries by date, up to the current day, and add, edit or delete entries; an entry cannot be dated in the future. The desktop application connects to the cloud database with the owner's account, entered once by the administrator.
+- **Revenue Analytics and Reports:** Computes and charts revenue from the logbook scans and the member payments, counting each payment once, for any month up to the current one, and exports a Word revenue report.
+- **Member Sign-In and Membership Status:** Lets an invited member sign in to the mobile application with an email address and password, using a one-time code sent by email to create the password the first time or after forgetting it, lets the member change the password, the email address, the contact number and the profile photo, and shows the member their own plan, start and end dates, days left and status, and the last payment, together with the gym's opening hours, whether it is open or closed at the moment, and its contact details, NeoFit's rates for each payment period and the dated announcements. A notification bell on the Home screen counts the unread notifications and opens the list of notifications: a warning with the renewal price when the plan is about to end or has ended, then the announcements, newest first. Members cannot pay in the application; they renew at the front desk.
+- **Member Payment History and Receipts:** Shows a signed-in member only the payments recorded on their own member record, grouped by year with the amount paid this year and the payment that covers today marked, and gives a receipt for each payment that can be saved as a PDF file or shared.
+- **Membership Renewal Reminders:** Sends an invited member a push notification 7, 3 and 1 day before the plan expires, reminding them to renew at the front desk, and keeps the same warning in the notification bell on the member's Home screen while the plan expires within seven days or has expired.
 
-The table below traces each functional requirement to its use case and its prototype in Section 3.2.
+The table below traces each function to its prototype in Section 3.2.
 
-| FR | Function | Use Case | Prototype |
-|---|---|---|---|
-| FR-01 | User Authentication and Role-Based Access | UC-01 | PR-01 |
-| FR-02 | Logbook Page Capture | UC-02 | PR-02 |
-| FR-03 | Hybrid AI OCR Extraction | UC-03 | PR-03 |
-| FR-04 | Entry Validation and Review | UC-04 | PR-04 |
-| FR-05 | Offline Queue and Synchronization | UC-05 | PR-05 |
-| FR-06 | Owner Revenue Monitoring | UC-06 | PR-06 |
-| FR-07 | Staff Account Management | UC-07 | PR-07 |
-| FR-08 | Member Management | UC-08 | PR-08 |
-| FR-09 | Rates and Announcements Management | UC-09 | PR-09 |
-| FR-10 | Logbook Management | UC-10 | PR-10 |
-| FR-11 | Revenue Analytics and Reports | UC-11 | PR-11 |
-| FR-12 | Member Sign-In and Membership Status | UC-12 | PR-12 |
-| FR-13 | Member Payment History and Receipts | UC-13 | PR-13 |
-| FR-14 | Membership Renewal Reminders | UC-14 | PR-14 |
+| Function | Prototype |
+|---|---|
+| User Authentication and Role-Based Access | PR-01 |
+| Logbook Page Capture | PR-02 |
+| Hybrid AI OCR Extraction | PR-03 |
+| Entry Validation and Review | PR-04 |
+| Offline Queue and Synchronization | PR-05 |
+| Owner Revenue Monitoring | PR-06 |
+| Staff Account Management | PR-07 |
+| Member Management | PR-08 |
+| Rates and Announcements Management | PR-09 |
+| Logbook Management | PR-10 |
+| Revenue Analytics and Reports | PR-11 |
+| Member Sign-In and Membership Status | PR-12 |
+| Member Payment History and Receipts | PR-13 |
+| Membership Renewal Reminders | PR-14 |
 
 *Table 2.0 Functional Requirements Traceability*
 
@@ -257,15 +257,15 @@ The system is built from the software components and services listed below.
 
 ### 3.2. Functional Requirements
 
-The functional requirements FR-01 to FR-14 are specified as fourteen use cases. Each use case has a diagram and a description of its actors, preconditions, main flow, alternative flows and postconditions. Section 3.2.2 presents the prototype screens that realize each use case.
+The functional requirements are specified as fourteen use cases. Each use case has a diagram and a description of its actors, preconditions, main flow, alternative flows and postconditions. Section 3.2.2 presents the prototype screens that realize each use case.
 
 
 #### 3.2.1. Use Case
 
 
-##### 3.2.1.1. (UC-01) User Authentication and Role-Based Access Use Case
+##### 3.2.1.1. User Authentication and Role-Based Access Use Case
 
-Lets each user sign in, stay signed in, and see only the features that belong to their role: staff, owner or administrator. This use case realizes FR-01.
+Lets each user sign in, stay signed in, and see only the features that belong to their role: staff, owner or administrator.
 
 ![Figure 2.0 User Authentication and Role-Based Access Use Case](assets/srs/UC-01.png)
 
@@ -273,21 +273,20 @@ Lets each user sign in, stay signed in, and see only the features that belong to
 
 | Item | Details |
 |---|---|
-| Use Case ID | UC-01 |
 | Use Case Name | User Authentication and Role-Based Access |
 | Actors | Staff, Owner, Administrator, Supabase Cloud |
 | Description | Lets each user sign in, stay signed in, and see only the features that belong to their role: staff, owner or administrator. |
-| Preconditions | The user has an account. The owner account is created in the cloud authentication service, and the owner adds the staff accounts (UC-07). The desktop application has one administrator account, created the first time the application is opened, when the system shows a one-time recovery key that the administrator must save before continuing. |
+| Preconditions | The user has an account. The owner account is created in the cloud authentication service, and the owner adds the staff accounts (Staff Account Management). The desktop application has one administrator account, created the first time the application is opened, when the system shows a one-time recovery key that the administrator must save before continuing. |
 | Main Flow | 1. The user opens the desktop application, or opens the mobile application and taps “Staff and owner sign in”.<br>2. The user enters an email address and password.<br>3. The system verifies the credentials.<br>4. The system loads the user's profile and role.<br>5. The system opens the staff screens (Scan, Members, History, Account), the owner screens (Dashboard, Scan, History, Staff, Settings), or the desktop dashboard. |
-| Alternative Flows | 1a. A signed-in user opens the mobile application again: the system opens the user's screens at once, even without a connection, and confirms the sign-in when the application returns to the screen or the connection returns. It signs the user out only when the account is disabled, has no access, or the saved sign-in is refused.<br>1b. The administrator chose “Keep me signed in on this computer” at the last sign-in: the desktop application opens the dashboard without asking for the password, for up to 30 days, renewed at every start.<br>2a. The user is a gym member: the user signs in on the Member Sign In screen and continues with UC-12.<br>2b. The administrator has forgotten the password: the administrator selects “Forgot password?”, enters the gym owner’s email address, then the code emailed to it and a new password. Only an active owner account passes. Without internet, the administrator uses the recovery key instead: the system sets the new password and shows a new recovery key once, since each key works only once. Both ways cancel every saved sign-in of the account.<br>2c. A new staff member, or a staff member or owner who has forgotten the password: the user taps “New staff or forgot your password? Get an email code”, types the emailed code, creates a password of at least 8 characters, and continues with step 4.<br>3a. The credentials are wrong: the system shows an error and stays on the sign-in screen.<br>3b. The recovery key is wrong five times: the system locks the password reset for 15 minutes.<br>4a. The staff account is disabled: the system refuses access and signs the user out.<br>5a. A staff member or the owner opens Account or Settings and changes the name or the profile photo. |
+| Alternative Flows | 1a. A signed-in user opens the mobile application again: the system opens the user's screens at once, even without a connection, and confirms the sign-in when the application returns to the screen or the connection returns. It signs the user out only when the account is disabled, has no access, or the saved sign-in is refused.<br>1b. The administrator chose “Keep me signed in on this computer” at the last sign-in: the desktop application opens the dashboard without asking for the password, for up to 30 days, renewed at every start.<br>2a. The user is a gym member: the user signs in on the Member Sign In screen and continues with the Member Sign-In and Membership Status use case.<br>2b. The administrator has forgotten the password: the administrator selects “Forgot password?”, enters the gym owner’s email address, then the code emailed to it and a new password. Only an active owner account passes. Without internet, the administrator uses the recovery key instead: the system sets the new password and shows a new recovery key once, since each key works only once. Both ways cancel every saved sign-in of the account.<br>2c. A new staff member, or a staff member or owner who has forgotten the password: the user taps “New staff or forgot your password? Get an email code”, types the emailed code, creates a password of at least 8 characters, and continues with step 4.<br>3a. The credentials are wrong: the system shows an error and stays on the sign-in screen.<br>3b. The recovery key is wrong five times: the system locks the password reset for 15 minutes.<br>3c. A wrong desktop password is entered eight times for the same address: the system locks sign-in for that address for 5 minutes.<br>4a. The staff account is disabled: the system refuses access and signs the user out.<br>5a. A staff member or the owner opens Account or Settings and changes the name or the profile photo. |
 | Postconditions | The user is signed in. On the phone the session is kept until the user signs out; on the desktop it lasts 24 hours, or 30 days with “Keep me signed in”, and Sign Out cancels it. |
 
-*Table 5.0 UC-01 User Authentication and Role-Based Access Description*
+*Table 5.0 User Authentication and Role-Based Access Description*
 
 
-##### 3.2.1.2. (UC-02) Logbook Page Capture Use Case
+##### 3.2.1.2. Logbook Page Capture Use Case
 
-Lets the staff or the owner photograph a logbook page, or import a photo of it, and assign the page to a date. This use case realizes FR-02.
+Lets the staff or the owner photograph a logbook page, or import a photo of it, and assign the page to a date.
 
 ![Figure 3.0 Logbook Page Capture Use Case](assets/srs/UC-02.png)
 
@@ -295,21 +294,20 @@ Lets the staff or the owner photograph a logbook page, or import a photo of it, 
 
 | Item | Details |
 |---|---|
-| Use Case ID | UC-02 |
 | Use Case Name | Logbook Page Capture |
 | Actors | Staff, Owner |
 | Description | Lets the staff or the owner photograph a logbook page, or import a photo of it, and assign the page to a date. |
 | Preconditions | The user is signed in and has allowed camera or gallery access. |
-| Main Flow | 1. The user opens the Scan screen.<br>2. The system shows the camera view with a frame guide and the number of AI scans left for the day.<br>3. The user keeps today's date or selects an earlier date.<br>4. The user aligns the page in the frame and captures it, or imports a photo from the gallery.<br>5. The system passes the image to the OCR engine (UC-03). |
-| Alternative Flows | 2a. No AI scans are left for the day: the system tells the user when the count resets, and the captured page is read on the phone with Google ML Kit (UC-03).<br>3a. The user tries to select a future date: the system does not allow it. |
+| Main Flow | 1. The user opens the Scan screen.<br>2. The system shows the camera view with a frame guide and the number of AI scans left for the day.<br>3. The user keeps today's date or selects an earlier date.<br>4. The user aligns the page in the frame and captures it, or imports a photo from the gallery.<br>5. The system passes the image to the OCR engine (Hybrid AI OCR Extraction). |
+| Alternative Flows | 2a. No AI scans are left for the day: the system tells the user when the count resets, and the captured page is read on the phone with Google ML Kit (Hybrid AI OCR Extraction).<br>3a. The user tries to select a future date: the system does not allow it. |
 | Postconditions | A page image and its log date are ready for extraction. |
 
-*Table 6.0 UC-02 Logbook Page Capture Description*
+*Table 6.0 Logbook Page Capture Description*
 
 
-##### 3.2.1.3. (UC-03) Hybrid AI OCR Extraction Use Case
+##### 3.2.1.3. Hybrid AI OCR Extraction Use Case
 
-Reads the member names and payment amounts from the page image, online with Google Gemini 2.5 Flash or offline with Google ML Kit. This use case realizes FR-03.
+Reads the member names and payment amounts from the page image, online with Google Gemini 2.5 Flash or offline with Google ML Kit.
 
 ![Figure 4.0 Hybrid AI OCR Extraction Use Case](assets/srs/UC-03.png)
 
@@ -317,21 +315,20 @@ Reads the member names and payment amounts from the page image, online with Goog
 
 | Item | Details |
 |---|---|
-| Use Case ID | UC-03 |
 | Use Case Name | Hybrid AI OCR Extraction |
 | Actors | Staff, Owner, Google Gemini API |
 | Description | Reads the member names and payment amounts from the page image, online with Google Gemini 2.5 Flash or offline with Google ML Kit. |
-| Preconditions | A page image has been captured or imported (UC-02). |
-| Main Flow | 1. The system resizes the image for reading.<br>2. The system sends the image to the Google Gemini API with instructions for NeoFit's logbook format.<br>3. The Gemini API returns the entries as structured data: original text, name and amount.<br>4. The system counts the scan against the daily limit.<br>5. The system shows the entries on the review screen (UC-04), labeled with the engine used. |
+| Preconditions | A page image has been captured or imported (Logbook Page Capture). |
+| Main Flow | 1. The system resizes the image for reading.<br>2. The system sends the image to the Google Gemini API with instructions for NeoFit's logbook format.<br>3. The Gemini API returns the entries as structured data: original text, name and amount.<br>4. The system counts the scan against the daily limit.<br>5. The system shows the entries on the review screen (Entry Validation and Review), labeled with the engine used. |
 | Alternative Flows | 2a. There is no internet connection or the API fails: the system reads the page on the device with Google ML Kit, cleans up the text, and shows a warning that the results may be less accurate.<br>3a. A digit cannot be read clearly: the amount is left blank instead of guessed. |
 | Postconditions | A list of extracted entries is ready for review. |
 
-*Table 7.0 UC-03 Hybrid AI OCR Extraction Description*
+*Table 7.0 Hybrid AI OCR Extraction Description*
 
 
-##### 3.2.1.4. (UC-04) Entry Validation and Review Use Case
+##### 3.2.1.4. Entry Validation and Review Use Case
 
-Lets the user check the extracted entries, correct them, and confirm the page before it is saved. This use case realizes FR-04.
+Lets the user check the extracted entries, correct them, and confirm the page before it is saved.
 
 ![Figure 5.0 Entry Validation and Review Use Case](assets/srs/UC-04.png)
 
@@ -339,21 +336,20 @@ Lets the user check the extracted entries, correct them, and confirm the page be
 
 | Item | Details |
 |---|---|
-| Use Case ID | UC-04 |
 | Use Case Name | Entry Validation and Review |
 | Actors | Staff, Owner |
 | Description | Lets the user check the extracted entries, correct them, and confirm the page before it is saved. |
-| Preconditions | Entries have been extracted from a page (UC-03). |
-| Main Flow | 1. The system lists the entries as editable rows with the log date and the running total.<br>2. The system flags any amount that is not an official NeoFit rate, and repeated lines found by the offline reader.<br>3. The user compares the rows with the page and edits, deletes or adds entries.<br>4. The user taps Confirm and Save.<br>5. The system asks for confirmation with the number of entries and the total, then saves the page (UC-05). |
+| Preconditions | Entries have been extracted from a page (Hybrid AI OCR Extraction). |
+| Main Flow | 1. The system lists the entries as editable rows with the log date and the running total.<br>2. The system flags any amount that is not an official NeoFit rate, and repeated lines found by the offline reader.<br>3. The user compares the rows with the page and edits, deletes or adds entries.<br>4. The user taps Confirm and Save.<br>5. The system asks for confirmation with the number of entries and the total, then saves the page (Offline Queue and Synchronization). |
 | Alternative Flows | 4a. No entry has a name: the system asks the user to add at least one entry. |
 | Postconditions | The confirmed entries and their total are saved for the log date. |
 
-*Table 8.0 UC-04 Entry Validation and Review Description*
+*Table 8.0 Entry Validation and Review Description*
 
 
-##### 3.2.1.5. (UC-05) Offline Queue and Synchronization Use Case
+##### 3.2.1.5. Offline Queue and Synchronization Use Case
 
-Saves confirmed pages to the cloud database, or keeps them on the phone until they can be uploaded. This use case realizes FR-05.
+Saves confirmed pages to the cloud database, or keeps them on the phone until they can be uploaded.
 
 ![Figure 6.0 Offline Queue and Synchronization Use Case](assets/srs/UC-05.png)
 
@@ -361,21 +357,20 @@ Saves confirmed pages to the cloud database, or keeps them on the phone until th
 
 | Item | Details |
 |---|---|
-| Use Case ID | UC-05 |
 | Use Case Name | Offline Queue and Synchronization |
 | Actors | Staff, Owner, Supabase Cloud |
 | Description | Saves confirmed pages to the cloud database, or keeps them on the phone until they can be uploaded. |
-| Preconditions | The user has confirmed a page (UC-04). |
+| Preconditions | The user has confirmed a page (Entry Validation and Review). |
 | Main Flow | 1. The system checks the internet connection.<br>2. The system writes the upload and its entries to the cloud database.<br>3. The system shows the success screen with the date, number of entries and total.<br>4. The upload appears in the user's history as synced. |
 | Alternative Flows | 2a. The phone is offline or the upload fails: the system stores the page in the local queue, and the history shows it as pending.<br>2b. The app later synchronizes (on launch, after a save, or when the user refreshes the history): the system uploads the queued pages and removes them from the queue. |
 | Postconditions | The page is stored in the cloud database, or safely queued on the phone. |
 
-*Table 9.0 UC-05 Offline Queue and Synchronization Description*
+*Table 9.0 Offline Queue and Synchronization Description*
 
 
-##### 3.2.1.6. (UC-06) Owner Revenue Monitoring Use Case
+##### 3.2.1.6. Owner Revenue Monitoring Use Case
 
-Lets the owner follow the gym's revenue from the logbook scans and the desk payments on the phone. This use case realizes FR-06.
+Lets the owner follow the gym's revenue from the logbook scans and the desk payments on the phone.
 
 ![Figure 7.0 Owner Revenue Monitoring Use Case](assets/srs/UC-06.png)
 
@@ -383,7 +378,6 @@ Lets the owner follow the gym's revenue from the logbook scans and the desk paym
 
 | Item | Details |
 |---|---|
-| Use Case ID | UC-06 |
 | Use Case Name | Owner Revenue Monitoring |
 | Actors | Owner, Supabase Cloud |
 | Description | Lets the owner follow the gym's revenue from the logbook scans and the desk payments on the phone. |
@@ -392,12 +386,12 @@ Lets the owner follow the gym's revenue from the logbook scans and the desk paym
 | Alternative Flows | 2a. There are no uploads yet: the system shows zero totals and an empty history. |
 | Postconditions | The owner has viewed or exported the revenue records. |
 
-*Table 10.0 UC-06 Owner Revenue Monitoring Description*
+*Table 10.0 Owner Revenue Monitoring Description*
 
 
-##### 3.2.1.7. (UC-07) Staff Account Management Use Case
+##### 3.2.1.7. Staff Account Management Use Case
 
-Lets the owner add staff accounts and control which of them may use the system, from the phone or from the desktop application. This use case realizes FR-07.
+Lets the owner add staff accounts and control which of them may use the system, from the phone or from the desktop application.
 
 ![Figure 8.0 Staff Account Management Use Case](assets/srs/UC-07.png)
 
@@ -405,21 +399,20 @@ Lets the owner add staff accounts and control which of them may use the system, 
 
 | Item | Details |
 |---|---|
-| Use Case ID | UC-07 |
 | Use Case Name | Staff Account Management |
 | Actors | Owner, Administrator, Supabase Cloud |
 | Description | Lets the owner add staff accounts and control which of them may use the system, from the phone or from the desktop application. |
 | Preconditions | The owner is signed in on the phone, or the administrator is signed in to the desktop application connected to the cloud database. |
-| Main Flow | 1. The owner opens the Staff screen on the phone or the Staff page on the desktop.<br>2. The system lists the staff accounts.<br>3. The owner adds a staff member with a full name and an email address.<br>4. The system creates the account and emails it a sign-in code.<br>5. The staff member signs in with the code and creates a password (UC-01). |
+| Main Flow | 1. The owner opens the Staff screen on the phone or the Staff page on the desktop.<br>2. The system lists the staff accounts.<br>3. The owner adds a staff member with a full name and an email address.<br>4. The system creates the account and emails it a sign-in code.<br>5. The staff member signs in with the code and creates a password (User Authentication and Role-Based Access). |
 | Alternative Flows | 2a. The owner disables an account and confirms, or enables a disabled one again.<br>3a. The email address already belongs to a member or to another account: the system refuses it.<br>4a. The email could not be sent: the account is kept, and the owner sends the code again.<br>5a. The staff member lost the code or forgot the password: the owner taps Send code on the active account. |
 | Postconditions | A new staff member can sign in; a disabled account can no longer sign in, and a re-enabled account can. |
 
-*Table 11.0 UC-07 Staff Account Management Description*
+*Table 11.0 Staff Account Management Description*
 
 
-##### 3.2.1.8. (UC-08) Member Management Use Case
+##### 3.2.1.8. Member Management Use Case
 
-Lets the administrator keep NeoFit's member records and payments on the desktop application, lets staff add and renew members on the phone, and invites members to the member screens of the mobile application. This use case realizes FR-08.
+Lets the administrator keep NeoFit's member records and payments on the desktop application, lets staff add and renew members on the phone, and invites members to the member screens of the mobile application.
 
 ![Figure 9.0 Member Management Use Case](assets/srs/UC-08.png)
 
@@ -427,7 +420,6 @@ Lets the administrator keep NeoFit's member records and payments on the desktop 
 
 | Item | Details |
 |---|---|
-| Use Case ID | UC-08 |
 | Use Case Name | Member Management |
 | Actors | Administrator, Staff, Supabase Cloud |
 | Description | Lets the administrator keep NeoFit's member records and payments on the desktop application, lets staff add and renew members on the phone, and invites members to the member screens of the mobile application. |
@@ -436,12 +428,12 @@ Lets the administrator keep NeoFit's member records and payments on the desktop 
 | Alternative Flows | 1a. A staff member opens Members on the phone, searches by name, number or phone, or filters by status.<br>3a. Required fields are missing: the system does not save and highlights them.<br>3b. Another member already uses the email address: the system does not save and asks for a different address.<br>3c. The name has digits or symbols, or the contact number does not have 7 to 15 digits: the system does not save and explains the rule.<br>3d. A staff member adds a member with a name, a plan and, optionally, a mobile number and an email address; the price comes from the rate table, the system hands out the member ID and the receipt number and records the first payment, and an email address sends the invite at once.<br>4a. The start date is later than today: the system saves the member with the status Pending until the plan starts.<br>5a. The administrator deletes a member: the system asks for confirmation first, and also removes the member's access to the member screens.<br>5b. A staff member opens a member on the phone, chooses the plan and renews; the system records the payment and moves the end date.<br>6a. The computer is offline: the system shows a notice, and the administrator sends the invite when the connection returns.<br>6b. A member has no email address: staff add one and send the invite. An address that is already set is changed only by the member, or by the administrator on the desktop. |
 | Postconditions | The member records and payments are up to date on the desktop, which takes in the phone entries within a few minutes, and invited members can sign in to the member screens. |
 
-*Table 12.0 UC-08 Member Management Description*
+*Table 12.0 Member Management Description*
 
 
-##### 3.2.1.9. (UC-09) Rates and Announcements Management Use Case
+##### 3.2.1.9. Rates and Announcements Management Use Case
 
-Lets the administrator maintain NeoFit's official price matrix, the announcements that members see, and the gym's opening hours and contact details. This use case realizes FR-09.
+Lets the administrator maintain NeoFit's official price matrix, the announcements that members see, and the gym's opening hours and contact details.
 
 ![Figure 10.0 Rates and Announcements Management Use Case](assets/srs/UC-09.png)
 
@@ -449,21 +441,20 @@ Lets the administrator maintain NeoFit's official price matrix, the announcement
 
 | Item | Details |
 |---|---|
-| Use Case ID | UC-09 |
 | Use Case Name | Rates and Announcements Management |
 | Actors | Administrator, Supabase Cloud |
 | Description | Lets the administrator maintain NeoFit's official price matrix, the announcements that members see, and the gym's opening hours and contact details. |
 | Preconditions | The administrator is signed in to the desktop application. |
 | Main Flow | 1. The administrator opens Rates.<br>2. The system shows the monthly, semi-monthly and daily rates of each plan, and the current announcements for members.<br>3. The administrator edits the rates and taps Save Rates.<br>4. The system stores the rates, uses them for revenue and member payments, and publishes them to the member screens.<br>5. The administrator posts an announcement with a title and a message, or removes an old one; the system updates the announcements that members see.<br>6. In Gym hours and contact for members, the administrator marks each day as closed or enters its opening and closing times, enters the address, phone number, email address, Facebook page link and an optional note, and clicks Save Gym Information.<br>7. The system checks the details and saves them to the cloud database, and members see them on their Home screen. |
-| Alternative Flows | 3a. The administrator taps Reset Default: the system restores the official default rates for review before saving.<br>4a. The computer is offline: the system saves the rates locally and publishes them when the connection returns.<br>5a. The computer is offline: the system shows a notice and disables posting and removing announcements.<br>5b. The desktop application is not yet connected to the cloud database: the system shows the Connect to the cloud form in place of the announcements and the gym details (UC-10, alternative flow 1b).<br>7a. A closing time is not after its opening time, a time is missing, the phone number does not have 7 to 15 digits, the email address is not valid, or the Facebook link does not start with https://: the system does not save and explains the rule.<br>7b. The cloud database cannot be reached: the system shows an error and does not save; the administrator saves again when connected. |
+| Alternative Flows | 3a. The administrator taps Reset Default: the system restores the official default rates for review before saving.<br>4a. The computer is offline: the system saves the rates locally and publishes them when the connection returns.<br>5a. The computer is offline: the system shows a notice and disables posting and removing announcements.<br>5b. The desktop application is not yet connected to the cloud database: the system shows the Connect to the cloud form in place of the announcements and the gym details (Logbook Management, alternative flow 1b).<br>7a. A closing time is not after its opening time, a time is missing, the phone number does not have 7 to 15 digits, the email address is not valid, or the Facebook link does not start with https://: the system does not save and explains the rule.<br>7b. The cloud database cannot be reached: the system shows an error and does not save; the administrator saves again when connected. |
 | Postconditions | The new rates apply to all revenue computations, and members see the current rates, announcements, opening hours and contact details. |
 
-*Table 13.0 UC-09 Rates and Announcements Management Description*
+*Table 13.0 Rates and Announcements Management Description*
 
 
-##### 3.2.1.10. (UC-10) Logbook Management Use Case
+##### 3.2.1.10. Logbook Management Use Case
 
-Lets the administrator review and correct the logbook entries synchronized from the phones. This use case realizes FR-10.
+Lets the administrator review and correct the logbook entries synchronized from the phones.
 
 ![Figure 11.0 Logbook Management Use Case](assets/srs/UC-10.png)
 
@@ -471,7 +462,6 @@ Lets the administrator review and correct the logbook entries synchronized from 
 
 | Item | Details |
 |---|---|
-| Use Case ID | UC-10 |
 | Use Case Name | Logbook Management |
 | Actors | Administrator, Supabase Cloud |
 | Description | Lets the administrator review and correct the logbook entries synchronized from the phones. |
@@ -480,12 +470,12 @@ Lets the administrator review and correct the logbook entries synchronized from 
 | Alternative Flows | 1a. The computer is offline: the system shows a notice and disables adding and editing.<br>1b. The desktop application is not yet connected to the cloud database: the system shows the Connect to the cloud form. The administrator enters the owner's email address and password; the system checks them with the cloud database, saves them on the computer and restarts the application.<br>3a. The administrator tries to select a future date or a later month: the system does not allow it, and it refuses entries dated in the future.<br>5a. The administrator deletes all entries for a date: the system asks for confirmation first. |
 | Postconditions | The logbook entries in the cloud database are corrected. |
 
-*Table 14.0 UC-10 Logbook Management Description*
+*Table 14.0 Logbook Management Description*
 
 
-##### 3.2.1.11. (UC-11) Revenue Analytics and Reports Use Case
+##### 3.2.1.11. Revenue Analytics and Reports Use Case
 
-Gives the administrator NeoFit's revenue from the logbook scans and member payments, with charts, breakdowns and a downloadable report. This use case realizes FR-11.
+Gives the administrator NeoFit's revenue from the logbook scans and member payments, with charts, breakdowns and a downloadable report.
 
 ![Figure 12.0 Revenue Analytics and Reports Use Case](assets/srs/UC-11.png)
 
@@ -493,7 +483,6 @@ Gives the administrator NeoFit's revenue from the logbook scans and member payme
 
 | Item | Details |
 |---|---|
-| Use Case ID | UC-11 |
 | Use Case Name | Revenue Analytics and Reports |
 | Actors | Administrator, Supabase Cloud |
 | Description | Gives the administrator NeoFit's revenue from the logbook scans and member payments, with charts, breakdowns and a downloadable report. |
@@ -502,12 +491,12 @@ Gives the administrator NeoFit's revenue from the logbook scans and member payme
 | Alternative Flows | 2a. The cloud database cannot be reached: the system shows the revenue from the desktop's local records, and adds the logbook scans once the cloud database is reachable again.<br>4a. The administrator tries to move past the current month: the system does not allow it, since no revenue exists for a month that has not started. |
 | Postconditions | The administrator has viewed or downloaded the revenue report. |
 
-*Table 15.0 UC-11 Revenue Analytics and Reports Description*
+*Table 15.0 Revenue Analytics and Reports Description*
 
 
-##### 3.2.1.12. (UC-12) Member Sign-In and Membership Status Use Case
+##### 3.2.1.12. Member Sign-In and Membership Status Use Case
 
-Lets an invited member sign in to the mobile application with an email address and password, and see their own membership, their notifications, the gym's opening hours and contact details, NeoFit's rates and the gym's announcements. This use case realizes FR-12.
+Lets an invited member sign in to the mobile application with an email address and password, and see their own membership, their notifications, the gym's opening hours and contact details, NeoFit's rates and the gym's announcements.
 
 ![Figure 13.0 Member Sign-In and Membership Status Use Case](assets/srs/UC-12.png)
 
@@ -515,21 +504,20 @@ Lets an invited member sign in to the mobile application with an email address a
 
 | Item | Details |
 |---|---|
-| Use Case ID | UC-12 |
 | Use Case Name | Member Sign-In and Membership Status |
 | Actors | Member, Supabase Cloud |
 | Description | Lets an invited member sign in to the mobile application with an email address and password, and see their own membership, their notifications, the gym's opening hours and contact details, NeoFit's rates and the gym's announcements. |
-| Preconditions | The member has been invited (UC-08). |
+| Preconditions | The member has been invited (Member Management). |
 | Main Flow | 1. The member opens the mobile application, which shows the Member Sign In screen.<br>2. The member enters the email address given to the front desk and the password, and taps Sign In.<br>3. The system verifies them and loads the member's own record.<br>4. The system shows the member's Home screen: the notification bell with the number of unread notifications, the plan, the member ID, the status, the days left with a bar of the time left in the current period, the start and end dates, the last payment, and the gym card with Open now or Closed now, today's hours, the full week on request, the address, the phone number, the email address and the Facebook page.<br>5. The member taps the bell; the system shows the notifications, the plan warning first and then the announcements, newest first, and marks them as seen, so the number on the bell clears.<br>6. The member opens Rates & News, which shows the official price of each plan for the period that the member pays, monthly, semi-monthly or daily, marks the member's own plan, and lists the current announcements with their dates; the member can switch to the other periods. |
 | Alternative Flows | 1a. The member signed in earlier: the system opens the Home screen at once, even without a connection, and confirms the sign-in when the connection returns.<br>2a. The member signs in for the first time or has forgotten the password: the member taps “Get an email code”, enters the email address and taps Send Code; the system emails a one-time code; the member types the code, creates a password of at least 8 characters, and continues with step 4.<br>2b. The member already holds the code from the invite: the member taps “I already have a code” and types it.<br>2c. The email address has not been invited: the system sends no code, and the screen does not say whether an address is invited.<br>2d. The code is wrong or has expired: the system shows an error and the member asks for a new code.<br>3a. The email address or the password is wrong: the system shows one message for both and stays on the sign-in screen.<br>4a. The plan expires within seven days or has expired: the bell counts a plan warning until the member opens the notifications that day, and the warning at the top of the list asks the member to renew at the front desk, with the price of the member's plan.<br>4b. The administrator has not set the opening hours: the gym card shows “Hours coming soon” instead of Open now or Closed now.<br>4c. The member taps the phone number, the email address or the Facebook page: the phone opens the dialer, the email application or the gym's Facebook page.<br>4d. The member opens Account to change the password: the system saves the new password only after it has verified the current one.<br>4e. The member changes the profile photo or the contact number on Account: the system saves it, and the desktop application takes it in.<br>4f. The member changes the email address: the member enters the current password and the new address, then the codes emailed to the new and the current address; the address changes only after both are accepted. |
 | Postconditions | The member is signed in and sees only their own membership. The session stays on the device until the member signs out. |
 
-*Table 16.0 UC-12 Member Sign-In and Membership Status Description*
+*Table 16.0 Member Sign-In and Membership Status Description*
 
 
-##### 3.2.1.13. (UC-13) Member Payment History and Receipts Use Case
+##### 3.2.1.13. Member Payment History and Receipts Use Case
 
-Shows a signed-in member the payments recorded on their own member record, with a receipt for each payment. This use case realizes FR-13.
+Shows a signed-in member the payments recorded on their own member record, with a receipt for each payment.
 
 ![Figure 14.0 Member Payment History and Receipts Use Case](assets/srs/UC-13.png)
 
@@ -537,21 +525,20 @@ Shows a signed-in member the payments recorded on their own member record, with 
 
 | Item | Details |
 |---|---|
-| Use Case ID | UC-13 |
 | Use Case Name | Member Payment History and Receipts |
 | Actors | Member, Supabase Cloud |
 | Description | Shows a signed-in member the payments recorded on their own member record, with a receipt for each payment. |
-| Preconditions | The member is signed in (UC-12). |
+| Preconditions | The member is signed in (Member Sign-In and Membership Status). |
 | Main Flow | 1. The member opens Payments.<br>2. The system shows the number of payments and the amount paid this year, and lists the member's payments, newest first and grouped by year, with the date, the period covered, the receipt number and the amount; the payment whose period covers today is marked “Current”.<br>3. The member taps a payment.<br>4. The system shows its receipt: the gym's name, the amount marked as paid, the receipt number, the date paid, the member, the plan, the period covered and the place of payment.<br>5. The member saves the receipt as a PDF file or shares it. |
 | Alternative Flows | 2a. No payment is recorded on the member's record yet: the system shows an empty list.<br>2b. The phone is offline: the system shows a notice and asks the member to try again when connected. |
 | Postconditions | The member has viewed, saved or shared a receipt. Payments of other members and the logbook lines are never shown. |
 
-*Table 17.0 UC-13 Member Payment History and Receipts Description*
+*Table 17.0 Member Payment History and Receipts Description*
 
 
-##### 3.2.1.14. (UC-14) Membership Renewal Reminders Use Case
+##### 3.2.1.14. Membership Renewal Reminders Use Case
 
-Reminds invited members to renew at the front desk before their plans expire. This use case realizes FR-14.
+Reminds invited members to renew at the front desk before their plans expire.
 
 ![Figure 15.0 Membership Renewal Reminders Use Case](assets/srs/UC-14.png)
 
@@ -559,16 +546,15 @@ Reminds invited members to renew at the front desk before their plans expire. Th
 
 | Item | Details |
 |---|---|
-| Use Case ID | UC-14 |
 | Use Case Name | Membership Renewal Reminders |
 | Actors | Member, Supabase Cloud, Expo Push Service |
 | Description | Reminds invited members to renew at the front desk before their plans expire. |
-| Preconditions | The member has signed in to the Android application (UC-12), and the plan has an expiry date. |
+| Preconditions | The member has signed in to the Android application (Member Sign-In and Membership Status), and the plan has an expiry date. |
 | Main Flow | 1. After the member signs in, the system asks for permission to show notifications, and the member allows it.<br>2. The system registers the phone for push notifications on the member's record.<br>3. Every day at 8:00 AM, the system finds the invited members whose plans expire in exactly 7, 3 or 1 days.<br>4. The system sends each of them a push notification with the expiry date and a reminder to renew at the front desk.<br>5. The member taps the notification, and the system opens the member's Home screen. |
 | Alternative Flows | 1a. The member does not allow notifications: no push notification is sent, and the notification bell on the Home screen holds the same warning while the plan expires within seven days or has expired.<br>3a. The member has already renewed: the new expiry date is used, so no reminder is sent for the old one.<br>4a. A reminder was already sent to the member today: the system does not send it again. |
 | Postconditions | The member knows when the plan expires and can renew at the front desk on time. |
 
-*Table 18.0 UC-14 Membership Renewal Reminders Description*
+*Table 18.0 Membership Renewal Reminders Description*
 
 
 #### 3.2.2. Prototype
@@ -784,7 +770,7 @@ Scanning shall remain available when the internet connection or the Gemini API i
 
 #### 3.5.3. Security
 
-Every user shall sign in before using the system, and each role shall reach only its own functions. Row-level security in the cloud database shall ensure that a staff account can only create uploads under its own identity, and a disabled staff account shall not be able to sign in. All traffic between the applications and the cloud services shall be encrypted with HTTPS. The desktop application shall store passwords and the recovery key only as hashes, end sessions after 24 hours, and accept API requests only from the same computer. When the administrator chooses “Keep me signed in”, the sign-in shall last 30 days, shall be stored encrypted with the protection of the Windows user account, and shall be cancelled at once by Sign Out or by a password reset. A recovery key shall be shown only once and shall work only once, and five wrong keys shall lock the password reset for 15 minutes. Service keys and passwords shall be kept in configuration files outside the source code; the desktop installer shall carry only the public address and key of the cloud database, never the owner's password. Member accounts shall be created only by invitation, sent from the desktop application or by staff on the phone, and sign-up without an invitation shall be disabled. Staff accounts shall be added only by the owner, and the owner shall never know a staff member’s password. Only the member, or the administrator on the desktop, shall change a member’s email address once it is set. A member’s password shall have at least 8 characters, and the current password shall be required to change it. An email code shall work only once and expire after one hour, a user who signs in with a code shall create a new password before reaching any screen, and the messages of the sign-in screens shall not state whether an email address belongs to a member. No two members shall share an email address. Row-level security shall let a member read only their own membership and payments; members shall have no access to the logbook, the uploads, the staff profiles or the records of other members, and only the owner's account shall change the rates, the announcements and the gym information. Staff shall read member details and photos but shall change member records and payments only through the functions that check them. Profile photos shall be kept in private storage, and a member’s photos shall be deleted when the member is removed. Member information shall be collected and used only for the purposes of the system, in line with the Data Privacy Act of 2012.
+Every user shall sign in before using the system, and each role shall reach only its own functions. Row-level security in the cloud database shall ensure that a staff account can only create uploads under its own identity, and a disabled staff account shall not be able to sign in. All traffic between the applications and the cloud services shall be encrypted with HTTPS. The desktop application shall store passwords and the recovery key only as hashes, end sessions after 24 hours, and accept API requests only from the same computer. When the administrator chooses “Keep me signed in”, the sign-in shall last 30 days, shall be stored encrypted with the protection of the Windows user account, and shall be cancelled at once by Sign Out or by a password reset. A recovery key shall be shown only once and shall work only once, and five wrong keys shall lock the password reset for 15 minutes. Eight wrong desktop passwords for one address shall lock its sign-in for 5 minutes. Service keys and passwords shall be kept in configuration files outside the source code; the desktop installer shall carry only the public address and key of the cloud database, never the owner's password. Member accounts shall be created only by invitation, sent from the desktop application or by staff on the phone, and sign-up without an invitation shall be disabled. Staff accounts shall be added only by the owner, and the owner shall never know a staff member’s password. Only the member, or the administrator on the desktop, shall change a member’s email address once it is set. A member’s password shall have at least 8 characters, and the current password shall be required to change it. An email code shall work only once and expire after one hour, a user who signs in with a code shall create a new password before reaching any screen, and the messages of the sign-in screens shall not state whether an email address belongs to a member. No two members shall share an email address. Row-level security shall let a member read only their own membership and payments; members shall have no access to the logbook, the uploads, the staff profiles or the records of other members, and only the owner's account shall change the rates, the announcements and the gym information. Staff shall read member details and photos but shall change member records and payments only through the functions that check them. Profile photos shall be kept in private storage, and a member’s photos shall be deleted when the member is removed. Member information shall be collected and used only for the purposes of the system, in line with the Data Privacy Act of 2012.
 
 
 #### 3.5.4. Maintainability
