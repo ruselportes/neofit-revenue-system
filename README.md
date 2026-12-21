@@ -31,7 +31,7 @@ Capstone project (IT 428), College of Computer Studies, Trinidad Municipal Colle
 | Software Project Management Plan (SPMP) | Done | `docs/SPMP.docx` (Markdown copy: `docs/SPMP.md`) |
 | Software Requirements Specification (SRS) | Done | `docs/SRS.docx` (Markdown copy: `docs/SRS.md`) |
 | Software Design Description (SDD) | Done, includes Section 5 (Human Interface Design) | `docs/SDD.docx` (Markdown copy: `docs/SDD.md`) |
-| Software Test Document (STD) | Written, test cases TC-01 to TC-75 | `docs/STD.docx` (Markdown copy: `docs/STD.md`) |
+| Software Test Document (STD) | Written, 75 test cases | `docs/STD.docx` (Markdown copy: `docs/STD.md`) |
 | Source code | Built and released | `apps/`, `packages/`, `supabase/` |
 
 The approved scope has no attendance module and no online payment. The desktop app covers members, payments, rates, announcements, revenue and the logbook. Invited members get their own screens in the mobile app (membership, payments and receipts, rates and announcements, renewal reminders); the adviser approved this on 2026-10-24.

@@ -131,27 +131,6 @@ From the viewpoint of its users, the system performs the following functions.
 - **Member Payment History and Receipts:** Shows a signed-in member only the payments recorded on their own member record, grouped by year with the amount paid this year and the payment that covers today marked, and gives a receipt for each payment that can be saved as a PDF file or shared.
 - **Membership Renewal Reminders:** Sends an invited member a push notification 7, 3 and 1 day before the plan expires, reminding them to renew at the front desk, and keeps the same warning in the notification bell on the member's Home screen while the plan expires within seven days or has expired.
 
-The table below traces each function to its prototype in Section 3.2.
-
-| Function | Prototype |
-|---|---|
-| User Authentication and Role-Based Access | PR-01 |
-| Logbook Page Capture | PR-02 |
-| Hybrid AI OCR Extraction | PR-03 |
-| Entry Validation and Review | PR-04 |
-| Offline Queue and Synchronization | PR-05 |
-| Owner Revenue Monitoring | PR-06 |
-| Staff Account Management | PR-07 |
-| Member Management | PR-08 |
-| Rates and Announcements Management | PR-09 |
-| Logbook Management | PR-10 |
-| Revenue Analytics and Reports | PR-11 |
-| Member Sign-In and Membership Status | PR-12 |
-| Member Payment History and Receipts | PR-13 |
-| Membership Renewal Reminders | PR-14 |
-
-*Table 2.0 Functional Requirements Traceability*
-
 
 ### 2.3. User Characteristics
 
@@ -228,7 +207,7 @@ The system runs on the staff's and owner's Android phones and on the gym's Windo
 | Windows computer | Windows 10 or later, 64-bit<br>Dual-core 2.0 GHz processor; 4 GB RAM<br>500 MB free storage<br>1366 × 768 display | Administrator |
 | Network | Internet access through Wi-Fi or mobile data for online reading, synchronization, the member screens and updates | All users |
 
-*Table 3.0 Minimum Hardware Requirements*
+*Table 2.0 Minimum Hardware Requirements*
 
 
 #### 3.1.2. Software Interfaces
@@ -252,7 +231,7 @@ The system is built from the software components and services listed below.
 | Report export | Word (.docx) document library | Produces the revenue report |
 | Installation and updates | APK on a download page and Expo EAS updates for the mobile application; Windows installer and GitHub Releases for the desktop | Installs the applications and delivers new versions |
 
-*Table 4.0 Software Interfaces*
+*Table 3.0 Software Interfaces*
 
 
 ### 3.2. Functional Requirements
@@ -281,7 +260,7 @@ Lets each user sign in, stay signed in, and see only the features that belong to
 | Alternative Flows | 1a. A signed-in user opens the mobile application again: the system opens the user's screens at once, even without a connection, and confirms the sign-in when the application returns to the screen or the connection returns. It signs the user out only when the account is disabled, has no access, or the saved sign-in is refused.<br>1b. The administrator chose “Keep me signed in on this computer” at the last sign-in: the desktop application opens the dashboard without asking for the password, for up to 30 days, renewed at every start.<br>2a. The user is a gym member: the user signs in on the Member Sign In screen and continues with the Member Sign-In and Membership Status use case.<br>2b. The administrator has forgotten the password: the administrator selects “Forgot password?”, enters the gym owner’s email address, then the code emailed to it and a new password. Only an active owner account passes. Without internet, the administrator uses the recovery key instead: the system sets the new password and shows a new recovery key once, since each key works only once. Both ways cancel every saved sign-in of the account.<br>2c. A new staff member, or a staff member or owner who has forgotten the password: the user taps “New staff or forgot your password? Get an email code”, types the emailed code, creates a password of at least 8 characters, and continues with step 4.<br>3a. The credentials are wrong: the system shows an error and stays on the sign-in screen.<br>3b. The recovery key is wrong five times: the system locks the password reset for 15 minutes.<br>3c. A wrong desktop password is entered eight times for the same address: the system locks sign-in for that address for 5 minutes.<br>4a. The staff account is disabled: the system refuses access and signs the user out.<br>5a. A staff member or the owner opens Account or Settings and changes the name or the profile photo. |
 | Postconditions | The user is signed in. On the phone the session is kept until the user signs out; on the desktop it lasts 24 hours, or 30 days with “Keep me signed in”, and Sign Out cancels it. |
 
-*Table 5.0 User Authentication and Role-Based Access Description*
+*Table 4.0 User Authentication and Role-Based Access Description*
 
 
 ##### 3.2.1.2. Logbook Page Capture Use Case
@@ -302,7 +281,7 @@ Lets the staff or the owner photograph a logbook page, or import a photo of it, 
 | Alternative Flows | 2a. No AI scans are left for the day: the system tells the user when the count resets, and the captured page is read on the phone with Google ML Kit (Hybrid AI OCR Extraction).<br>3a. The user tries to select a future date: the system does not allow it. |
 | Postconditions | A page image and its log date are ready for extraction. |
 
-*Table 6.0 Logbook Page Capture Description*
+*Table 5.0 Logbook Page Capture Description*
 
 
 ##### 3.2.1.3. Hybrid AI OCR Extraction Use Case
@@ -323,7 +302,7 @@ Reads the member names and payment amounts from the page image, online with Goog
 | Alternative Flows | 2a. There is no internet connection or the API fails: the system reads the page on the device with Google ML Kit, cleans up the text, and shows a warning that the results may be less accurate.<br>3a. A digit cannot be read clearly: the amount is left blank instead of guessed. |
 | Postconditions | A list of extracted entries is ready for review. |
 
-*Table 7.0 Hybrid AI OCR Extraction Description*
+*Table 6.0 Hybrid AI OCR Extraction Description*
 
 
 ##### 3.2.1.4. Entry Validation and Review Use Case
@@ -344,7 +323,7 @@ Lets the user check the extracted entries, correct them, and confirm the page be
 | Alternative Flows | 4a. No entry has a name: the system asks the user to add at least one entry. |
 | Postconditions | The confirmed entries and their total are saved for the log date. |
 
-*Table 8.0 Entry Validation and Review Description*
+*Table 7.0 Entry Validation and Review Description*
 
 
 ##### 3.2.1.5. Offline Queue and Synchronization Use Case
@@ -365,7 +344,7 @@ Saves confirmed pages to the cloud database, or keeps them on the phone until th
 | Alternative Flows | 2a. The phone is offline or the upload fails: the system stores the page in the local queue, and the history shows it as pending.<br>2b. The app later synchronizes (on launch, after a save, or when the user refreshes the history): the system uploads the queued pages and removes them from the queue. |
 | Postconditions | The page is stored in the cloud database, or safely queued on the phone. |
 
-*Table 9.0 Offline Queue and Synchronization Description*
+*Table 8.0 Offline Queue and Synchronization Description*
 
 
 ##### 3.2.1.6. Owner Revenue Monitoring Use Case
@@ -386,7 +365,7 @@ Lets the owner follow the gym's revenue from the logbook scans and the desk paym
 | Alternative Flows | 2a. There are no uploads yet: the system shows zero totals and an empty history. |
 | Postconditions | The owner has viewed or exported the revenue records. |
 
-*Table 10.0 Owner Revenue Monitoring Description*
+*Table 9.0 Owner Revenue Monitoring Description*
 
 
 ##### 3.2.1.7. Staff Account Management Use Case
@@ -407,7 +386,7 @@ Lets the owner add staff accounts and control which of them may use the system, 
 | Alternative Flows | 2a. The owner disables an account and confirms, or enables a disabled one again.<br>3a. The email address already belongs to a member or to another account: the system refuses it.<br>4a. The email could not be sent: the account is kept, and the owner sends the code again.<br>5a. The staff member lost the code or forgot the password: the owner taps Send code on the active account. |
 | Postconditions | A new staff member can sign in; a disabled account can no longer sign in, and a re-enabled account can. |
 
-*Table 11.0 Staff Account Management Description*
+*Table 10.0 Staff Account Management Description*
 
 
 ##### 3.2.1.8. Member Management Use Case
@@ -428,7 +407,7 @@ Lets the administrator keep NeoFit's member records and payments on the desktop 
 | Alternative Flows | 1a. A staff member opens Members on the phone, searches by name, number or phone, or filters by status.<br>3a. Required fields are missing: the system does not save and highlights them.<br>3b. Another member already uses the email address: the system does not save and asks for a different address.<br>3c. The name has digits or symbols, or the contact number does not have 7 to 15 digits: the system does not save and explains the rule.<br>3d. A staff member adds a member with a name, a plan and, optionally, a mobile number and an email address; the price comes from the rate table, the system hands out the member ID and the receipt number and records the first payment, and an email address sends the invite at once.<br>4a. The start date is later than today: the system saves the member with the status Pending until the plan starts.<br>5a. The administrator deletes a member: the system asks for confirmation first, and also removes the member's access to the member screens.<br>5b. A staff member opens a member on the phone, chooses the plan and renews; the system records the payment and moves the end date.<br>6a. The computer is offline: the system shows a notice, and the administrator sends the invite when the connection returns.<br>6b. A member has no email address: staff add one and send the invite. An address that is already set is changed only by the member, or by the administrator on the desktop. |
 | Postconditions | The member records and payments are up to date on the desktop, which takes in the phone entries within a few minutes, and invited members can sign in to the member screens. |
 
-*Table 12.0 Member Management Description*
+*Table 11.0 Member Management Description*
 
 
 ##### 3.2.1.9. Rates and Announcements Management Use Case
@@ -449,7 +428,7 @@ Lets the administrator maintain NeoFit's official price matrix, the announcement
 | Alternative Flows | 3a. The administrator taps Reset Default: the system restores the official default rates for review before saving.<br>4a. The computer is offline: the system saves the rates locally and publishes them when the connection returns.<br>5a. The computer is offline: the system shows a notice and disables posting and removing announcements.<br>5b. The desktop application is not yet connected to the cloud database: the system shows the Connect to the cloud form in place of the announcements and the gym details (Logbook Management, alternative flow 1b).<br>7a. A closing time is not after its opening time, a time is missing, the phone number does not have 7 to 15 digits, the email address is not valid, or the Facebook link does not start with https://: the system does not save and explains the rule.<br>7b. The cloud database cannot be reached: the system shows an error and does not save; the administrator saves again when connected. |
 | Postconditions | The new rates apply to all revenue computations, and members see the current rates, announcements, opening hours and contact details. |
 
-*Table 13.0 Rates and Announcements Management Description*
+*Table 12.0 Rates and Announcements Management Description*
 
 
 ##### 3.2.1.10. Logbook Management Use Case
@@ -470,7 +449,7 @@ Lets the administrator review and correct the logbook entries synchronized from 
 | Alternative Flows | 1a. The computer is offline: the system shows a notice and disables adding and editing.<br>1b. The desktop application is not yet connected to the cloud database: the system shows the Connect to the cloud form. The administrator enters the owner's email address and password; the system checks them with the cloud database, saves them on the computer and restarts the application.<br>3a. The administrator tries to select a future date or a later month: the system does not allow it, and it refuses entries dated in the future.<br>5a. The administrator deletes all entries for a date: the system asks for confirmation first. |
 | Postconditions | The logbook entries in the cloud database are corrected. |
 
-*Table 14.0 Logbook Management Description*
+*Table 13.0 Logbook Management Description*
 
 
 ##### 3.2.1.11. Revenue Analytics and Reports Use Case
@@ -491,7 +470,7 @@ Gives the administrator NeoFit's revenue from the logbook scans and member payme
 | Alternative Flows | 2a. The cloud database cannot be reached: the system shows the revenue from the desktop's local records, and adds the logbook scans once the cloud database is reachable again.<br>4a. The administrator tries to move past the current month: the system does not allow it, since no revenue exists for a month that has not started. |
 | Postconditions | The administrator has viewed or downloaded the revenue report. |
 
-*Table 15.0 Revenue Analytics and Reports Description*
+*Table 14.0 Revenue Analytics and Reports Description*
 
 
 ##### 3.2.1.12. Member Sign-In and Membership Status Use Case
@@ -512,7 +491,7 @@ Lets an invited member sign in to the mobile application with an email address a
 | Alternative Flows | 1a. The member signed in earlier: the system opens the Home screen at once, even without a connection, and confirms the sign-in when the connection returns.<br>2a. The member signs in for the first time or has forgotten the password: the member taps “Get an email code”, enters the email address and taps Send Code; the system emails a one-time code; the member types the code, creates a password of at least 8 characters, and continues with step 4.<br>2b. The member already holds the code from the invite: the member taps “I already have a code” and types it.<br>2c. The email address has not been invited: the system sends no code, and the screen does not say whether an address is invited.<br>2d. The code is wrong or has expired: the system shows an error and the member asks for a new code.<br>3a. The email address or the password is wrong: the system shows one message for both and stays on the sign-in screen.<br>4a. The plan expires within seven days or has expired: the bell counts a plan warning until the member opens the notifications that day, and the warning at the top of the list asks the member to renew at the front desk, with the price of the member's plan.<br>4b. The administrator has not set the opening hours: the gym card shows “Hours coming soon” instead of Open now or Closed now.<br>4c. The member taps the phone number, the email address or the Facebook page: the phone opens the dialer, the email application or the gym's Facebook page.<br>4d. The member opens Account to change the password: the system saves the new password only after it has verified the current one.<br>4e. The member changes the profile photo or the contact number on Account: the system saves it, and the desktop application takes it in.<br>4f. The member changes the email address: the member enters the current password and the new address, then the codes emailed to the new and the current address; the address changes only after both are accepted. |
 | Postconditions | The member is signed in and sees only their own membership. The session stays on the device until the member signs out. |
 
-*Table 16.0 Member Sign-In and Membership Status Description*
+*Table 15.0 Member Sign-In and Membership Status Description*
 
 
 ##### 3.2.1.13. Member Payment History and Receipts Use Case
@@ -533,7 +512,7 @@ Shows a signed-in member the payments recorded on their own member record, with 
 | Alternative Flows | 2a. No payment is recorded on the member's record yet: the system shows an empty list.<br>2b. The phone is offline: the system shows a notice and asks the member to try again when connected. |
 | Postconditions | The member has viewed, saved or shared a receipt. Payments of other members and the logbook lines are never shown. |
 
-*Table 17.0 Member Payment History and Receipts Description*
+*Table 16.0 Member Payment History and Receipts Description*
 
 
 ##### 3.2.1.14. Membership Renewal Reminders Use Case
@@ -554,7 +533,7 @@ Reminds invited members to renew at the front desk before their plans expire.
 | Alternative Flows | 1a. The member does not allow notifications: no push notification is sent, and the notification bell on the Home screen holds the same warning while the plan expires within seven days or has expired.<br>3a. The member has already renewed: the new expiry date is used, so no reminder is sent for the old one.<br>4a. A reminder was already sent to the member today: the system does not send it again. |
 | Postconditions | The member knows when the plan expires and can renew at the front desk on time. |
 
-*Table 18.0 Membership Renewal Reminders Description*
+*Table 17.0 Membership Renewal Reminders Description*
 
 
 #### 3.2.2. Prototype
@@ -562,7 +541,7 @@ Reminds invited members to renew at the front desk before their plans expire.
 The prototype screens below are the interface designs of the system, shown with sample data. Phone screens belong to the mobile application; wide screens belong to the desktop application.
 
 
-##### 3.2.2.1. (PR-01) User Authentication and Role-Based Access Prototype
+##### 3.2.2.1. User Authentication and Role-Based Access Prototype
 
 The staff and owner sign-in screen, with the way back to the member sign-in, and the owner's Settings screen, where the password and profile are changed.
 
@@ -571,7 +550,7 @@ The staff and owner sign-in screen, with the way back to the member sign-in, and
 *Figure 16.0 User Authentication and Role-Based Access Prototype*
 
 
-##### 3.2.2.2. (PR-02) Logbook Page Capture Prototype
+##### 3.2.2.2. Logbook Page Capture Prototype
 
 The capture screen with the frame guide, the log date selector and the daily AI scan counter.
 
@@ -580,7 +559,7 @@ The capture screen with the frame guide, the log date selector and the daily AI 
 *Figure 17.0 Logbook Page Capture Prototype*
 
 
-##### 3.2.2.3. (PR-03) Hybrid AI OCR Extraction Prototype
+##### 3.2.2.3. Hybrid AI OCR Extraction Prototype
 
 The processing screen, and the review screen after an offline read by ML Kit, with a warning and duplicate flags.
 
@@ -589,7 +568,7 @@ The processing screen, and the review screen after an offline read by ML Kit, wi
 *Figure 18.0 Hybrid AI OCR Extraction Prototype*
 
 
-##### 3.2.2.4. (PR-04) Entry Validation and Review Prototype
+##### 3.2.2.4. Entry Validation and Review Prototype
 
 The review screen with a flagged amount, and the confirmation shown after the page is saved.
 
@@ -598,7 +577,7 @@ The review screen with a flagged amount, and the confirmation shown after the pa
 *Figure 19.0 Entry Validation and Review Prototype*
 
 
-##### 3.2.2.5. (PR-05) Offline Queue and Synchronization Prototype
+##### 3.2.2.5. Offline Queue and Synchronization Prototype
 
 The staff member's uploads, each marked as synced or pending.
 
@@ -607,7 +586,7 @@ The staff member's uploads, each marked as synced or pending.
 *Figure 20.0 Offline Queue and Synchronization Prototype*
 
 
-##### 3.2.2.6. (PR-06) Owner Revenue Monitoring Prototype
+##### 3.2.2.6. Owner Revenue Monitoring Prototype
 
 The owner's revenue dashboard and revenue history.
 
@@ -616,7 +595,7 @@ The owner's revenue dashboard and revenue history.
 *Figure 21.0 Owner Revenue Monitoring Prototype*
 
 
-##### 3.2.2.7. (PR-07) Staff Account Management Prototype
+##### 3.2.2.7. Staff Account Management Prototype
 
 The owner's Staff screen with Add staff, Send code and the active and disabled accounts, and the Staff page of the desktop application.
 
@@ -629,7 +608,7 @@ The owner's Staff screen with Add staff, Send code and the active and disabled a
 *Figure 23.0 Staff Account Management Prototype (continued)*
 
 
-##### 3.2.2.8. (PR-08) Member Management Prototype
+##### 3.2.2.8. Member Management Prototype
 
 The desktop dashboard with today's logbook entries and membership alerts, the member list, the details of a member with the invite to the member screens, and the Members and New member screens that staff use on the phone.
 
@@ -646,7 +625,7 @@ The desktop dashboard with today's logbook entries and membership alerts, the me
 *Figure 26.0 Member Management Prototype (continued)*
 
 
-##### 3.2.2.9. (PR-09) Rates and Announcements Management Prototype
+##### 3.2.2.9. Rates and Announcements Management Prototype
 
 The editable official rate table, the announcements for members, and the gym hours and contact details shown to members.
 
@@ -655,7 +634,7 @@ The editable official rate table, the announcements for members, and the gym hou
 *Figure 27.0 Rates and Announcements Management Prototype*
 
 
-##### 3.2.2.10. (PR-10) Logbook Management Prototype
+##### 3.2.2.10. Logbook Management Prototype
 
 The logbook view with the calendar of days that have entries and the entries of one day.
 
@@ -664,7 +643,7 @@ The logbook view with the calendar of days that have entries and the entries of 
 *Figure 28.0 Logbook Management Prototype*
 
 
-##### 3.2.2.11. (PR-11) Revenue Analytics and Reports Prototype
+##### 3.2.2.11. Revenue Analytics and Reports Prototype
 
 Revenue analytics with the monthly total, the daily chart and the breakdowns.
 
@@ -673,7 +652,7 @@ Revenue analytics with the monthly total, the daily chart and the breakdowns.
 *Figure 29.0 Revenue Analytics and Reports Prototype*
 
 
-##### 3.2.2.12. (PR-12) Member Sign-In and Membership Status Prototype
+##### 3.2.2.12. Member Sign-In and Membership Status Prototype
 
 The member sign-in screen, the email code and create password screens, the member's Home screen with the notification bell, the membership status and the gym's hours and contact details, the Notifications screen with the plan warning and the announcements, the rates for the member's payment period with the announcements, and the Account screen where the member changes the photo, contact number, email address and password.
 
@@ -690,7 +669,7 @@ The member sign-in screen, the email code and create password screens, the membe
 *Figure 32.0 Member Sign-In and Membership Status Prototype (continued)*
 
 
-##### 3.2.2.13. (PR-13) Member Payment History and Receipts Prototype
+##### 3.2.2.13. Member Payment History and Receipts Prototype
 
 The member's payment history, grouped by year with the current payment marked, and the receipt of one payment.
 
@@ -699,7 +678,7 @@ The member's payment history, grouped by year with the current payment marked, a
 *Figure 33.0 Member Payment History and Receipts Prototype*
 
 
-##### 3.2.2.14. (PR-14) Membership Renewal Reminders Prototype
+##### 3.2.2.14. Membership Renewal Reminders Prototype
 
 Renewal reminders on the member's phone, received 7 and 3 days before the plan expires.
 
@@ -710,7 +689,7 @@ Renewal reminders on the member's phone, received 7 and 3 days before the plan e
 
 ### 3.3. Performance Requirements
 
-These requirements describe how quickly and efficiently the system must perform its functions. They assume the minimum hardware in Table 3.0 and a normal mobile or Wi-Fi connection, and they will be verified in the Software Test Document.
+These requirements describe how quickly and efficiently the system must perform its functions. They assume the minimum hardware in Table 2.0 and a normal mobile or Wi-Fi connection, and they will be verified in the Software Test Document.
 
 
 #### 3.3.1. Execution Time
@@ -732,7 +711,7 @@ The system shall complete the following operations within the times given:
 | Save a receipt as a PDF file | Within 5 seconds |
 | Send the daily renewal reminders | All reminders sent within 10 minutes after 8:00 AM |
 
-*Table 19.0 Execution Time Requirements*
+*Table 18.0 Execution Time Requirements*
 
 
 #### 3.3.2. Efficiency

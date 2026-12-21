@@ -422,11 +422,10 @@ TC = [
      "Direct reading and writing of the tables returns nothing or is refused. The view lists members without push tokens or sign-in IDs."),
 ]
 
-PREFIX = "TC"
 
 
 def tc_id(n):
-    return f"{PREFIX}-{n:02d}"
+    return str(n)
 
 
 # ---------------------------------------------------------------- document
@@ -457,9 +456,9 @@ add(("bullets", [
 add(("h3", "Roles and Schedule"))
 add(("p", "The roles follow the SPMP. The Database & QA Lead prepares this document, runs the tests and records the results and defects; the Lead Developer fixes defects and runs the unit tests; the UI/UX Designer leads usability testing with the NeoFit staff; the Systems Analyst leads the user acceptance test with NeoFit; and the Project Manager approves the results of each test phase. The test phases are scheduled as follows."))
 add(tab("schedule", "Test Schedule", [2.6, 1.7, 2.2], ["Test Phase", "Schedule", "Test Cases"], [
-    ["Software Test I: capture, AI OCR and review", "November 2 – 6, 2026", "TC-13 to TC-21"],
-    ["Software Test II: offline sync, cloud database, roles and owner tools", "December 7 – 11, 2026", ["TC-02 to TC-05,", "TC-12, TC-22 to TC-27"]],
-    ["Software Test III: desktop, revenue and member access", "February 1 – 5, 2027", ["TC-01, TC-06 to TC-11,", "TC-28 to TC-75"]],
+    ["Software Test I: capture, AI OCR and review", "November 2 – 6, 2026", "13 to 21"],
+    ["Software Test II: offline sync, cloud database, roles and owner tools", "December 7 – 11, 2026", ["2 to 5,", "12, 22 to 27"]],
+    ["Software Test III: desktop, revenue and member access", "February 1 – 5, 2027", ["1, 6 to 11,", "28 to 75"]],
     ["OCR accuracy and performance tests", "During each software test", "Sections 2.1.1 and 2.1.2"],
     ["User acceptance testing at NeoFit", "February 8 – 12, 2027", "All, as chosen by NeoFit"],
     ["Regression testing after final revisions", "February 22 – March 5, 2027", "Failed and affected cases"],
@@ -529,7 +528,7 @@ FR_NAMES = ["User Authentication and Role-Based Access", "Logbook Page Capture",
             "Offline Queue and Synchronization", "Owner Revenue Monitoring", "Staff Account Management", "Member Management",
             "Rates and Announcements Management", "Logbook Management", "Revenue Analytics and Reports",
             "Member Sign-In and Membership Status", "Member Payment History and Receipts", "Membership Renewal Reminders"]
-add(tab("trace", "Requirements and Test Cases", [3.6, 2.9], ["Feature", "Test Cases"],
+add(tab("trace", "Requirements and Test Cases", [3.6, 2.9], ["Feature", "Test Case Numbers"],
         [[name, ranges(sorted(set(trace[f"FR-{i:02d}"])))] for i, name in enumerate(FR_NAMES, 1)]))
 add(("p", "The quality attributes of the SRS are tested as well: reliability (no lost pages, no payment counted twice, input rules), availability (offline scanning, staying signed in without signal), security (roles, Row-Level Security, the recovery key and the encrypted saved sign-in), maintainability (installation from the download page, over-the-air updates and desktop updates) and portability (Android 7.0 or later and Windows 10 or later)."))
 
@@ -593,11 +592,10 @@ add(tab("tools", "Testing Tools", [1.8, 4.7], ["Tool", "Use"], [
 
 # ---------------- 3. Test Cases ----------------
 add(("h1", "Test Cases"))
-add(("p", "Each test case below gives its identifier, its title, the requirement it verifies, the preconditions, the steps, the test data and the expected result. The Actual Result and Status rows are filled in when the test is run; Status is Pass or Fail."))
+add(("p", "Each test case below gives its title, the requirement it verifies, the preconditions, the steps, the test data and the expected result. The Actual Result and Status rows are filled in when the test is run; Status is Pass or Fail."))
 for n, (title, fr, uc, pre, steps, data, exp) in enumerate(TC, 1):
     add(("h2", f"Test Case #{n}"))
-    add(tab(f"tc{n}", f"{tc_id(n)} {title}", [1.6, 4.9], None, [
-        ["Test Case ID", tc_id(n)],
+    add(tab(f"tc{n}", f"Test Case #{n} {title}", [1.6, 4.9], None, [
         ["Title", title],
         ["Requirement", "; ".join(FR_NAMES[int(x.strip()[3:]) - 1] for x in fr.split(","))],
         ["Preconditions", pre],

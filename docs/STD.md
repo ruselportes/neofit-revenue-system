@@ -44,9 +44,9 @@ The roles follow the SPMP. The Database & QA Lead prepares this document, runs t
 
 | Test Phase | Schedule | Test Cases |
 |---|---|---|
-| Software Test I: capture, AI OCR and review | November 2 – 6, 2026 | TC-13 to TC-21 |
-| Software Test II: offline sync, cloud database, roles and owner tools | December 7 – 11, 2026 | TC-02 to TC-05,<br>TC-12, TC-22 to TC-27 |
-| Software Test III: desktop, revenue and member access | February 1 – 5, 2027 | TC-01, TC-06 to TC-11,<br>TC-28 to TC-75 |
+| Software Test I: capture, AI OCR and review | November 2 – 6, 2026 | 13 to 21 |
+| Software Test II: offline sync, cloud database, roles and owner tools | December 7 – 11, 2026 | 2 to 5,<br>12, 22 to 27 |
+| Software Test III: desktop, revenue and member access | February 1 – 5, 2027 | 1, 6 to 11,<br>28 to 75 |
 | OCR accuracy and performance tests | During each software test | Sections 2.1.1 and 2.1.2 |
 | User acceptance testing at NeoFit | February 8 – 12, 2027 | All, as chosen by NeoFit |
 | Regression testing after final revisions | February 22 – March 5, 2027 | Failed and affected cases |
@@ -105,22 +105,22 @@ This section states the features that are tested and those that are not, the OCR
 
 Every functional requirement of the SRS is tested through its use case. The table below lists the test cases of each requirement; some test cases check more than one requirement.
 
-| Feature | Test Cases |
+| Feature | Test Case Numbers |
 |---|---|
-| User Authentication and Role-Based Access | TC-01 to TC-12, TC-50, TC-61 to TC-65, TC-67, TC-68, TC-75 |
-| Logbook Page Capture | TC-13 to TC-15 |
-| Hybrid AI OCR Extraction | TC-15 to TC-18 |
-| Entry Validation and Review | TC-19 to TC-21 |
-| Offline Queue and Synchronization | TC-22, TC-23 |
-| Owner Revenue Monitoring | TC-24 to TC-26, TC-73 |
-| Staff Account Management | TC-04, TC-12, TC-27, TC-65, TC-66 |
-| Member Management | TC-28 to TC-35, TC-70 to TC-72, TC-74, TC-75 |
-| Rates and Announcements Management | TC-36 to TC-39, TC-54, TC-55 |
-| Logbook Management | TC-40 to TC-43 |
-| Revenue Analytics and Reports | TC-44 to TC-46 |
-| Member Sign-In and Membership Status | TC-11, TC-47 to TC-55, TC-60 to TC-62, TC-68, TC-69, TC-74 |
-| Member Payment History and Receipts | TC-56, TC-57, TC-60 |
-| Membership Renewal Reminders | TC-52, TC-53, TC-58, TC-59 |
+| User Authentication and Role-Based Access | 1 to 12, 50, 61 to 65, 67, 68, 75 |
+| Logbook Page Capture | 13 to 15 |
+| Hybrid AI OCR Extraction | 15 to 18 |
+| Entry Validation and Review | 19 to 21 |
+| Offline Queue and Synchronization | 22, 23 |
+| Owner Revenue Monitoring | 24 to 26, 73 |
+| Staff Account Management | 4, 12, 27, 65, 66 |
+| Member Management | 28 to 35, 70 to 72, 74, 75 |
+| Rates and Announcements Management | 36 to 39, 54, 55 |
+| Logbook Management | 40 to 43 |
+| Revenue Analytics and Reports | 44 to 46 |
+| Member Sign-In and Membership Status | 11, 47 to 55, 60 to 62, 68, 69, 74 |
+| Member Payment History and Receipts | 56, 57, 60 |
+| Membership Renewal Reminders | 52, 53, 58, 59 |
 
 *Table 3.0 Requirements and Test Cases*
 
@@ -207,14 +207,13 @@ The tests run in the environment below. A separate Supabase project with test ac
 
 ## 3. Test Cases
 
-Each test case below gives its identifier, its title, the requirement it verifies, the preconditions, the steps, the test data and the expected result. The Actual Result and Status rows are filled in when the test is run; Status is Pass or Fail.
+Each test case below gives its title, the requirement it verifies, the preconditions, the steps, the test data and the expected result. The Actual Result and Status rows are filled in when the test is run; Status is Pass or Fail.
 
 
 ### 3.1. Test Case #1
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-01 |
 | Title | Staff Sign-In and Staff Screens |
 | Requirement | User Authentication and Role-Based Access |
 | Preconditions | An active staff account exists in the cloud authentication service. The phone is online. |
@@ -224,14 +223,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 8.0 TC-01 Staff Sign-In and Staff Screens*
+*Table 8.0 Test Case #1 Staff Sign-In and Staff Screens*
 
 
 ### 3.2. Test Case #2
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-02 |
 | Title | Owner Sign-In and Owner Screens |
 | Requirement | User Authentication and Role-Based Access |
 | Preconditions | An active owner account exists. The phone is online. |
@@ -241,14 +239,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 9.0 TC-02 Owner Sign-In and Owner Screens*
+*Table 9.0 Test Case #2 Owner Sign-In and Owner Screens*
 
 
 ### 3.3. Test Case #3
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-03 |
 | Title | Wrong Staff or Owner Password |
 | Requirement | User Authentication and Role-Based Access |
 | Preconditions | An active staff account exists. |
@@ -258,14 +255,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 10.0 TC-03 Wrong Staff or Owner Password*
+*Table 10.0 Test Case #3 Wrong Staff or Owner Password*
 
 
 ### 3.4. Test Case #4
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-04 |
 | Title | Disabled Staff Account Refused |
 | Requirement | User Authentication and Role-Based Access; Staff Account Management |
 | Preconditions | Staff account B has been disabled by the owner (Test Case #27). |
@@ -275,14 +271,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 11.0 TC-04 Disabled Staff Account Refused*
+*Table 11.0 Test Case #4 Disabled Staff Account Refused*
 
 
 ### 3.5. Test Case #5
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-05 |
 | Title | Owner Changes Password and Profile |
 | Requirement | User Authentication and Role-Based Access |
 | Preconditions | The owner is signed in on the phone. |
@@ -292,14 +287,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 12.0 TC-05 Owner Changes Password and Profile*
+*Table 12.0 Test Case #5 Owner Changes Password and Profile*
 
 
 ### 3.6. Test Case #6
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-06 |
 | Title | Desktop First-Run Setup and Recovery Key |
 | Requirement | User Authentication and Role-Based Access |
 | Preconditions | The desktop application is installed on a computer where it has never been opened. |
@@ -309,14 +303,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 13.0 TC-06 Desktop First-Run Setup and Recovery Key*
+*Table 13.0 Test Case #6 Desktop First-Run Setup and Recovery Key*
 
 
 ### 3.7. Test Case #7
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-07 |
 | Title | Desktop Keep Me Signed In |
 | Requirement | User Authentication and Role-Based Access |
 | Preconditions | The administrator account exists. The desktop application is closed. |
@@ -326,14 +319,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 14.0 TC-07 Desktop Keep Me Signed In*
+*Table 14.0 Test Case #7 Desktop Keep Me Signed In*
 
 
 ### 3.8. Test Case #8
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-08 |
 | Title | Desktop Sign Out Cancels the Saved Sign-In |
 | Requirement | User Authentication and Role-Based Access |
 | Preconditions | The administrator is signed in with “Keep me signed in”. |
@@ -343,14 +335,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 15.0 TC-08 Desktop Sign Out Cancels the Saved Sign-In*
+*Table 15.0 Test Case #8 Desktop Sign Out Cancels the Saved Sign-In*
 
 
 ### 3.9. Test Case #9
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-09 |
 | Title | Desktop Password Reset with the Recovery Key |
 | Requirement | User Authentication and Role-Based Access |
 | Preconditions | The administrator account has a saved recovery key. A second window or a saved sign-in from before the reset exists. |
@@ -360,14 +351,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 16.0 TC-09 Desktop Password Reset with the Recovery Key*
+*Table 16.0 Test Case #9 Desktop Password Reset with the Recovery Key*
 
 
 ### 3.10. Test Case #10
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-10 |
 | Title | Recovery Key Lockout |
 | Requirement | User Authentication and Role-Based Access |
 | Preconditions | The administrator account exists. |
@@ -377,14 +367,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 17.0 TC-10 Recovery Key Lockout*
+*Table 17.0 Test Case #10 Recovery Key Lockout*
 
 
 ### 3.11. Test Case #11
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-11 |
 | Title | Phone Stays Signed In Without Signal |
 | Requirement | User Authentication and Role-Based Access; Member Sign-In and Membership Status |
 | Preconditions | Staff account A and member account M1 have each signed in once with a connection. |
@@ -394,14 +383,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 18.0 TC-11 Phone Stays Signed In Without Signal*
+*Table 18.0 Test Case #11 Phone Stays Signed In Without Signal*
 
 
 ### 3.12. Test Case #12
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-12 |
 | Title | Phone Signs Out When the Account Is Refused |
 | Requirement | User Authentication and Role-Based Access; Staff Account Management |
 | Preconditions | Staff account A is signed in on a phone that is offline. |
@@ -411,14 +399,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 19.0 TC-12 Phone Signs Out When the Account Is Refused*
+*Table 19.0 Test Case #12 Phone Signs Out When the Account Is Refused*
 
 
 ### 3.13. Test Case #13
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-13 |
 | Title | Capture a Page with the Camera |
 | Requirement | Logbook Page Capture |
 | Preconditions | The staff member is signed in and camera access is allowed. AI scans are left for the day. |
@@ -428,14 +415,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 20.0 TC-13 Capture a Page with the Camera*
+*Table 20.0 Test Case #13 Capture a Page with the Camera*
 
 
 ### 3.14. Test Case #14
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-14 |
 | Title | Import from the Gallery and Select an Earlier Date |
 | Requirement | Logbook Page Capture |
 | Preconditions | The staff member is signed in and gallery access is allowed. |
@@ -445,14 +431,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 21.0 TC-14 Import from the Gallery and Select an Earlier Date*
+*Table 21.0 Test Case #14 Import from the Gallery and Select an Earlier Date*
 
 
 ### 3.15. Test Case #15
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-15 |
 | Title | Daily AI Scan Limit |
 | Requirement | Logbook Page Capture; Hybrid AI OCR Extraction |
 | Preconditions | Five online scans have been used since 8:00 AM. |
@@ -462,14 +447,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 22.0 TC-15 Daily AI Scan Limit*
+*Table 22.0 Test Case #15 Daily AI Scan Limit*
 
 
 ### 3.16. Test Case #16
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-16 |
 | Title | Online Reading with Gemini 2.5 Flash |
 | Requirement | Hybrid AI OCR Extraction |
 | Preconditions | The phone is online and AI scans are left. |
@@ -479,14 +463,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 23.0 TC-16 Online Reading with Gemini 2.5 Flash*
+*Table 23.0 Test Case #16 Online Reading with Gemini 2.5 Flash*
 
 
 ### 3.17. Test Case #17
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-17 |
 | Title | Offline Reading with ML Kit and Text Cleanup |
 | Requirement | Hybrid AI OCR Extraction |
 | Preconditions | The phone is in airplane mode. |
@@ -496,14 +479,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 24.0 TC-17 Offline Reading with ML Kit and Text Cleanup*
+*Table 24.0 Test Case #17 Offline Reading with ML Kit and Text Cleanup*
 
 
 ### 3.18. Test Case #18
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-18 |
 | Title | Unreadable Amount Left Blank |
 | Requirement | Hybrid AI OCR Extraction |
 | Preconditions | The phone is online or offline. |
@@ -513,14 +495,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 25.0 TC-18 Unreadable Amount Left Blank*
+*Table 25.0 Test Case #18 Unreadable Amount Left Blank*
 
 
 ### 3.19. Test Case #19
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-19 |
 | Title | Amount Not in the Rate Table Flagged |
 | Requirement | Entry Validation and Review |
 | Preconditions | Entries have been extracted from a page. |
@@ -530,14 +511,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 26.0 TC-19 Amount Not in the Rate Table Flagged*
+*Table 26.0 Test Case #19 Amount Not in the Rate Table Flagged*
 
 
 ### 3.20. Test Case #20
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-20 |
 | Title | Repeated Lines Flagged |
 | Requirement | Entry Validation and Review |
 | Preconditions | The phone is offline. |
@@ -547,14 +527,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 27.0 TC-20 Repeated Lines Flagged*
+*Table 27.0 Test Case #20 Repeated Lines Flagged*
 
 
 ### 3.21. Test Case #21
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-21 |
 | Title | Edit, Delete, Add and Confirm Entries |
 | Requirement | Entry Validation and Review |
 | Preconditions | The review screen shows extracted entries. |
@@ -564,14 +543,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 28.0 TC-21 Edit, Delete, Add and Confirm Entries*
+*Table 28.0 Test Case #21 Edit, Delete, Add and Confirm Entries*
 
 
 ### 3.22. Test Case #22
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-22 |
 | Title | Save a Page While Online |
 | Requirement | Offline Queue and Synchronization |
 | Preconditions | A page has been confirmed and the phone is online. |
@@ -581,14 +559,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 29.0 TC-22 Save a Page While Online*
+*Table 29.0 Test Case #22 Save a Page While Online*
 
 
 ### 3.23. Test Case #23
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-23 |
 | Title | Offline Queue and Later Synchronization |
 | Requirement | Offline Queue and Synchronization |
 | Preconditions | The phone is in airplane mode. |
@@ -598,14 +575,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 30.0 TC-23 Offline Queue and Later Synchronization*
+*Table 30.0 Test Case #23 Offline Queue and Later Synchronization*
 
 
 ### 3.24. Test Case #24
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-24 |
 | Title | Owner Dashboard Totals |
 | Requirement | Owner Revenue Monitoring |
 | Preconditions | Uploads exist for today, earlier this week, this month and this year. |
@@ -615,14 +591,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 31.0 TC-24 Owner Dashboard Totals*
+*Table 31.0 Test Case #24 Owner Dashboard Totals*
 
 
 ### 3.25. Test Case #25
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-25 |
 | Title | Owner Revenue History and Entries |
 | Requirement | Owner Revenue Monitoring |
 | Preconditions | Uploads from two staff accounts exist. |
@@ -632,14 +607,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 32.0 TC-25 Owner Revenue History and Entries*
+*Table 32.0 Test Case #25 Owner Revenue History and Entries*
 
 
 ### 3.26. Test Case #26
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-26 |
 | Title | Export Revenue Records as CSV |
 | Requirement | Owner Revenue Monitoring |
 | Preconditions | Uploads exist. |
@@ -649,14 +623,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 33.0 TC-26 Export Revenue Records as CSV*
+*Table 33.0 Test Case #26 Export Revenue Records as CSV*
 
 
 ### 3.27. Test Case #27
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-27 |
 | Title | Disable and Re-enable a Staff Account |
 | Requirement | Staff Account Management |
 | Preconditions | The owner is signed in; staff account B is active. |
@@ -666,14 +639,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 34.0 TC-27 Disable and Re-enable a Staff Account*
+*Table 34.0 Test Case #27 Disable and Re-enable a Staff Account*
 
 
 ### 3.28. Test Case #28
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-28 |
 | Title | Add a Member with a Payment Receipt |
 | Requirement | Member Management |
 | Preconditions | The administrator is signed in to the desktop application. |
@@ -683,14 +655,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 35.0 TC-28 Add a Member with a Payment Receipt*
+*Table 35.0 Test Case #28 Add a Member with a Payment Receipt*
 
 
 ### 3.29. Test Case #29
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-29 |
 | Title | Member Name and Contact Number Rules |
 | Requirement | Member Management |
 | Preconditions | The member form is open. |
@@ -700,14 +671,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 36.0 TC-29 Member Name and Contact Number Rules*
+*Table 36.0 Test Case #29 Member Name and Contact Number Rules*
 
 
 ### 3.30. Test Case #30
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-30 |
 | Title | Member Email Required and Unique |
 | Requirement | Member Management |
 | Preconditions | Member Ana Reyes exists with anareyes@example.com. |
@@ -717,14 +687,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 37.0 TC-30 Member Email Required and Unique*
+*Table 37.0 Test Case #30 Member Email Required and Unique*
 
 
 ### 3.31. Test Case #31
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-31 |
 | Title | Future Start Date and Member Status |
 | Requirement | Member Management |
 | Preconditions | The member form is open. |
@@ -734,14 +703,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 38.0 TC-31 Future Start Date and Member Status*
+*Table 38.0 Test Case #31 Future Start Date and Member Status*
 
 
 ### 3.32. Test Case #32
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-32 |
 | Title | Renew a Membership |
 | Requirement | Member Management |
 | Preconditions | An active member's plan ends in 3 days; an expired member exists. |
@@ -751,14 +719,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 39.0 TC-32 Renew a Membership*
+*Table 39.0 Test Case #32 Renew a Membership*
 
 
 ### 3.33. Test Case #33
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-33 |
 | Title | Delete a Member |
 | Requirement | Member Management |
 | Preconditions | An invited member exists. |
@@ -768,14 +735,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 40.0 TC-33 Delete a Member*
+*Table 40.0 Test Case #33 Delete a Member*
 
 
 ### 3.34. Test Case #34
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-34 |
 | Title | Invite a Member to the Member Screens |
 | Requirement | Member Management |
 | Preconditions | A member with an email address exists and has not been invited. |
@@ -785,14 +751,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 41.0 TC-34 Invite a Member to the Member Screens*
+*Table 41.0 Test Case #34 Invite a Member to the Member Screens*
 
 
 ### 3.35. Test Case #35
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-35 |
 | Title | Desktop Dashboard Alerts |
 | Requirement | Member Management |
 | Preconditions | Members with expired and expiring plans exist, and entries were scanned today. |
@@ -802,14 +767,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 42.0 TC-35 Desktop Dashboard Alerts*
+*Table 42.0 Test Case #35 Desktop Dashboard Alerts*
 
 
 ### 3.36. Test Case #36
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-36 |
 | Title | Edit, Reset and Publish Rates |
 | Requirement | Rates and Announcements Management |
 | Preconditions | The administrator is signed in; the computer is online. |
@@ -819,14 +783,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 43.0 TC-36 Edit, Reset and Publish Rates*
+*Table 43.0 Test Case #36 Edit, Reset and Publish Rates*
 
 
 ### 3.37. Test Case #37
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-37 |
 | Title | Post and Remove Announcements |
 | Requirement | Rates and Announcements Management |
 | Preconditions | The computer is online. |
@@ -836,14 +799,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 44.0 TC-37 Post and Remove Announcements*
+*Table 44.0 Test Case #37 Post and Remove Announcements*
 
 
 ### 3.38. Test Case #38
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-38 |
 | Title | Set the Gym Hours and Contact Details |
 | Requirement | Rates and Announcements Management |
 | Preconditions | The administrator is signed in; the desktop is connected to the cloud database; no gym details have been saved yet. |
@@ -853,14 +815,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 45.0 TC-38 Set the Gym Hours and Contact Details*
+*Table 45.0 Test Case #38 Set the Gym Hours and Contact Details*
 
 
 ### 3.39. Test Case #39
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-39 |
 | Title | Gym Information Rules |
 | Requirement | Rates and Announcements Management |
 | Preconditions | The administrator is on the Rates view with the gym details form. |
@@ -870,14 +831,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 46.0 TC-39 Gym Information Rules*
+*Table 46.0 Test Case #39 Gym Information Rules*
 
 
 ### 3.40. Test Case #40
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-40 |
 | Title | View Logbook Entries by Date |
 | Requirement | Logbook Management |
 | Preconditions | Synchronized uploads exist; the computer is online. |
@@ -887,14 +847,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 47.0 TC-40 View Logbook Entries by Date*
+*Table 47.0 Test Case #40 View Logbook Entries by Date*
 
 
 ### 3.41. Test Case #41
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-41 |
 | Title | Add, Edit and Delete Logbook Entries |
 | Requirement | Logbook Management |
 | Preconditions | A day with entries is selected. |
@@ -904,14 +863,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 48.0 TC-41 Add, Edit and Delete Logbook Entries*
+*Table 48.0 Test Case #41 Add, Edit and Delete Logbook Entries*
 
 
 ### 3.42. Test Case #42
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-42 |
 | Title | No Future Logbook Dates |
 | Requirement | Logbook Management |
 | Preconditions | The Logbook view is open on the current month. |
@@ -921,14 +879,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 49.0 TC-42 No Future Logbook Dates*
+*Table 49.0 Test Case #42 No Future Logbook Dates*
 
 
 ### 3.43. Test Case #43
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-43 |
 | Title | Connect the Desktop to the Cloud |
 | Requirement | Logbook Management |
 | Preconditions | The installed application has no saved cloud connection. |
@@ -938,14 +895,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 50.0 TC-43 Connect the Desktop to the Cloud*
+*Table 50.0 Test Case #43 Connect the Desktop to the Cloud*
 
 
 ### 3.44. Test Case #44
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-44 |
 | Title | Revenue Reconciliation Counts Each Payment Once |
 | Requirement | Revenue Analytics and Reports |
 | Preconditions | On one day, member Ana Reyes paid ₱700 at the desk and the logbook page of that day has “Ana – 700”; another member paid ₱450 with no logbook line. |
@@ -955,14 +911,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 51.0 TC-44 Revenue Reconciliation Counts Each Payment Once*
+*Table 51.0 Test Case #44 Revenue Reconciliation Counts Each Payment Once*
 
 
 ### 3.45. Test Case #45
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-45 |
 | Title | Revenue Month Limits and Offline Revenue |
 | Requirement | Revenue Analytics and Reports |
 | Preconditions | Revenue is open on the current month. |
@@ -972,14 +927,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 52.0 TC-45 Revenue Month Limits and Offline Revenue*
+*Table 52.0 Test Case #45 Revenue Month Limits and Offline Revenue*
 
 
 ### 3.46. Test Case #46
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-46 |
 | Title | Download the Word Revenue Report |
 | Requirement | Revenue Analytics and Reports |
 | Preconditions | Revenue data exists for the month. |
@@ -989,14 +943,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 53.0 TC-46 Download the Word Revenue Report*
+*Table 53.0 Test Case #46 Download the Word Revenue Report*
 
 
 ### 3.47. Test Case #47
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-47 |
 | Title | Member Sign-In with Email and Password |
 | Requirement | Member Sign-In and Membership Status |
 | Preconditions | Member M1 has been invited and has a password. |
@@ -1006,14 +959,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 54.0 TC-47 Member Sign-In with Email and Password*
+*Table 54.0 Test Case #47 Member Sign-In with Email and Password*
 
 
 ### 3.48. Test Case #48
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-48 |
 | Title | First Sign-In with an Email Code |
 | Requirement | Member Sign-In and Membership Status |
 | Preconditions | Member M2 has been invited and has never signed in. |
@@ -1023,14 +975,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 55.0 TC-48 First Sign-In with an Email Code*
+*Table 55.0 Test Case #48 First Sign-In with an Email Code*
 
 
 ### 3.49. Test Case #49
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-49 |
 | Title | Forgotten Password and Code Errors |
 | Requirement | Member Sign-In and Membership Status |
 | Preconditions | Member M1 has a password. |
@@ -1040,14 +991,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 56.0 TC-49 Forgotten Password and Code Errors*
+*Table 56.0 Test Case #49 Forgotten Password and Code Errors*
 
 
 ### 3.50. Test Case #50
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-50 |
 | Title | Staff Code Sign-In; No Reveal |
 | Requirement | Member Sign-In and Membership Status; User Authentication and Role-Based Access |
 | Preconditions | Staff account A exists; one address has never been invited. |
@@ -1057,14 +1007,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 57.0 TC-50 Staff Code Sign-In; No Reveal*
+*Table 57.0 Test Case #50 Staff Code Sign-In; No Reveal*
 
 
 ### 3.51. Test Case #51
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-51 |
 | Title | Member Changes the Password |
 | Requirement | Member Sign-In and Membership Status |
 | Preconditions | Member M1 is signed in. |
@@ -1074,14 +1023,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 58.0 TC-51 Member Changes the Password*
+*Table 58.0 Test Case #51 Member Changes the Password*
 
 
 ### 3.52. Test Case #52
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-52 |
 | Title | Member Home Screen |
 | Requirement | Member Sign-In and Membership Status; Membership Renewal Reminders |
 | Preconditions | Member M1 has a Regular Plan - Semi-Monthly (With Treadmill) from Sep 15 to Sep 30 and today is Sep 27. |
@@ -1091,14 +1039,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 59.0 TC-52 Member Home Screen*
+*Table 59.0 Test Case #52 Member Home Screen*
 
 
 ### 3.53. Test Case #53
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-53 |
 | Title | Notification Bell and Plan Warning |
 | Requirement | Member Sign-In and Membership Status; Membership Renewal Reminders |
 | Preconditions | Member M1's plan ends in 3 days; two announcements are posted; M1 has never opened the notifications on this phone. |
@@ -1108,14 +1055,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 60.0 TC-53 Notification Bell and Plan Warning*
+*Table 60.0 Test Case #53 Notification Bell and Plan Warning*
 
 
 ### 3.54. Test Case #54
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-54 |
 | Title | Gym Card: Open, Closed and Not Set |
 | Requirement | Member Sign-In and Membership Status; Rates and Announcements Management |
 | Preconditions | The gym hours are Sunday closed and Monday to Saturday 6:00 AM to 9:00 PM, with the address, phone, email, Facebook link and note set. |
@@ -1125,14 +1071,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 61.0 TC-54 Gym Card: Open, Closed and Not Set*
+*Table 61.0 Test Case #54 Gym Card: Open, Closed and Not Set*
 
 
 ### 3.55. Test Case #55
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-55 |
 | Title | Rates and News for the Member |
 | Requirement | Member Sign-In and Membership Status; Rates and Announcements Management |
 | Preconditions | Member M1 pays semi-monthly for the Regular Plan with treadmill. |
@@ -1142,14 +1087,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 62.0 TC-55 Rates and News for the Member*
+*Table 62.0 Test Case #55 Rates and News for the Member*
 
 
 ### 3.56. Test Case #56
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-56 |
 | Title | Member Payment History |
 | Requirement | Member Payment History and Receipts |
 | Preconditions | Member M1 has three payments this year and two last year; one covers today. |
@@ -1159,14 +1103,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 63.0 TC-56 Member Payment History*
+*Table 63.0 Test Case #56 Member Payment History*
 
 
 ### 3.57. Test Case #57
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-57 |
 | Title | Receipt, PDF and Share |
 | Requirement | Member Payment History and Receipts |
 | Preconditions | Member M1 is signed in and has payments. |
@@ -1176,14 +1119,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 64.0 TC-57 Receipt, PDF and Share*
+*Table 64.0 Test Case #57 Receipt, PDF and Share*
 
 
 ### 3.58. Test Case #58
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-58 |
 | Title | Renewal Reminders 7, 3 and 1 Days Before |
 | Requirement | Membership Renewal Reminders |
 | Preconditions | Members M1, M2 and M3 have allowed notifications; their plans end in 7, 3 and 1 days. |
@@ -1193,14 +1135,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 65.0 TC-58 Renewal Reminders 7, 3 and 1 Days Before*
+*Table 65.0 Test Case #58 Renewal Reminders 7, 3 and 1 Days Before*
 
 
 ### 3.59. Test Case #59
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-59 |
 | Title | Reminder Once per Day and Special Cases |
 | Requirement | Membership Renewal Reminders |
 | Preconditions | Reminders were sent today (Test Case #58). |
@@ -1210,14 +1151,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 66.0 TC-59 Reminder Once per Day and Special Cases*
+*Table 66.0 Test Case #59 Reminder Once per Day and Special Cases*
 
 
 ### 3.60. Test Case #60
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-60 |
 | Title | Member Privacy with Two Member Accounts |
 | Requirement | Member Sign-In and Membership Status; Member Payment History and Receipts |
 | Preconditions | Members M1 and M2 are invited and have payments. |
@@ -1227,14 +1167,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 67.0 TC-60 Member Privacy with Two Member Accounts*
+*Table 67.0 Test Case #60 Member Privacy with Two Member Accounts*
 
 
 ### 3.61. Test Case #61
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-61 |
 | Title | Members Cannot Read the Logbook or Staff Data |
 | Requirement | Member Sign-In and Membership Status; User Authentication and Role-Based Access |
 | Preconditions | Member M1 is signed in. |
@@ -1244,14 +1183,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 68.0 TC-61 Members Cannot Read the Logbook or Staff Data*
+*Table 68.0 Test Case #61 Members Cannot Read the Logbook or Staff Data*
 
 
 ### 3.62. Test Case #62
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-62 |
 | Title | Install the Android Application from the Download Page |
 | Requirement | User Authentication and Role-Based Access; Member Sign-In and Membership Status |
 | Preconditions | An Android phone (Android 7.0 or later) without the application; the download page is published. |
@@ -1261,14 +1199,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 69.0 TC-62 Install the Android Application from the Download Page*
+*Table 69.0 Test Case #62 Install the Android Application from the Download Page*
 
 
 ### 3.63. Test Case #63
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-63 |
 | Title | Over-the-Air Update of the Mobile Application |
 | Requirement | User Authentication and Role-Based Access |
 | Preconditions | The application is installed; a new over-the-air update has been published to its channel. |
@@ -1278,14 +1215,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 70.0 TC-63 Over-the-Air Update of the Mobile Application*
+*Table 70.0 Test Case #63 Over-the-Air Update of the Mobile Application*
 
 
 ### 3.64. Test Case #64
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-64 |
 | Title | Automatic Desktop Update |
 | Requirement | User Authentication and Role-Based Access |
 | Preconditions | An older desktop version is installed; a newer version is published on GitHub Releases. |
@@ -1295,14 +1231,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 71.0 TC-64 Automatic Desktop Update*
+*Table 71.0 Test Case #64 Automatic Desktop Update*
 
 
 ### 3.65. Test Case #65
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-65 |
 | Title | Owner Adds a Staff Account |
 | Requirement | Staff Account Management; User Authentication and Role-Based Access |
 | Preconditions | The owner is signed in on the phone, and the desktop is connected to the cloud database; two new test inboxes are ready. |
@@ -1312,14 +1247,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 72.0 TC-65 Owner Adds a Staff Account*
+*Table 72.0 Test Case #65 Owner Adds a Staff Account*
 
 
 ### 3.66. Test Case #66
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-66 |
 | Title | Staff Sign-In Code and Refused Addresses |
 | Requirement | Staff Account Management |
 | Preconditions | An active staff account and an invited member exist. |
@@ -1329,14 +1263,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 73.0 TC-66 Staff Sign-In Code and Refused Addresses*
+*Table 73.0 Test Case #66 Staff Sign-In Code and Refused Addresses*
 
 
 ### 3.67. Test Case #67
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-67 |
 | Title | Desktop Password Reset by Email Code |
 | Requirement | User Authentication and Role-Based Access |
 | Preconditions | The desktop is connected to the cloud database and has a saved sign-in. |
@@ -1346,14 +1279,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 74.0 TC-67 Desktop Password Reset by Email Code*
+*Table 74.0 Test Case #67 Desktop Password Reset by Email Code*
 
 
 ### 3.68. Test Case #68
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-68 |
 | Title | Profile Photo and Own Details |
 | Requirement | Member Sign-In and Membership Status; User Authentication and Role-Based Access |
 | Preconditions | Member M1 and staff account A are signed in; the desktop is running and connected. |
@@ -1363,14 +1295,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 75.0 TC-68 Profile Photo and Own Details*
+*Table 75.0 Test Case #68 Profile Photo and Own Details*
 
 
 ### 3.69. Test Case #69
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-69 |
 | Title | Member Changes the Email Address |
 | Requirement | Member Sign-In and Membership Status |
 | Preconditions | Member M1 is signed in and can read both the current and a new inbox. |
@@ -1380,14 +1311,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 76.0 TC-69 Member Changes the Email Address*
+*Table 76.0 Test Case #69 Member Changes the Email Address*
 
 
 ### 3.70. Test Case #70
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-70 |
 | Title | Staff Add a Member on the Phone |
 | Requirement | Member Management |
 | Preconditions | Staff account A is signed in and online; the desktop is running and connected. |
@@ -1397,14 +1327,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 77.0 TC-70 Staff Add a Member on the Phone*
+*Table 77.0 Test Case #70 Staff Add a Member on the Phone*
 
 
 ### 3.71. Test Case #71
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-71 |
 | Title | Staff Renew and Invite from the Phone |
 | Requirement | Member Management |
 | Preconditions | A member whose plan ends soon and who has no email address exists. |
@@ -1414,14 +1343,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 78.0 TC-71 Staff Renew and Invite from the Phone*
+*Table 78.0 Test Case #71 Staff Renew and Invite from the Phone*
 
 
 ### 3.72. Test Case #72
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-72 |
 | Title | Member Numbers Stay Unique |
 | Requirement | Member Management |
 | Preconditions | The desktop is offline. |
@@ -1431,14 +1359,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 79.0 TC-72 Member Numbers Stay Unique*
+*Table 79.0 Test Case #72 Member Numbers Stay Unique*
 
 
 ### 3.73. Test Case #73
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-73 |
 | Title | Owner Dashboard Counts Desk Payments |
 | Requirement | Owner Revenue Monitoring |
 | Preconditions | Today one member paid at the desk and is written in the logbook, and another paid at the desk with no logbook line. |
@@ -1448,14 +1375,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 80.0 TC-73 Owner Dashboard Counts Desk Payments*
+*Table 80.0 Test Case #73 Owner Dashboard Counts Desk Payments*
 
 
 ### 3.74. Test Case #74
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-74 |
 | Title | Who May Change a Member's Email |
 | Requirement | Member Management; Member Sign-In and Membership Status |
 | Preconditions | Member M1 is invited. |
@@ -1465,14 +1391,13 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 81.0 TC-74 Who May Change a Member's Email*
+*Table 81.0 Test Case #74 Who May Change a Member's Email*
 
 
 ### 3.75. Test Case #75
 
 | Item | Details |
 |---|---|
-| Test Case ID | TC-75 |
 | Title | Staff Cannot Write Member Tables |
 | Requirement | Member Management; User Authentication and Role-Based Access |
 | Preconditions | Staff account A is signed in. |
@@ -1482,5 +1407,5 @@ Each test case below gives its identifier, its title, the requirement it verifie
 | Actual Result |  |
 | Status |  |
 
-*Table 82.0 TC-75 Staff Cannot Write Member Tables*
+*Table 82.0 Test Case #75 Staff Cannot Write Member Tables*
 

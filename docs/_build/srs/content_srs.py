@@ -141,9 +141,6 @@ add(("p", "The applications are installed and kept up to date without technical 
 add(("h2", "Product Functions"))
 add(("p", "From the viewpoint of its users, the system performs the following functions."))
 add(("bullets", [f"**{uc['name']}:** {FR_TEXT[fr]}" for uc in USECASES for fr in [uc["fr"]]]))
-add(("p", "The table below traces each function to its prototype in Section 3.2."))
-add(tab("trace", "Functional Requirements Traceability", [4.5, 2.0], ["Function", "Prototype"],
-        [[uc["name"], uc["pr"]] for uc in USECASES]))
 
 add(("h2", "User Characteristics"))
 add(("p", "The users of the system are identified and described as follows:"))
@@ -250,7 +247,7 @@ add(("h3", "Prototype"))
 add(("p", "The prototype screens below are the interface designs of the system, shown with sample data. Phone screens belong to the mobile application; wide screens belong to the desktop application."))
 for uc in USECASES:
     names, caption = PROTOTYPES[uc["pr"]]
-    add(("h4", f"({uc['pr']}) {uc['name']} Prototype"))
+    add(("h4", f"{uc['name']} Prototype"))
     add(("pk", caption))
     for k, (key, part) in enumerate(prototype_parts(uc["pr"], names)):
         if part[0].startswith("m-"):
@@ -260,7 +257,7 @@ for uc in USECASES:
         add(fig(key, f"{uc['name']} Prototype" + (" (continued)" if k else ""), f"fig/{key}.png", width))
 
 add(("h2", "Performance Requirements"))
-add(("p", "These requirements describe how quickly and efficiently the system must perform its functions. They assume the minimum hardware in Table 3.0 and a normal mobile or Wi-Fi connection, and they will be verified in the Software Test Document."))
+add(("p", "These requirements describe how quickly and efficiently the system must perform its functions. They assume the minimum hardware in Table 2.0 and a normal mobile or Wi-Fi connection, and they will be verified in the Software Test Document."))
 add(("h3", "Execution Time"))
 add(("p", "The system shall complete the following operations within the times given:"))
 add(tab("times", "Execution Time Requirements", [3.6, 2.9], ["Operation", "Requirement"], [
