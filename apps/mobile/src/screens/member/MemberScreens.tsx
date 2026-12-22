@@ -1,25 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MembershipSummary, type ReceiptData } from '@neofit/core';
 import { dateOfIso, longDate, pesoText, shortDate, todayText } from '../../format';
-import { dateTile, initialsOf } from '../../historyView';
 import { currentPaymentId, groupByYear, isOwnRate, periodRemaining, planRate, renewalPrice, splitPlan, type RatePeriod } from '../../memberView';
 import type { MemberStackParams } from '../../navigation/types';
 import { notify } from '../../platform/confirm';
 import { useAvatarUrls } from '../../ProfilePhoto';
 import { messageOf, useAsync, useAuthState, useServices } from '../../state';
-import { Badge, Body, Button, Card, GroupHeader, Loading, Notice, Row, Screen, statusTone, Title, colors, statusColor } from '../../ui';
-import { Bell, GymCard, NewsCard, PaymentRow, PeriodSwitch, RateCard, Ticket, TicketLine } from './parts';
+import { Body, Button, Card, Loading, Notice, Screen, Title, colors, statusColor } from '../../ui';
+import { Bell, DaysRing, GymRows, MemberPhoto, NewsCard, PeriodSwitch, PlainRow, RateCard, Ticket, TicketLine } from './parts';
 import type { AnnouncementRow } from '../../cloud/types';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { seenKey, unreadCount } from '../../gymInfo';
-
-/** "1 payment" or "3 payments". */
-function paymentsText(count: number): string {
-  return `${count} ${count === 1 ? 'payment' : 'payments'}`;
-}
 
 function useMemberAccountId(): string {
   const state = useAuthState();
@@ -27,7 +21,7 @@ function useMemberAccountId(): string {
   return state.account.id;
 }
 
-/** The member ID card (photo, name, plan and days left), the last payment, and the gym's hours and contact details. The bell holds the plan warning and the announcements. */
+/** Who the member is (to show at the front desk), a ring with the days left, the renewal price when the plan is ending, the last payment, and the gym's hours and contact details. */
 export function MemberHomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<MemberStackParams>>();
   const { members, notifications } = useServices();
@@ -37,13 +31,14 @@ export function MemberHomeScreen() {
   const data = useAsync(async () => {
     // The rates are only for the renewal price; if they cannot be loaded, Home simply leaves the price out.
     // The news and the gym details are extras: if they cannot be loaded, Home shows the membership without them.
-    const [account, payments, news, gym] = await Promise.all([
+    const [account, payments, news, gym, rates] = await Promise.all([
       members.accountById(accountId),
       members.payments(accountId),
       members.announcements().catch((): AnnouncementRow[] => []),
       members.gymInfo().catch(() => null),
+      members.rates().catch(() => []),
     ]);
-    return { account: account ?? initial, last: payments[0] ?? null, posted: news.map((n) => n.postedAt), gym };
+    return { account: account ?? initial, last: payments[0] ?? null, posted: news.map((n) => n.postedAt), gym, rates };
   }, [accountId]);
 
   // When the member last opened the notifications, read again each time Home comes back into view.
@@ -67,87 +62,68 @@ export function MemberHomeScreen() {
   const today = todayText();
   const summary = new MembershipSummary(account.joinedDate, account.expiryDate, today);
   const status = summary.status;
-  // One colour for the whole countdown, so it never disagrees with the badge: green, amber or red.
+  // One colour for the ring and the status, so they never disagree: green, amber or red.
   const tone = statusColor(status);
   const plan = splitPlan(account.plan);
-  const remaining = periodRemaining(account, data.data?.last ?? null, today);
-  const start = data.data?.last?.periodStart ?? account.joinedDate;
+  const last = data.data?.last ?? null;
+  const remaining = periodRemaining(account, last, today);
+  const start = last?.periodStart ?? account.joinedDate;
+  const daysText = summary.daysLeft === 1 ? 'day left' : 'days left';
+  // The price shows only when it is time to renew.
+  const price = summary.needsRenewalNotice ? renewalPrice(account.plan, data.data?.rates ?? []) : null;
   const unread = unreadCount(data.data?.posted ?? [], lastSeen, summary.needsRenewalNotice, today);
 
   return (
     <Screen brand brandRight={<Bell count={unread} onPress={() => navigation.navigate('Notifications')} />} onRefresh={data.reload} refreshing={data.loading}>
       {data.error ? <Notice kind="error">{data.error}</Notice> : null}
 
-      <Card>
-        {/* The member's ID: photo, name and number, to show at the front desk. */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <MemberPhoto name={account.name} url={photoUrl} />
-          <View style={{ flex: 1, gap: 4, alignItems: 'flex-start' }}>
-            <Text accessibilityRole="header" numberOfLines={2} style={{ color: colors.text, fontSize: 21, fontWeight: '900' }}>{account.name}</Text>
-            <Text style={{ color: colors.muted, fontSize: 14, fontWeight: '700' }}>{account.memberId}</Text>
-            <Badge tone={statusTone(status)} text={status} />
-          </View>
-        </View>
-        <View style={{ height: 1, backgroundColor: colors.border }} />
-        <View style={{ gap: 2 }}>
-          <Text style={{ color: colors.text, fontSize: 18, fontWeight: '800' }}>{plan.title}</Text>
-          {plan.detail ? <Body muted>{plan.detail}</Body> : null}
-        </View>
-        <View style={{ alignItems: 'center', paddingVertical: 8 }}>
-          <Text accessibilityLabel={`${summary.daysLeft} days left`} style={{ color: tone, fontSize: 64, fontWeight: '800' }}>{summary.daysLeft}</Text>
-          <Body muted>{summary.daysLeft === 1 ? 'day left' : 'days left'}</Body>
-        </View>
-        {/* The bar is the time left in the current period, so it shrinks as the plan runs out. */}
-        <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(remaining * 100) }} style={{ height: 8, backgroundColor: colors.surface2, borderRadius: 999, overflow: 'hidden' }}>
-          <View style={{ width: `${remaining * 100}%`, height: '100%', backgroundColor: tone }} />
-        </View>
-        <View style={{ flexDirection: 'row', backgroundColor: colors.surface2, borderRadius: 12, paddingVertical: 12 }}>
-          <View style={{ flex: 1, paddingHorizontal: 14, gap: 2 }}>
-            <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '700' }}>{start && start > today ? 'Starts' : 'Started'}</Text>
-            <Text style={{ color: colors.text, fontSize: 15, fontWeight: '800' }}>{shortDate(start)}</Text>
-          </View>
-          <View style={{ width: 1, backgroundColor: colors.border }} />
-          <View style={{ flex: 1, paddingHorizontal: 14, gap: 2, alignItems: 'flex-end' }}>
-            <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '700' }}>{status === 'Expired' ? 'Plan ended' : 'Plan ends'}</Text>
-            <Text style={{ color: colors.text, fontSize: 15, fontWeight: '800' }}>{shortDate(account.expiryDate)}</Text>
-          </View>
-        </View>
-      </Card>
-
-      {data.data?.last ? <LastPaymentCard payment={data.data.last} onPress={(paymentId) => navigation.navigate('Receipt', { paymentId })} /> : null}
-
-      {data.data?.gym ? <GymCard info={data.data.gym} /> : null}
-    </Screen>
-  );
-}
-
-/** The member's photo in a green ring, or their initials when there is no photo. */
-function MemberPhoto({ name, url }: { name: string; url: string | undefined }) {
-  return (
-    <View style={{ width: 84, height: 84, borderRadius: 42, borderWidth: 2, borderColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-      {url ? (
-        <Image source={{ uri: url }} accessibilityLabel={`Photo of ${name}`} style={{ width: 74, height: 74, borderRadius: 37 }} />
-      ) : (
-        <View style={{ width: 74, height: 74, borderRadius: 37, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: colors.accent, fontSize: 26, fontWeight: '900' }}>{initialsOf(name)}</Text>
-        </View>
-      )}
-    </View>
-  );
-}
-
-/** The newest payment on Home; tapping it opens the receipt. */
-function LastPaymentCard({ payment, onPress }: { payment: { id: string; paidAt: string; amount: number }; onPress: (paymentId: string) => void }) {
-  return (
-    <Pressable accessibilityRole="button" onPress={() => onPress(payment.id)}>
-      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 }}>
+      {/* The member's ID: photo, name and number, to show at the front desk. */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <MemberPhoto name={account.name} url={photoUrl} size={60} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '800' }}>Last payment · {shortDate(dateOfIso(payment.paidAt))}</Text>
-          <Text style={{ color: colors.text, fontSize: 18, fontWeight: '900' }}>{pesoText(payment.amount)}</Text>
+          <Text accessibilityRole="header" numberOfLines={2} style={{ color: colors.text, fontSize: 20, fontWeight: '700' }}>{account.name}</Text>
+          <Text style={{ color: colors.muted, fontSize: 14 }}>{account.memberId}</Text>
         </View>
-        <Text style={{ color: colors.accent, fontWeight: '800' }}>Receipt ›</Text>
-      </Card>
-    </Pressable>
+      </View>
+
+      <View style={{ gap: 14, paddingVertical: 10 }}>
+        <DaysRing share={remaining} tone={tone}>
+          <View accessible accessibilityLabel={`${summary.daysLeft} ${daysText}, ${status}`} style={{ alignItems: 'center' }}>
+            <Text style={{ color: colors.text, fontSize: 60, lineHeight: 68, fontWeight: '700' }}>{summary.daysLeft}</Text>
+            <Text style={{ color: colors.muted, fontSize: 14 }}>{daysText}</Text>
+            <Text style={{ color: tone, fontSize: 14, fontWeight: '700', marginTop: 6 }}>{status}</Text>
+          </View>
+        </DaysRing>
+        <View style={{ alignItems: 'center', gap: 2 }}>
+          <Text style={{ color: colors.text, fontSize: 18, fontWeight: '700', textAlign: 'center' }}>{plan.title}</Text>
+          {plan.detail ? <Body muted>{plan.detail}</Body> : null}
+          <Body muted>{status === 'Expired' ? `Ended ${shortDate(account.expiryDate)}` : `${shortDate(start)} to ${shortDate(account.expiryDate)}`}</Body>
+        </View>
+      </View>
+
+      {price !== null ? (
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>{status === 'Expired' ? 'Renew to continue' : `Renew by ${shortDate(account.expiryDate)}`}</Text>
+            <Text style={{ color: colors.muted, fontSize: 13 }}>Pay at the front desk</Text>
+          </View>
+          <Text style={{ color: colors.text, fontSize: 18, fontWeight: '700' }}>{pesoText(price)}</Text>
+        </Card>
+      ) : null}
+
+      <View>
+        {last ? (
+          <PlainRow
+            title="Last payment"
+            detail={shortDate(dateOfIso(last.paidAt))}
+            value={pesoText(last.amount)}
+            onPress={() => navigation.navigate('Receipt', { paymentId: last.id })}
+            last={!data.data?.gym}
+          />
+        ) : null}
+        {data.data?.gym ? <GymRows info={data.data.gym} /> : null}
+      </View>
+    </Screen>
   );
 }
 
@@ -156,36 +132,47 @@ export function MemberPaymentsScreen() {
   const { members } = useServices();
   const accountId = useMemberAccountId();
   const payments = useAsync(() => members.payments(accountId), [accountId]);
+  const all = payments.data ?? [];
   const year = todayText().slice(0, 4);
-  const thisYear = (payments.data ?? []).filter((p) => dateOfIso(p.paidAt).startsWith(year));
-  const paidThisYear = thisYear.reduce((sum, p) => sum + p.amount, 0);
-  const groups = groupByYear(payments.data ?? []);
-  const currentId = currentPaymentId(payments.data ?? [], todayText());
+  const paidThisYear = all.filter((p) => dateOfIso(p.paidAt).startsWith(year)).reduce((sum, p) => sum + p.amount, 0);
+  const currentId = currentPaymentId(all, todayText());
+  const current = all.find((p) => p.id === currentId);
+  const earlier = groupByYear(all.filter((p) => p.id !== currentId));
+  const openReceipt = (paymentId: string) => navigation.navigate('Receipt', { paymentId });
 
   return (
     <Screen brand onRefresh={payments.reload} refreshing={payments.loading}>
-      <Title sub={`${paymentsText(thisYear.length)} in ${year}`}>My Payments</Title>
+      <Title sub={payments.data ? `${pesoText(paidThisYear)} paid in ${year}` : undefined}>My Payments</Title>
       {payments.error ? <Notice kind="error">{payments.error}</Notice> : null}
       {payments.loading && !payments.data ? <Loading /> : null}
-      {payments.data ? (
-        <Card style={{ backgroundColor: colors.accentSoft, borderColor: 'transparent' }}>
-          <Row><Body strong>Paid this year</Body><Text style={{ color: colors.accent, fontSize: 24, fontWeight: '900' }}>{pesoText(paidThisYear)}</Text></Row>
-        </Card>
-      ) : null}
       {payments.data?.length === 0 ? <Body muted>No payments yet.</Body> : null}
-      {groups.map((g) => (
-        <View key={g.year} style={{ gap: 10 }}>
-          {/* A year heading only helps once there is more than one year. */}
-          {groups.length > 1 ? <GroupHeader title={g.year} detail={paymentsText(g.items.length)} total={pesoText(g.total)} /> : null}
-          {g.items.map((p) => (
-            <PaymentRow
+      {current ? (
+        <Pressable accessibilityRole="button" onPress={() => openReceipt(current.id)}>
+          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ color: colors.muted, fontSize: 13 }}>Current payment</Text>
+              <Text style={{ color: colors.text, fontSize: 26, fontWeight: '700' }}>{pesoText(current.amount)}</Text>
+              <Text style={{ color: colors.muted, fontSize: 13 }}>{`Covers ${shortDate(current.periodStart)} to ${shortDate(current.periodEnd)}`}</Text>
+            </View>
+            <Text style={{ color: colors.accent, fontSize: 15, fontWeight: '700' }}>Receipt</Text>
+          </Card>
+        </Pressable>
+      ) : null}
+      {earlier.map((g) => (
+        <View key={g.year} style={{ marginTop: 4 }}>
+          {/* This year's total is already under the title. */}
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <Body muted>{current && g.year === year ? `Earlier in ${g.year}` : g.year}</Body>
+            {g.year !== year ? <Body muted>{pesoText(g.total)}</Body> : null}
+          </View>
+          {g.items.map((p, i) => (
+            <PlainRow
               key={p.id}
-              date={dateTile(dateOfIso(p.paidAt))}
-              amount={pesoText(p.amount)}
-              period={`${shortDate(p.periodStart)} – ${shortDate(p.periodEnd)}`}
-              receiptNo={p.receiptNo}
-              current={p.id === currentId}
-              onPress={() => navigation.navigate('Receipt', { paymentId: p.id })}
+              title={shortDate(dateOfIso(p.paidAt))}
+              detail={`Receipt ${p.receiptNo}`}
+              value={pesoText(p.amount)}
+              onPress={() => openReceipt(p.id)}
+              last={i === g.items.length - 1}
             />
           ))}
         </View>

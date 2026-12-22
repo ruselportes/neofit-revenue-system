@@ -1,12 +1,14 @@
 import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 import { passwordProblem } from '../../passwordRules';
 import { confirmAsync, notify } from '../../platform/confirm';
 import { contactProblem } from '../../profileRules';
 import { useAvatarUrls, usePhotoActions } from '../../ProfilePhoto';
-import { Group, PhotoChoices, ProfileHeader, SettingRow } from '../../settingsParts';
+import { PhotoChoices } from '../../settingsParts';
 import { messageOf, useAuthState, useServices } from '../../state';
 import { VersionLabel } from '../../UpdateModal';
-import { Body, Button, Field, Notice, Screen } from '../../ui';
+import { Body, Button, Field, Notice, Screen, colors } from '../../ui';
+import { MemberPhoto, PlainRow } from './parts';
 
 type Panel = 'photo' | 'contact' | 'email' | 'password';
 
@@ -132,18 +134,23 @@ export default function MemberAccountScreen() {
 
   return (
     <Screen brand>
-      <ProfileHeader name={account?.name ?? ''} email={account?.email ?? ''} tag={account?.memberId ?? ''} photoUrl={photoUrl} onPhoto={() => toggle('photo')} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Change profile photo" accessibilityState={{ expanded: open === 'photo' }} onPress={() => toggle('photo')} style={{ alignItems: 'center', gap: 4, paddingVertical: 6 }}>
+        <MemberPhoto name={account?.name ?? ''} url={photoUrl} size={96} />
+        <Text style={{ color: colors.text, fontSize: 21, fontWeight: '700', marginTop: 8, textAlign: 'center' }}>{account?.name ?? ''}</Text>
+        <Text style={{ color: colors.muted, fontSize: 14 }}>{account?.memberId ?? ''}</Text>
+        <Text style={{ color: colors.accent, fontSize: 14, fontWeight: '600', marginTop: 2 }}>Change photo</Text>
+      </Pressable>
 
       {shown ? <Notice kind={shown.kind}>{shown.text}</Notice> : null}
 
       {open === 'photo' ? <PhotoChoices photo={photo} hasPhoto={!!account?.avatarPath} /> : null}
 
-      <Group title="My details">
-        <SettingRow icon="call-outline" title="Contact number" detail={account?.contact || 'Add your number'} open={open === 'contact'} onPress={() => toggle('contact')}>
+      <View>
+        <PlainRow title="Contact number" detail={account?.contact || 'Add your number'} open={open === 'contact'} onPress={() => toggle('contact')}>
           <Field label="Mobile number" value={contact} onChangeText={setContact} keyboardType="phone-pad" autoComplete="tel" placeholder="09171234567" />
           <Button pill small title="Save number" onPress={saveContact} busy={busy} disabled={!account || contact.trim() === (account.contact ?? '').trim()} />
-        </SettingRow>
-        <SettingRow icon="mail-outline" title="Email" detail={account?.email || ''} open={open === 'email'} onPress={() => toggle('email')} last>
+        </PlainRow>
+        <PlainRow title="Email" detail={account?.email || ''} open={open === 'email'} onPress={() => toggle('email')}>
           {sentTo ? (
             <>
               <Body muted>{`Codes for changing to ${sentTo}.`}</Body>
@@ -159,20 +166,16 @@ export default function MemberAccountScreen() {
               <Button pill small title="Send code" onPress={sendEmailCode} busy={busy} disabled={!newEmail || !emailPassword} />
             </>
           )}
-        </SettingRow>
-      </Group>
-      <Body muted>To change your name, ask at the front desk.</Body>
-
-      <Group title="Security">
-        <SettingRow icon="lock-closed-outline" title="Password" detail="Change your password" open={open === 'password'} onPress={() => toggle('password')} last>
+        </PlainRow>
+        <PlainRow title="Password" detail="Change your password" open={open === 'password'} onPress={() => toggle('password')}>
           <Field label="Current password" value={current} onChangeText={setCurrent} secureTextEntry autoComplete="password" />
           <Field label="New password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" />
           <Field label="Type the new one again" value={again} onChangeText={setAgain} secureTextEntry autoComplete="new-password" />
           <Button pill small title="Change password" onPress={changePassword} busy={busy} disabled={!current || !password || !again} />
-        </SettingRow>
-      </Group>
-
-      <Button pill title="Sign Out" kind="danger" onPress={signOut} />
+        </PlainRow>
+        <PlainRow title="Sign out" tone={colors.danger} onPress={signOut} chevron={false} last />
+      </View>
+      <Body muted>To change your name or plan, ask at the front desk.</Body>
       <VersionLabel />
     </Screen>
   );
