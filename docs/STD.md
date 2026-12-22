@@ -31,7 +31,7 @@ Testing follows the three development iterations of the SPMP. Each iteration end
 - **Unit testing:** the developers test the logic of each module with automated tests, such as the OCR text cleanup, the rate check, the revenue reconciliation, the member input rules and the session rules.
 - **Functional testing:** the test cases in Section 3 are run by hand on the phones and the desktop computer, following their steps and test data.
 - **Integration testing:** the mobile application, the desktop application and the cloud database are tested together, for example a page scanned on a phone that appears in the desktop Logbook and Revenue views.
-- **Security and privacy testing:** role-based access, Row-Level Security with two member accounts, the recovery key and the saved sign-in are tested directly against the database and the local API.
+- **Security and privacy testing:** role-based access, Row-Level Security with two member accounts, the owner-only desktop sign-in and the saved sign-in are tested directly against the database and the local API.
 - **OCR accuracy testing:** the AI reading is measured on real NeoFit logbook pages (Section 2.1.1).
 - **Performance testing:** the times in the SRS performance requirements are measured (Section 2.1.2).
 - **Usability and user acceptance testing:** NeoFit's owner, staff and some members use the system on their own devices and sign the acceptance form.
@@ -88,7 +88,6 @@ The table below defines the terms, acronyms and abbreviations used in this docum
 | Reconciliation | Combining the revenue from the logbook scans and the member payments so that each payment is counted only once. |
 | RLS | Row-Level Security. A database feature that restricts which records each user may read or change. |
 | Email Code | A one-time number emailed to an invited member or a staff or owner account, used to sign in for the first time or after the password is forgotten. |
-| Recovery Key | A one-time key, shown once when the desktop account is created, with which the administrator sets a new password. |
 | APK | Android Package. The installer file of the Android application, offered on the system's download page. |
 | Over-the-Air Update | A new version of the mobile application's screens and logic that the phone downloads by itself, without a new APK. |
 | Push Notification | A message sent to a phone that appears even when the application is closed. |
@@ -124,7 +123,7 @@ Every functional requirement of the SRS is tested through its use case. The tabl
 
 *Table 3.0 Requirements and Test Cases*
 
-The quality attributes of the SRS are tested as well: reliability (no lost pages, no payment counted twice, input rules), availability (offline scanning, staying signed in without signal), security (roles, Row-Level Security, the recovery key and the encrypted saved sign-in), maintainability (installation from the download page, over-the-air updates and desktop updates) and portability (Android 7.0 or later and Windows 10 or later).
+The quality attributes of the SRS are tested as well: reliability (no lost pages, no payment counted twice, input rules), availability (offline scanning, staying signed in without signal), security (roles, Row-Level Security, the owner-only desktop sign-in and the encrypted saved sign-in), maintainability (installation from the download page, over-the-air updates and desktop updates) and portability (Android 7.0 or later and Windows 10 or later).
 
 
 #### 2.1.1. OCR Accuracy Test
@@ -294,16 +293,16 @@ Each test case below gives its title, the requirement it verifies, the precondit
 
 | Item | Details |
 |---|---|
-| Title | Desktop First-Run Setup and Recovery Key |
+| Title | Desktop First Sign-In with the Owner's Account |
 | Requirement | User Authentication and Role-Based Access |
-| Preconditions | The desktop application is installed on a computer where it has never been opened. |
-| Test Steps | 1. Open the desktop application.<br>2. Enter an email address and a password of at least 8 characters and create the account.<br>3. Try to continue before ticking “I saved my recovery key”.<br>4. Copy or save the key, tick the box and continue. |
-| Test Data | Administrator email address and password |
-| Expected Result | A recovery key of 20 characters in four groups of five, without 0, O, 1, I or L, is shown once. Continue stays disabled until the box is ticked, and the dashboard then opens. |
+| Preconditions | The desktop application is installed on a computer where it has never been opened. The computer has internet. |
+| Test Steps | 1. Open the desktop application.<br>2. Sign in with staff account A.<br>3. Sign in with the owner's email address and password.<br>4. After the application restarts, open Logbook. |
+| Test Data | Staff account A; owner account |
+| Expected Result | The staff account is refused with a message that only the gym owner's account can sign in. The owner's account opens the dashboard; the application restarts once to save the cloud connection, keeps the owner signed in, and Logbook loads without asking for the cloud login. |
 | Actual Result |  |
 | Status |  |
 
-*Table 13.0 Test Case #6 Desktop First-Run Setup and Recovery Key*
+*Table 13.0 Test Case #6 Desktop First Sign-In with the Owner's Account*
 
 
 ### 3.7. Test Case #7
@@ -314,7 +313,7 @@ Each test case below gives its title, the requirement it verifies, the precondit
 | Requirement | User Authentication and Role-Based Access |
 | Preconditions | The administrator account exists. The desktop application is closed. |
 | Test Steps | 1. Open the application, sign in with “Keep me signed in on this computer” ticked.<br>2. Close the application fully and open it again.<br>3. Open the file neofit-session.bin in the application's data folder with a text editor.<br>4. Sign in again with the box unticked, close and reopen the application. |
-| Test Data | Administrator account |
+| Test Data | Owner account |
 | Expected Result | After step 2 the dashboard opens without the password, after a short “Starting…” screen. The saved file is not readable as plain text. After step 4 the Login view opens. |
 | Actual Result |  |
 | Status |  |
@@ -330,7 +329,7 @@ Each test case below gives its title, the requirement it verifies, the precondit
 | Requirement | User Authentication and Role-Based Access |
 | Preconditions | The administrator is signed in with “Keep me signed in”. |
 | Test Steps | 1. Click Sign out in the sidebar.<br>2. Close and reopen the application.<br>3. Enter a wrong password eight times, then the correct one.<br>4. Wait 5 minutes and sign in with the correct password. |
-| Test Data | Administrator account |
+| Test Data | Owner account |
 | Expected Result | The Login view opens and asks for the password. The saved sign-in file is deleted, and the earlier token is refused by the local API. After eight wrong passwords even the correct one is refused with a message to wait; after 5 minutes it signs in. |
 | Actual Result |  |
 | Status |  |
@@ -342,32 +341,32 @@ Each test case below gives its title, the requirement it verifies, the precondit
 
 | Item | Details |
 |---|---|
-| Title | Desktop Password Reset with the Recovery Key |
+| Title | Desktop Sign-In Without Internet |
 | Requirement | User Authentication and Role-Based Access |
-| Preconditions | The administrator account has a saved recovery key. A second window or a saved sign-in from before the reset exists. |
-| Test Steps | 1. On the Login view click “Forgot password?”.<br>2. Enter the email address, the recovery key typed in lower case without dashes, and a new password.<br>3. Save the new key that is shown.<br>4. Try the old key again.<br>5. Sign in, click Recovery key in the sidebar and enter a wrong password, then the correct one. |
-| Test Data | Administrator email address; saved recovery key; new password |
-| Expected Result | The new password works and the old one does not. A new key is shown once. Every saved sign-in made before the reset is refused. The old key is refused. In the sidebar, the wrong password shows an error and the administrator stays signed in; the correct one shows a new key once. |
+| Preconditions | The owner has signed in once on this computer with internet and then signed out. A second computer has the application installed but has never been opened. |
+| Test Steps | 1. Turn off the internet on the first computer.<br>2. Sign in with the owner's password.<br>3. Sign out and sign in with a wrong password.<br>4. Turn off the internet on the second computer and sign in with the owner's account. |
+| Test Data | Owner account; a wrong password |
+| Expected Result | On the first computer the owner's password opens the dashboard and the wrong password is refused. The second computer refuses the sign-in with a message that the first sign-in on this computer needs the internet. |
 | Actual Result |  |
 | Status |  |
 
-*Table 16.0 Test Case #9 Desktop Password Reset with the Recovery Key*
+*Table 16.0 Test Case #9 Desktop Sign-In Without Internet*
 
 
 ### 3.10. Test Case #10
 
 | Item | Details |
 |---|---|
-| Title | Recovery Key Lockout |
+| Title | Desktop Refuses a Changed Owner Password |
 | Requirement | User Authentication and Role-Based Access |
-| Preconditions | The administrator account exists. |
-| Test Steps | 1. On “Forgot password?” enter the correct email address and a wrong key five times.<br>2. Enter the correct key at once.<br>3. Enter a wrong email address with any key. |
-| Test Data | Five wrong keys; the correct key |
-| Expected Result | Each wrong attempt shows the same message for a wrong email address and a wrong key. After the fifth wrong key the reset is locked for 15 minutes, even for the correct key. |
+| Preconditions | The owner has signed in on the desktop. The computer has internet. |
+| Test Steps | 1. Change the owner's password in Settings on the phone.<br>2. Sign out on the desktop and sign in with the old password.<br>3. Sign in with the new password.<br>4. After the application restarts, open Logbook. |
+| Test Data | Owner account; old and new passwords |
+| Expected Result | The old password is refused even though the computer saved it. The new password opens the dashboard and the application restarts once to save it for the cloud connection; Logbook still loads. |
 | Actual Result |  |
 | Status |  |
 
-*Table 17.0 Test Case #10 Recovery Key Lockout*
+*Table 17.0 Test Case #10 Desktop Refuses a Changed Owner Password*
 
 
 ### 3.11. Test Case #11
@@ -1275,7 +1274,7 @@ Each test case below gives its title, the requirement it verifies, the precondit
 | Preconditions | The desktop is connected to the cloud database and has a saved sign-in. |
 | Test Steps | 1. Click “Forgot password?”, enter a staff email address and use its code.<br>2. Repeat with the owner's email address, its code and a new password.<br>3. On a new reset, enter a wrong code five times. |
 | Test Data | Staff and owner inboxes |
-| Expected Result | The staff code is refused. The owner's code sets the new administrator password, signs in and cancels older saved sign-ins. After five wrong codes the reset is locked for 15 minutes; the recovery key still works. |
+| Expected Result | The staff code is refused. The owner's code sets the owner's new password, signs in and cancels older saved sign-ins; the new password also works on the phone and the old one no longer does. After five wrong codes the reset is locked for 15 minutes. |
 | Actual Result |  |
 | Status |  |
 

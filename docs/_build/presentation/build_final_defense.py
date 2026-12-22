@@ -325,7 +325,7 @@ feats = [("lock-teal", "Role-based access", "Staff scan and serve members; only 
          ("users-teal", "Invite-only members", "No public sign-up; a member sees only their own records"),
          ("cloud-teal", "No lost pages", "Without internet, confirmed pages wait on the phone and sync later"),
          ("chart-teal", "Each payment counted once", "Logbook scans and desk payments are matched, never added twice"),
-         ("clock-teal", "Recovery without lockout", "Emailed code, or a one-time recovery key with no internet"),
+         ("clock-teal", "One owner account", "The desktop signs in with the owner's phone account, even offline"),
          ("lightning-teal", "Updates by themselves", "Phone updates over the air; the desktop installs new versions")]
 fw = (1664 - 48) / 3
 for i, (icon, h, d) in enumerate(feats):

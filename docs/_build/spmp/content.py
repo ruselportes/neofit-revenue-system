@@ -60,7 +60,6 @@ TABLES["definitions"] = ("Table 2.0", "Definition, Acronyms, and Abbreviations",
     ["Email Code", "A one-time number that the system emails to an invited member or a staff or owner account, used to sign in for the first time or after the password is forgotten. It works once and expires after one hour."],
     ["Receipt", "The record of one member payment, with a receipt number, shown in the member's payment history. It is not an official receipt of the Bureau of Internal Revenue (BIR)."],
     ["Renewal Reminder", "A push notification that tells a member that the plan expires in 7, 3 or 1 days."],
-    ["Recovery Key", "A one-time key, shown once when the desktop account is created, with which the administrator sets a new password after forgetting the old one."],
     ["APK", "Android Package. The installer file of the Android application, offered on the system's download page."],
     ["Over-the-Air Update", "A new version of the mobile application's screens and logic that the phone downloads by itself, without a new APK."],
     ["Push Notification", "A message sent to a phone that appears even when the application is closed."],
@@ -205,7 +204,7 @@ TABLES["methods"] = ("Table 9.0", "Methods and Techniques", [2.0, 4.5], ["Catego
     ["AI and OCR", "Prompt design for structured output, on-device text recognition, rule-based text cleanup, and rate-table validation"],
     ["Testing", "Unit, functional, integration, OCR accuracy, offline and synchronization, security, usability, and user acceptance testing"],
     ["Data Management", "Relational database design, row-level security, data validation, and reconciliation of duplicate records"],
-    ["Security", "Authentication, role-based access control, invite-only member accounts, hashed passwords and recovery keys, an encrypted saved sign-in on the desktop, encrypted connections, input validation, and least-privilege database rules"],
+    ["Security", "Authentication, role-based access control, invite-only member accounts, hashed passwords, an owner-only desktop sign-in that also works offline, an encrypted saved sign-in on the desktop, encrypted connections, input validation, and least-privilege database rules"],
     ["Documentation", "SPMP, SRS, SDD, STD, user manual and other project documents"],
 ], {})
 
@@ -294,7 +293,7 @@ DOC = [
         "**User Authentication:** Requires the staff, the owner, the administrator and invited members to sign in.",
         "**Role-Based Access Control:** Limits features by role: the staff scan, review, and add and renew members; the owner scans, sees revenue and manages staff; the administrator manages members on the desktop; and a member sees only their own records.",
         "**Staying Signed In:** Keeps users signed in when the application is closed or the phone has no signal at launch, and lets the administrator stay signed in on the gym's computer for 30 days.",
-        "**Password Recovery:** Lets the administrator reset a forgotten desktop password with a code emailed to the gym owner or, without internet, with a one-time recovery key; the staff, the owner and members set a new password with an emailed code.",
+        "**Password Recovery:** Lets the administrator, who signs in to the desktop with the gym owner's account, reset a forgotten password with a code emailed to the owner, which changes the owner's password on the phone too; the staff, the owner and members set a new password with an emailed code.",
         "**Data Protection:** Uses database row-level security and encrypted connections to protect the records.",
     ]),
     ("Installation and Updates Functionalities", [

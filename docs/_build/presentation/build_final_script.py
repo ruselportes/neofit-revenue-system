@@ -78,7 +78,7 @@ SLIDES = [
         "Role-based access: the staff scan and serve members, only the owner sees the revenue, and the database rules enforce "
         "this, not only the screens. Members are invite-only: there is no public sign-up, and a member sees only their own "
         "records. No lost pages: without internet, a confirmed page waits on the phone and syncs later. Each payment is "
-        "counted once. Recovery without lockout: an emailed code, or a one-time recovery key when there is no internet. And "
+        "counted once. One owner account: the desktop signs in with the owner's phone account, and still opens without internet. And "
         "updates install by themselves on the phone and on the desktop."]),
     (11, "How we tested the system", EFREN, [
         "Our Software Test Documentation has 75 test cases that cover all fourteen functional requirements, each with steps "
