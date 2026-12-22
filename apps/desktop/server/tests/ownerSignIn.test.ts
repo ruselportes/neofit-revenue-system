@@ -105,6 +105,13 @@ describe('desktop sign-in with the gym owner’s cloud account', () => {
     expect((await api.request('GET', '/api/session', undefined, first.body.token)).status).toBe(200);
   });
 
+  it('ends a login an older version saved for the local administrator', async () => {
+    await start(true);
+    const token = api.container.tokens.sign({ sub: '1', email: ADMIN.email, role: 'admin', ver: 0, rem: true });
+    expect((await api.request('GET', '/api/session', undefined, token)).status).toBe(401);
+    expect((await api.request('GET', '/api/members', undefined, token)).status).toBe(401);
+  });
+
   it('refuses the local first-run setup', async () => {
     await start();
     const res = await api.request('POST', '/api/setup', { email: 'x@neofit.test', password: 'long-enough-1' });

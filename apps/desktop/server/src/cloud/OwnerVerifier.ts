@@ -42,13 +42,18 @@ export class SupabaseOwnerVerifier implements IOwnerVerifier {
     private readonly timeoutMs = SIGN_IN_TIMEOUT_MS,
   ) {}
 
-  async signIn(email: string, password: string): Promise<OwnerSignIn> {
+  /** The time limit covers both steps together: the password and the owner role. */
+  signIn(email: string, password: string): Promise<OwnerSignIn> {
+    return withTimeout(this.checkSignIn(email, password), this.timeoutMs);
+  }
+
+  private async checkSignIn(email: string, password: string): Promise<OwnerSignIn> {
     const client = createCloudClient(this.keys);
     let result;
     try {
-      result = await withTimeout(client.auth.signInWithPassword({ email, password }), this.timeoutMs);
+      result = await client.auth.signInWithPassword({ email, password });
     } catch (err) {
-      throw err instanceof CloudUnavailableError ? err : wrap(err);
+      throw wrap(err);
     }
     if (result.error || !result.data.session || !result.data.user) {
       if (result.error) refuseIfNotAboutPassword(result.error);

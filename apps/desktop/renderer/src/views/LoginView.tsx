@@ -26,6 +26,8 @@ export default function LoginView({ api, onSignedIn }: { api: Api; onSignedIn: (
   const [emailStep, setEmailStep] = useState<'ask' | 'code'>('ask');
   const [code, setCode] = useState('');
   const [resetDone, setResetDone] = useState<Session | null>(null);
+  // Signed in, but the login could not be saved for the cloud connection.
+  const [saveFailed, setSaveFailed] = useState<{ session: Session; error: string } | null>(null);
   // "Keep me signed in on this computer". On by default: this is the owner's own PC. Only the desktop app can keep it.
   const canRemember = typeof window.neofit?.saveSession === 'function';
   const [remember, setRemember] = useState(true);
@@ -58,15 +60,24 @@ export default function LoginView({ api, onSignedIn }: { api: Api; onSignedIn: (
 
   /**
    * Opens the app. When the cloud just confirmed an owner login that this computer has not saved for its cloud
-   * connection (the first sign-in, or the password changed), it is saved first, which restarts the app.
+   * connection (the first sign-in, or the password changed), it is saved first, which restarts the app. If that fails,
+   * the owner is told, because the cloud screens would go on using the old login.
    */
   const finish = async (s: Session) => {
     const save = window.neofit?.saveCloudConfig;
     if (s.saveCloudLogin && save) {
-      // Saving the login first means the owner is still signed in after the restart.
-      if (keep) await window.neofit!.saveSession!(s.token);
-      const saved = await save({ ownerEmail: email.trim(), ownerPassword: password });
-      if (saved.ok) return setRestarting(true);
+      setBusy(true);
+      try {
+        // Saving the login first means the owner is still signed in after the restart.
+        if (keep) await window.neofit!.saveSession!(s.token);
+        const saved = await save({ ownerEmail: email.trim(), ownerPassword: password });
+        if (saved.ok) setRestarting(true);
+        else setSaveFailed({ session: s, error: saved.error });
+      } catch (err) {
+        setSaveFailed({ session: s, error: messageOf(err) });
+      }
+      setBusy(false);
+      return;
     }
     onSignedIn(s, keep);
   };
@@ -117,7 +128,17 @@ export default function LoginView({ api, onSignedIn }: { api: Api; onSignedIn: (
   };
 
   if (restarting) return <RestartingScreen keep={keep} />;
-  if (resetDone) return <PasswordChangedScreen email={resetDone.email} onContinue={() => void finish(resetDone)} />;
+  if (saveFailed) {
+    return (
+      <CloudNotSavedScreen
+        error={saveFailed.error}
+        busy={busy}
+        onRetry={() => void finish(saveFailed.session)}
+        onContinue={() => onSignedIn(saveFailed.session, keep)}
+      />
+    );
+  }
+  if (resetDone) return <PasswordChangedScreen email={resetDone.email} busy={busy} onContinue={() => void finish(resetDone)} />;
 
   if (mode === 'email') {
     const asking = emailStep === 'ask';
@@ -274,8 +295,26 @@ function RestartingScreen({ keep }: { keep: boolean }) {
   );
 }
 
+/** The owner is signed in, but the login was not saved for the cloud connection: try again, or go on without it. */
+function CloudNotSavedScreen({ error, busy, onRetry, onContinue }: { error: string; busy: boolean; onRetry: () => void; onContinue: () => void }) {
+  return (
+    <LoginPage>
+      <div className="card">
+        <LoginLogo />
+        <CardHeading title="Cloud connection not updated">
+          You are signed in, but this computer could not save the login for the cloud connection. Logbook, invites and
+          updates from the phone may not work until it is saved. The app tries again at the next sign-in.
+        </CardHeading>
+        <Notice kind="error">{error}</Notice>
+        <button className="btn primary" disabled={busy} onClick={onRetry}>{busy ? 'Please wait…' : 'Try again'}</button>
+        <button type="button" className="link" disabled={busy} onClick={onContinue}>Continue without it</button>
+      </div>
+    </LoginPage>
+  );
+}
+
 /** After a reset by emailed code: how to sign in next time. */
-function PasswordChangedScreen({ email, onContinue }: { email: string; onContinue: () => void }) {
+function PasswordChangedScreen({ email, busy, onContinue }: { email: string; busy: boolean; onContinue: () => void }) {
   return (
     <LoginPage>
       <div className="card">
@@ -286,7 +325,7 @@ function PasswordChangedScreen({ email, onContinue }: { email: string; onContinu
           <br />
           Password: the one you just made
         </Notice>
-        <button className="btn primary" onClick={onContinue}>Continue</button>
+        <button className="btn primary" disabled={busy} onClick={onContinue}>{busy ? 'Please wait…' : 'Continue'}</button>
       </div>
     </LoginPage>
   );

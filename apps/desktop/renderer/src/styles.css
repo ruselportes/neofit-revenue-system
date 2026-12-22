@@ -211,9 +211,6 @@ td .actions { display: flex; gap: 6px; justify-content: flex-end; }
 .link { border: 0; background: none; color: var(--primary); font-weight: 600; cursor: pointer; text-align: center; padding: 0; }
 :root.dark .link { color: #60a5fa; }
 .link:hover { text-decoration: underline; }
-.foot-btn.attention { color: var(--warn); }
-.foot-btn.attention .nav-icon { animation: pulse 2s infinite; }
-@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 
 /* version on the sign-in page */
 .login { position: relative; }

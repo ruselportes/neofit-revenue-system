@@ -270,12 +270,14 @@ ipcMain.handle('session:clear', () => {
 
 /**
  * Signs in to Supabase as the owner to prove the login works. The project URL and anon key come from the form when it
- * has them, and otherwise from the installer; the administrator normally types only the email and password.
+ * has them, then from the connection already saved on this computer, and otherwise from the installer (the same order
+ * as startServer); the administrator normally types only the email and password.
  */
 async function checkCloudLogin(input) {
   const defaults = loadCloudDefaults();
-  const url = String(input?.url || defaults.url || '').trim().replace(/\/+$/, '');
-  const anonKey = String(input?.anonKey || defaults.anonKey || '').trim();
+  const saved = loadConfig().cloud || {};
+  const url = String(input?.url || saved.url || defaults.url || '').trim().replace(/\/+$/, '');
+  const anonKey = String(input?.anonKey || saved.anonKey || defaults.anonKey || '').trim();
   const ownerEmail = String(input?.ownerEmail ?? '').trim();
   const ownerPassword = String(input?.ownerPassword ?? '');
   if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)) {

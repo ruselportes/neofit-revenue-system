@@ -12,7 +12,7 @@ export interface ServerConfigValues {
   cloud?: CloudSettings;
   /**
    * The project URL and anon key alone (both public, built into the installer), passed even when the owner has not
-   * connected this computer. Used only for "Forgot password? Email me a code".
+   * connected this computer. Used for the owner sign-in and "Forgot password?".
    */
   authKeys?: { url: string; anonKey: string };
   jwtSecret: string;
@@ -90,7 +90,7 @@ export class ServerConfig implements ServerConfigValues {
     return this.values.cloud;
   }
 
-  /** The keys for the email-code reset: the separate ones, or else those of the cloud connection. */
+  /** The keys for the owner sign-in and the email-code reset: the separate ones, or else those of the cloud connection. */
   get authKeys(): { url: string; anonKey: string } | undefined {
     if (this.values.authKeys) return this.values.authKeys;
     return this.values.cloud ? { url: this.values.cloud.url, anonKey: this.values.cloud.anonKey } : undefined;

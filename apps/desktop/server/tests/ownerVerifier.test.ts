@@ -86,4 +86,12 @@ describe('SupabaseOwnerVerifier.signIn', () => {
     const nobody = new SupabaseOwnerVerifier({ url: 'http://127.0.0.1:1', anonKey: 'anon' });
     await expect(nobody.signIn('owner@neofit.test', 'right')).rejects.toBeInstanceOf(CloudUnavailableError);
   });
+
+  it('counts the owner check in the time limit too', async () => {
+    const answer = accounts({ role: 'owner', is_active: true });
+    // The password is answered, the profile never is.
+    const v = await verifier((req, res) => (req.url?.startsWith('/rest/') ? undefined : answer(req, res)), 300);
+    await expect(v.signIn('owner@neofit.test', 'right')).rejects.toBeInstanceOf(CloudUnavailableError);
+    server!.closeAllConnections();
+  });
 });

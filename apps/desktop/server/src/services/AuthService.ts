@@ -104,8 +104,7 @@ export class AuthService {
 
   /** True while the login is still the current one: the person exists and no sign-out or password change came after it. */
   isCurrent(claims: { sub: string; ver: number }): boolean {
-    const user = this.users.findById(Number(claims.sub));
-    return user !== undefined && user.sessionVersion === claims.ver;
+    return this.currentUser(claims) !== undefined;
   }
 
   /**
@@ -113,8 +112,8 @@ export class AuthService {
    * 30 days) and the person's details, or refuses if the login is no longer current.
    */
   renew(claims: { sub: string; ver: number; rem: boolean }): LoginResult {
-    const user = this.users.findById(Number(claims.sub));
-    if (!user || user.sessionVersion !== claims.ver) throw new UnauthorizedError('Sign in required.');
+    const user = this.currentUser(claims);
+    if (!user) throw new UnauthorizedError('Sign in required.');
     return this.session(user, claims.rem);
   }
 
@@ -180,6 +179,16 @@ export class AuthService {
       this.users.saveOwner(email, await this.hasher.hash(password));
     }
     return this.users.findAdmin()!;
+  }
+
+  /**
+   * The person a login belongs to, if it still counts. With owner sign-in, a login saved by an older version for a
+   * local administrator account does not count: the cloud never confirmed that account as the owner's.
+   */
+  private currentUser(claims: { sub: string; ver: number }): UserRecord | undefined {
+    const user = this.users.findById(Number(claims.sub));
+    if (!user || user.sessionVersion !== claims.ver) return undefined;
+    return this.owner && !user.ownerVerified ? undefined : user;
   }
 
   private cloudLoginDiffers(email: string, password: string): boolean {

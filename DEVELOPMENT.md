@@ -63,7 +63,7 @@ npm run test:rls -w @neofit/supabase  # the SQL security rules, on a throwaway P
 | Suite | Tests | What it covers |
 |---|---|---|
 | `packages/core` | 87 | domain rules, OCR pipeline and fallback, review flags, revenue de-duplication and speed, offline queue, outbox, owner stats, receipts, CSV |
-| `apps/desktop/server` | 201 | API routes, owner sign-in (online and offline) and emailed reset code, members and payments, entries staff make on the phone, members' own changes, logbook, publishing, the Word report, hardening, and one end-to-end story across phone, cloud and desktop |
+| `apps/desktop/server` | 203 | API routes, owner sign-in (online and offline) and emailed reset code, members and payments, entries staff make on the phone, members' own changes, logbook, publishing, the Word report, hardening, and one end-to-end story across phone, cloud and desktop |
 | `apps/desktop/renderer` | 25 | API client, formatting, chart axis, input validation |
 | `apps/mobile` | 119 | configuration, sign-in, email codes and passwords, member screens' logic, front-desk member work, history, profile rules |
 | `supabase` (functions) | 33 | the rules of the Edge Functions, reminder messages and dates |
