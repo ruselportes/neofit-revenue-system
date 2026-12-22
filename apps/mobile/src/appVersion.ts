@@ -3,7 +3,7 @@
  * publishes an over-the-air update. The first three numbers come from app.json and must NOT change for an update:
  * phones only take updates made for the version they were installed with.
  */
-export const UPDATE_NUMBER = 18;
+export const UPDATE_NUMBER = 19;
 
 /**
  * The installed app version followed by the update number, counted like an odometer: each number after the first goes
