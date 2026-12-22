@@ -1,6 +1,7 @@
-import { randomInt } from 'node:crypto';
 import { ValidationError } from '@neofit/core';
-import { ConflictError, TooManyAttemptsError, UnauthorizedError } from '../errors';
+import type { IOwnerVerifier, OwnerSignIn } from '../cloud/OwnerVerifier';
+import { CloudUnavailableError, ConflictError, TooManyAttemptsError, UnauthorizedError } from '../errors';
+import type { UserRecord } from '../models';
 import type { UserRepository } from '../repositories/UserRepository';
 import { AttemptLimiter } from './AttemptLimiter';
 import { type IPasswordHasher, type TokenService } from './security';
@@ -9,25 +10,29 @@ export interface LoginResult {
   token: string;
   email: string;
   role: string;
-  /** False for accounts made before recovery keys existed; the app then asks the administrator to make one. */
-  hasRecoveryKey: boolean;
+  /**
+   * True when the cloud just confirmed an owner login that differs from the one this computer has saved for the cloud
+   * connection (or none is saved yet). The desktop app then saves it, which restarts the app.
+   */
+  saveCloudLogin?: boolean;
 }
 
-/** A new session plus the one-time recovery key that goes with it. The key is shown once and never stored in clear. */
-export interface SessionWithKey extends LoginResult {
-  recoveryKey: string;
-}
+/** The owner login saved for the cloud connection, if any (from neofit-config.json). */
+export type SavedCloudLogin = () => { ownerEmail: string; ownerPassword: string } | undefined;
 
-// No 0/O/1/I/L, so a key that is read from paper is not mistaken.
-const KEY_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
-const MAX_ATTEMPTS = 5;
-const LOCK_MS = 15 * 60 * 1000;
-
+/**
+ * Signs in the gym owner, who is the one person who uses the desktop.
+ *
+ * With the gym's cloud keys (the installed app) the email and password are those of the owner's account in the gym's
+ * Supabase project, the same as on the phone. Supabase checks them first. Without the internet, the password this
+ * computer last saw confirmed by Supabase still works, so the gym can keep working offline. A password Supabase refuses
+ * is refused here too, even if it was the saved one (the owner may have changed it).
+ *
+ * Without the cloud keys (development runs and tests) there is one local administrator account.
+ */
 export class AuthService {
   /** Compared against when the email is unknown, so a wrong email and a wrong password take equally long. */
   private dummyHash: Promise<string> | null = null;
-  /** Failed recovery attempts per email. A few wrong keys lock the reset for a while (kept in memory). */
-  private readonly failures = new Map<string, { count: number; lockedUntil: number }>();
   /** Wrong passwords per email: 8 in 15 minutes lock that email for 5 minutes. */
   private readonly emailLimiter: AttemptLimiter;
   /**
@@ -42,14 +47,21 @@ export class AuthService {
     private readonly hasher: IPasswordHasher,
     private readonly tokens: TokenService,
     private readonly now: () => number = Date.now,
+    private readonly owner?: IOwnerVerifier,
+    private readonly savedCloudLogin: SavedCloudLogin = () => undefined,
   ) {
     this.emailLimiter = new AttemptLimiter(now, 8, 15 * 60_000, 5 * 60_000);
     this.floodLimiter = new AttemptLimiter(now, 60, 60_000, 60_000);
   }
 
+  /** True when sign-in uses the gym owner's cloud account (the installed app). */
+  get ownerSignIn(): boolean {
+    return this.owner !== undefined;
+  }
+
   /** `remember` is the "Keep me signed in" choice: it makes a token that lasts 30 days instead of 24 hours. */
   async login(email: unknown, password: unknown, remember = false): Promise<LoginResult> {
-    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
+    if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
       throw new ValidationError('Email and password are required.');
     }
     const key = email.trim().toLowerCase();
@@ -58,19 +70,39 @@ export class AuthService {
       const minutes = Math.max(1, Math.ceil(waitMs / 60_000));
       throw new TooManyAttemptsError(`Too many sign-in attempts. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`);
     }
-    const user = this.users.findByEmail(email.trim());
-    const hash = user?.passwordHash ?? (await this.dummy());
-    const valid = await this.hasher.verify(password, hash);
-    if (!user || !valid) {
-      this.emailLimiter.fail(key);
-      this.floodLimiter.fail('all');
-      throw new UnauthorizedError('Invalid email or password.');
+    if (!this.owner) return this.localLogin(key, password, remember, false);
+
+    let check: OwnerSignIn | 'offline';
+    try {
+      check = await this.owner.signIn(key, password);
+    } catch (err) {
+      if (!(err instanceof CloudUnavailableError)) throw err;
+      check = 'offline';
+    }
+    if (check === 'offline') return this.localLogin(key, password, remember, true);
+    if (check !== 'owner') {
+      this.failed(key);
+      throw new UnauthorizedError(
+        check === 'not-owner' ? 'Only the gym owner’s account can sign in on the desktop.' : 'Invalid email or password.',
+      );
     }
     this.emailLimiter.clear(key);
-    return this.session(user, remember);
+    const user = await this.rememberOwner(key, password);
+    return { ...this.session(user, remember), saveCloudLogin: this.cloudLoginDiffers(key, password) };
   }
 
-  /** True while the login is still the current one: the person exists and no sign-out or password reset came after it. */
+  /**
+   * Called after the cloud confirmed a new owner password (forgot password by emailed code): saves it as this
+   * computer's sign-in and signs in, without asking the cloud again.
+   */
+  async signInConfirmedOwner(email: string, password: string, remember: boolean): Promise<LoginResult> {
+    const key = email.trim().toLowerCase();
+    this.emailLimiter.clear(key);
+    const user = await this.rememberOwner(key, password);
+    return { ...this.session(user, remember), saveCloudLogin: this.cloudLoginDiffers(key, password) };
+  }
+
+  /** True while the login is still the current one: the person exists and no sign-out or password change came after it. */
   isCurrent(claims: { sub: string; ver: number }): boolean {
     const user = this.users.findById(Number(claims.sub));
     return user !== undefined && user.sessionVersion === claims.ver;
@@ -92,103 +124,83 @@ export class AuthService {
     if (user) this.users.endSessions(user.id);
   }
 
-  /** True until the administrator account has been created. */
+  /** True until a local administrator account has been made. Never with owner sign-in: the owner account is used. */
   needsSetup(): boolean {
-    return this.users.count() === 0;
+    return !this.owner && this.users.count() === 0;
   }
 
-  /** First-run setup from the Login view. Works once: after that the account exists and this is refused. */
-  async setup(email: unknown, password: unknown, remember = false): Promise<SessionWithKey> {
+  /** First-run setup of the local administrator (development runs only). Works once. */
+  async setup(email: unknown, password: unknown, remember = false): Promise<LoginResult> {
+    if (this.owner) throw new ConflictError('Sign in with the gym owner’s account, the same one as on the phone.');
     if (!this.needsSetup()) throw new ConflictError('The administrator account already exists.');
     if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       throw new ValidationError('Enter a valid email address.');
     }
-    this.checkNewPassword(password);
-    const recoveryKey = generateKey();
-    this.users.insert(email.trim(), await this.hasher.hash(password as string), 'admin', await this.hasher.hash(normalizeKey(recoveryKey)));
-    return { ...(await this.login(email, password, remember)), recoveryKey };
+    if (typeof password !== 'string' || password.length < 8) throw new ValidationError('Password must be at least 8 characters.');
+    this.users.insert(email.trim(), await this.hasher.hash(password), 'admin');
+    return this.login(email, password, remember);
   }
 
-  /** Creates the administrator on the first run, only when the users table is empty. */
+  /** Creates the local administrator on the first run (development runs only), when the users table is empty. */
   async seedAdmin(email: string | undefined, password: string | undefined): Promise<boolean> {
-    if (!email || !password || this.users.count() > 0) return false;
+    if (this.owner || !email || !password || this.users.count() > 0) return false;
     this.users.insert(email.trim(), await this.hasher.hash(password), 'admin');
     return true;
   }
 
-  /** Makes a new recovery key for the signed-in administrator. The old key stops working. Needs the current password. */
-  async issueRecoveryKey(userId: unknown, password: unknown): Promise<{ recoveryKey: string }> {
-    const user = this.users.findById(Number(userId));
-    if (!user) throw new UnauthorizedError('Sign in required.');
-    if (typeof password !== 'string' || !(await this.hasher.verify(password, user.passwordHash))) {
-      // Not 401: the sign-in is still good, and the app signs out on any 401.
-      throw new ValidationError('The password is not correct.');
+  /**
+   * Checks the password against this computer's account. With owner sign-in and no internet, only a password the cloud
+   * confirmed before is accepted, so a password set on this computer alone never opens the app.
+   */
+  private async localLogin(key: string, password: string, remember: boolean, offline: boolean): Promise<LoginResult> {
+    const user = this.users.findByEmail(key);
+    if (offline && !this.users.findAdmin()?.ownerVerified) {
+      throw new CloudUnavailableError('The first sign-in on this computer needs the internet.');
     }
-    const recoveryKey = generateKey();
-    this.users.setRecoveryHash(user.id, await this.hasher.hash(normalizeKey(recoveryKey)));
-    return { recoveryKey };
+    const usable = user && (!offline || user.ownerVerified) ? user : undefined;
+    const valid = await this.hasher.verify(password, usable?.passwordHash ?? (await this.dummy()));
+    if (!usable || !valid) {
+      this.failed(key);
+      throw new UnauthorizedError('Invalid email or password.');
+    }
+    this.emailLimiter.clear(key);
+    return this.session(usable, remember);
   }
 
   /**
-   * Forgot password: the email plus the recovery key set a new password. The used key is replaced by a new one,
-   * returned here once. Five wrong keys for the same email lock this for 15 minutes.
+   * Keeps the confirmed owner login as this computer's account. The hash is rewritten only when the password changed
+   * (rewriting ends every saved login), so a normal sign-in leaves "Keep me signed in" on other windows alone.
    */
-  async resetPassword(email: unknown, recoveryKey: unknown, newPassword: unknown, remember = false): Promise<SessionWithKey> {
-    if (typeof email !== 'string' || typeof recoveryKey !== 'string' || !email.trim() || !recoveryKey.trim()) {
-      throw new ValidationError('Email and recovery key are required.');
+  private async rememberOwner(email: string, password: string): Promise<UserRecord> {
+    const admin = this.users.findAdmin();
+    const same = admin !== undefined && admin.email.toLowerCase() === email && (await this.hasher.verify(password, admin.passwordHash));
+    if (same) {
+      if (!admin.ownerVerified) this.users.markOwnerVerified(admin.id);
+    } else {
+      this.users.saveOwner(email, await this.hasher.hash(password));
     }
-    this.checkNewPassword(newPassword);
-    const id = email.trim().toLowerCase();
-    const state = this.failures.get(id);
-    if (state && state.lockedUntil > this.now()) {
-      throw new UnauthorizedError('Too many wrong recovery keys. Try again in 15 minutes.');
-    }
-
-    const user = this.users.findByEmail(email.trim());
-    const hash = user?.recoveryHash ?? (await this.dummy());
-    const valid = await this.hasher.verify(normalizeKey(recoveryKey), hash);
-    if (!user || !user.recoveryHash || !valid) {
-      // A lock that has run out starts the count again; before that the count keeps growing.
-      const lockEnded = state !== undefined && state.lockedUntil !== 0 && state.lockedUntil <= this.now();
-      const count = (lockEnded ? 0 : (state?.count ?? 0)) + 1;
-      this.failures.set(id, { count, lockedUntil: count >= MAX_ATTEMPTS ? this.now() + LOCK_MS : 0 });
-      throw new UnauthorizedError('The email or the recovery key is not correct.');
-    }
-
-    this.failures.delete(id);
-    const next = generateKey();
-    this.users.setPasswordAndRecovery(user.id, await this.hasher.hash(newPassword as string), await this.hasher.hash(normalizeKey(next)));
-    // The reset above raised the session version, so every login made before it is already refused.
-    return { ...(await this.login(email, newPassword, remember)), recoveryKey: next };
+    return this.users.findAdmin()!;
   }
 
-  private session(user: { id: number; email: string; role: string; recoveryHash: string | null; sessionVersion: number }, remember: boolean): LoginResult {
+  private cloudLoginDiffers(email: string, password: string): boolean {
+    const saved = this.savedCloudLogin();
+    return !saved || saved.ownerEmail.trim().toLowerCase() !== email || saved.ownerPassword !== password;
+  }
+
+  private failed(key: string): void {
+    this.emailLimiter.fail(key);
+    this.floodLimiter.fail('all');
+  }
+
+  private session(user: Pick<UserRecord, 'id' | 'email' | 'role' | 'sessionVersion'>, remember: boolean): LoginResult {
     return {
       token: this.tokens.sign({ sub: String(user.id), email: user.email, role: user.role, ver: user.sessionVersion, rem: remember }),
       email: user.email,
       role: user.role,
-      hasRecoveryKey: user.recoveryHash !== null,
     };
-  }
-
-  private checkNewPassword(password: unknown): void {
-    if (typeof password !== 'string' || password.length < 8) {
-      throw new ValidationError('Password must be at least 8 characters.');
-    }
   }
 
   private dummy(): Promise<string> {
     return (this.dummyHash ??= this.hasher.hash('not-a-real-password'));
   }
-}
-
-/** A key like K7QM4-XT29R-WDHC3-PVN8B (20 characters, about 99 bits). */
-export function generateKey(): string {
-  const chars = Array.from({ length: 20 }, () => KEY_ALPHABET[randomInt(KEY_ALPHABET.length)]!);
-  return [0, 5, 10, 15].map((i) => chars.slice(i, i + 5).join('')).join('-');
-}
-
-/** Upper case, no dashes or spaces, so the key can be typed in any way. */
-export function normalizeKey(key: string): string {
-  return key.toUpperCase().replace(/[^A-Z0-9]/g, '');
 }

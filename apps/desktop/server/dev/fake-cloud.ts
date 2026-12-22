@@ -1,12 +1,13 @@
 // Development only: runs the local API against an in-memory stand-in for Supabase,
 // with sample logbook pages, so the cloud screens can be tried without a Supabase project.
 //   npm run dev:fake-cloud -w @neofit/desktop-server
-// Data is lost when it stops. Open the app, create the administrator account, and look around.
+// Data is lost when it stops. Open the app, sign in as the owner (owner@neofit.test), and look around.
 import { randomBytes } from 'node:crypto';
 import { ServerConfig } from '../src/config/ServerConfig';
 import { Container } from '../src/Container';
 import { createApp } from '../src/http/createApp';
 import { FakeCloud } from '../tests/fakeCloud';
+import { FakeOwner } from '../tests/fakeOwner';
 
 const cloud = new FakeCloud();
 const today = new Date();
@@ -30,11 +31,13 @@ const config = ServerConfig.from({
   tokenTtl: '24h',
   corsOrigins: ['http://localhost:5173'],
 });
-// "Forgot password? Email me a code": owner@neofit.test is the owner, staff@neofit.test is staff; the code is 12345678.
-const ownerVerifier = {
-  sendCode: async (email: string) => console.log(`[fake] code 12345678 sent to ${email}`),
-  verifyOwner: async (email: string, code: string) =>
-    code !== '12345678' ? ('bad-code' as const) : email === 'owner@neofit.test' ? ('owner' as const) : ('not-owner' as const),
+// The desktop signs in with the owner's cloud account: owner@neofit.test with test-pass-1234. Staff and member
+// accounts are refused. "Forgot password?" codes are always 12345678 (printed below).
+const ownerVerifier = new FakeOwner();
+const sendCode = ownerVerifier.sendCode.bind(ownerVerifier);
+ownerVerifier.sendCode = async (email: string) => {
+  await sendCode(email);
+  console.log(`[fake] code 12345678 sent to ${email}`);
 };
 const container = new Container(config, { cloud, ownerVerifier });
 await container.initialize();

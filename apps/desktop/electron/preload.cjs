@@ -15,10 +15,8 @@ contextBridge.exposeInMainWorld('neofit', {
   onDownloadProgress: (cb) => ipcRenderer.on('download-progress', (_e, data) => cb(data.percent)),
   onUpdateDownloaded: (cb) => ipcRenderer.on('update-downloaded', (_e, version) => cb(version)),
   installUpdate: () => ipcRenderer.invoke('install-update'),
-  // Connects this computer to the Supabase project (Logbook, invites, announcements). Restarts the app on success.
+  // Saves the owner's cloud login (Logbook, invites, announcements). Restarts the app on success.
   saveCloudConfig: (config) => ipcRenderer.invoke('save-cloud-config', config),
-  // Checks an owner login without saving it (first-run setup).
-  checkCloudLogin: (config) => ipcRenderer.invoke('check-cloud-login', config),
   // "Keep me signed in": the login token, encrypted by Windows, kept in the app's data folder.
   saveSession: (token) => ipcRenderer.invoke('session:save', token),
   loadSession: () => ipcRenderer.invoke('session:load'),

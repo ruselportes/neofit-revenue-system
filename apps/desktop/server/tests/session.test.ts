@@ -27,7 +27,7 @@ describe('keeping the administrator signed in', () => {
 
       const renewed = await api.request('GET', '/api/session', undefined, saved);
       expect(renewed.status).toBe(200);
-      expect(renewed.body).toMatchObject({ email: ADMIN.email, role: 'admin', hasRecoveryKey: false });
+      expect(renewed.body).toMatchObject({ email: ADMIN.email, role: 'admin' });
       expect(lifetimeSeconds(renewed.body.token)).toBe(30 * 24 * 3600); // still remembered, slid forward
       expect((await api.request('GET', '/api/members', undefined, renewed.body.token)).status).toBe(200);
     } finally {
@@ -60,27 +60,6 @@ describe('keeping the administrator signed in', () => {
 
       const again = await api.request('POST', '/api/login', ADMIN);
       expect((await api.request('GET', '/api/members', undefined, again.body.token)).status).toBe(200);
-    } finally {
-      await api.stop();
-    }
-  });
-
-  it('a password reset with the recovery key ends a login that was saved before it', async () => {
-    const api = await TestServer.start(undefined, false);
-    try {
-      const created = await api.request('POST', '/api/setup', { email: 'a@neofit.test', password: 'long-enough-1', remember: true });
-      const saved = created.body.token as string;
-      expect((await api.request('GET', '/api/members', undefined, saved)).status).toBe(200);
-
-      const reset = await api.request('POST', '/api/reset-password', {
-        email: 'a@neofit.test',
-        recoveryKey: created.body.recoveryKey,
-        newPassword: 'a-new-password-2',
-        remember: true,
-      });
-      expect(reset.status).toBe(200);
-      expect((await api.request('GET', '/api/members', undefined, saved)).status).toBe(401); // the old saved login is dead
-      expect((await api.request('GET', '/api/members', undefined, reset.body.token)).status).toBe(200); // the new one works
     } finally {
       await api.stop();
     }

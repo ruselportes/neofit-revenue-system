@@ -49,7 +49,7 @@ export interface ContainerOverrides {
   logbook?: ILogbookRecords;
   publisher?: ICloudPublisher;
   onSyncError?: (error: unknown) => void;
-  /** A replacement for the Supabase owner check of the email-code reset. */
+  /** A replacement for the Supabase owner account check (sign-in and the email-code reset). */
   ownerVerifier?: IOwnerVerifier;
 }
 
@@ -118,14 +118,12 @@ export class Container {
     this.tokens = new TokenService(config.jwtSecret, config.tokenTtl);
     const userRepo = new UserRepository(this.database);
     const hasher = overrides.hasher ?? new BcryptHasher();
-    this.auth = new AuthService(userRepo, hasher, this.tokens, () => this.clock.now().getTime());
+    // With the gym's cloud keys (the installed app) the desktop signs in with the owner's cloud account.
     const keys = config.authKeys;
-    this.emailReset = new EmailResetService(
-      overrides.ownerVerifier ?? (keys ? new SupabaseOwnerVerifier(keys) : undefined),
-      userRepo,
-      hasher,
-      this.auth,
-    );
+    const owner = overrides.ownerVerifier ?? (keys ? new SupabaseOwnerVerifier(keys) : undefined);
+    const savedCloudLogin = () => config.cloud && { ownerEmail: config.cloud.ownerEmail, ownerPassword: config.cloud.ownerPassword };
+    this.auth = new AuthService(userRepo, hasher, this.tokens, () => this.clock.now().getTime(), owner, savedCloudLogin);
+    this.emailReset = new EmailResetService(owner, this.auth);
     this.rates = new RateService(rateRepo, this.cloud);
     this.members = new MemberService(
       this.database,
@@ -175,7 +173,7 @@ export class Container {
     return this.needCloud().staff;
   }
 
-  /** First-run work: official rates and the administrator account. */
+  /** First-run work: official rates, and the local administrator account of a development run. */
   async initialize(): Promise<void> {
     this.rates.ensureSeeded();
     await this.auth.seedAdmin(this.config.adminEmail, this.config.adminPassword);

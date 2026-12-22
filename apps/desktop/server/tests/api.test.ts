@@ -261,11 +261,11 @@ describe('revenue with logbook pages', () => {
   });
 });
 
-describe('first-run setup', () => {
+describe('first-run setup (development runs without the cloud keys)', () => {
   it('creates the administrator once, then refuses', async () => {
     const api = await TestServer.start({}, false);
     try {
-      expect((await api.request('GET', '/api/setup/status')).body).toEqual({ needsSetup: true });
+      expect((await api.request('GET', '/api/setup/status')).body).toEqual({ needsSetup: true, ownerSignIn: false });
       expect((await api.request('POST', '/api/setup', { email: 'nope', password: 'long-enough-1' })).status).toBe(400);
       expect((await api.request('POST', '/api/setup', { email: 'a@neofit.test', password: 'short' })).status).toBe(400);
 
@@ -274,7 +274,7 @@ describe('first-run setup', () => {
       expect(created.body.token).toBeTruthy();
       expect((await api.request('GET', '/api/members', undefined, created.body.token)).status).toBe(200);
 
-      expect((await api.request('GET', '/api/setup/status')).body).toEqual({ needsSetup: false });
+      expect((await api.request('GET', '/api/setup/status')).body).toEqual({ needsSetup: false, ownerSignIn: false });
       const again = await api.request('POST', '/api/setup', { email: 'b@neofit.test', password: 'long-enough-1' });
       expect(again.status).toBe(409);
     } finally {

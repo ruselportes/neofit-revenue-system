@@ -1,55 +1,31 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type { Api } from '../api/resources';
-import type { Session, SessionWithKey } from '../api/types';
-import { Notice, PasswordInput, RecoveryKeyPanel } from '../components';
+import type { Session } from '../api/types';
+import { Notice, PasswordInput } from '../components';
 import { messageOf } from '../state';
 import logoImg from '../assets/logo.png';
 
-type Mode = 'signin' | 'setup' | 'forgot' | 'email';
-
-/** The heading, the line under it and the button of the main form. Any other mode uses the sign-in text. */
-const FORM_TEXT = {
-  signin: {
-    title: 'Sign in',
-    subtitle: 'Revenue Collection and Monitoring System',
-    button: 'Sign in',
-  },
-  setup: {
-    title: 'Create the administrator account',
-    subtitle: 'This is the only account for this computer. Keep the password safe.',
-    button: 'Create account',
-  },
-  forgot: {
-    title: 'Reset your password',
-    subtitle: 'Enter the recovery key you saved when the account was created.',
-    button: 'Reset password',
-  },
-};
+type Mode = 'signin' | 'setup' | 'email';
 
 /**
- * Sign in, create the administrator account the first time, or reset a forgotten password: by a code emailed to the gym
- * owner (needs the internet), or with the recovery key (works offline).
+ * Sign in with the gym owner's account (the same email and password as the phone app), or reset a forgotten password
+ * by a code emailed to the owner. Without the internet the password last used on this computer still works.
+ *
+ * A development run without the gym's cloud keys has a local administrator account instead, made once on this screen.
  */
 export default function LoginView({ api, onSignedIn }: { api: Api; onSignedIn: (s: Session, remember: boolean) => void }) {
   const [mode, setMode] = useState<Mode | null>(null);
+  const [ownerSignIn, setOwnerSignIn] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
-  const [recoveryKey, setRecoveryKey] = useState('');
-  const [issued, setIssued] = useState<SessionWithKey | null>(null);
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
-  // First-run setup can also take the owner's login for the cloud (optional). It is checked before the account is made
-  // and saved after the recovery key is kept, because saving restarts the app.
-  const [cloudEmail, setCloudEmail] = useState('');
-  const [cloudPassword, setCloudPassword] = useState('');
-  const [pendingCloud, setPendingCloud] = useState<{ ownerEmail: string; ownerPassword: string } | null>(null);
   const [restarting, setRestarting] = useState(false);
   // The email-code reset: 'ask' for the owner's email, then 'code' for the code and the new password.
   const [emailStep, setEmailStep] = useState<'ask' | 'code'>('ask');
   const [code, setCode] = useState('');
   const [resetDone, setResetDone] = useState<Session | null>(null);
-  const canConnect = typeof window.neofit?.checkCloudLogin === 'function' && typeof window.neofit?.saveCloudConfig === 'function';
   // "Keep me signed in on this computer". On by default: this is the owner's own PC. Only the desktop app can keep it.
   const canRemember = typeof window.neofit?.saveSession === 'function';
   const [remember, setRemember] = useState(true);
@@ -57,7 +33,10 @@ export default function LoginView({ api, onSignedIn }: { api: Api; onSignedIn: (
 
   useEffect(() => {
     api.auth.needsSetup().then(
-      (r) => setMode(r.needsSetup ? 'setup' : 'signin'),
+      (r) => {
+        setOwnerSignIn(r.ownerSignIn);
+        setMode(r.needsSetup ? 'setup' : 'signin');
+      },
       (e: unknown) => {
         setMode('signin');
         setError(messageOf(e));
@@ -67,13 +46,7 @@ export default function LoginView({ api, onSignedIn }: { api: Api; onSignedIn: (
 
   if (mode === null) return <div className="center">Starting…</div>;
 
-  // Setup and a reset with the recovery key both choose a new password, typed twice.
-  const choosesPassword = mode === 'setup' || mode === 'forgot';
-
-  /**
-   * Switches screens. Clears the error, the passwords and the code, and starts the email reset from its first step.
-   * The email, the recovery key and "keep me signed in" stay as they were.
-   */
+  /** Switches screens. Clears the error, the passwords and the code, and starts the email reset from its first step. */
   const goTo = (next: Mode) => {
     setError(undefined);
     setPassword('');
@@ -81,6 +54,21 @@ export default function LoginView({ api, onSignedIn }: { api: Api; onSignedIn: (
     setCode('');
     setEmailStep('ask');
     setMode(next);
+  };
+
+  /**
+   * Opens the app. When the cloud just confirmed an owner login that this computer has not saved for its cloud
+   * connection (the first sign-in, or the password changed), it is saved first, which restarts the app.
+   */
+  const finish = async (s: Session) => {
+    const save = window.neofit?.saveCloudConfig;
+    if (s.saveCloudLogin && save) {
+      // Saving the login first means the owner is still signed in after the restart.
+      if (keep) await window.neofit!.saveSession!(s.token);
+      const saved = await save({ ownerEmail: email.trim(), ownerPassword: password });
+      if (saved.ok) return setRestarting(true);
+    }
+    onSignedIn(s, keep);
   };
 
   const sendCode = async (e: FormEvent) => {
@@ -114,50 +102,22 @@ export default function LoginView({ api, onSignedIn }: { api: Api; onSignedIn: (
     setBusy(false);
   };
 
-  /** Setup and a reset with the recovery key both end with a new recovery key, which must be saved before the app opens. */
-  const createAccountOrReset = async (wantsCloud: boolean) => {
-    if (wantsCloud) {
-      const cloudLogin = { ownerEmail: cloudEmail.trim(), ownerPassword: cloudPassword };
-      // Prove the owner login works before anything is created, so a typo does not leave a half-finished setup.
-      const check = await window.neofit!.checkCloudLogin!(cloudLogin);
-      if (!check.ok) return setError(check.error);
-      setPendingCloud(cloudLogin);
-    }
-    const result = await (mode === 'setup' ? api.auth.setup(email, password, keep) : api.auth.resetPassword(email, recoveryKey, password, keep));
-    setIssued(result);
-  };
-
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError(undefined);
-    if (choosesPassword && password !== confirm) return setError('The passwords do not match.');
-    // The cloud login is optional: both boxes left empty means "not now".
-    const wantsCloud = mode === 'setup' && canConnect && (cloudEmail.trim() !== '' || cloudPassword !== '');
-    if (wantsCloud && (!cloudEmail.trim() || !cloudPassword)) return setError('Enter both the owner email and the owner password, or leave both empty.');
+    if (mode === 'setup' && password !== confirm) return setError('The passwords do not match.');
     setBusy(true);
     try {
-      if (mode === 'signin') onSignedIn(await api.auth.login(email, password, keep), keep);
-      else await createAccountOrReset(wantsCloud);
+      if (mode === 'setup') onSignedIn(await api.auth.setup(email, password, keep), keep);
+      else await finish(await api.auth.login(email, password, keep));
     } catch (err) {
       setError(messageOf(err));
     }
     setBusy(false);
   };
 
-  // After the recovery key is saved: connect to the cloud if the owner's login was given (this restarts the app), else open the app.
-  const finishSetup = async () => {
-    if (!issued) return;
-    if (pendingCloud) {
-      // Connecting restarts the app. Saving the login first means the admin is still signed in after the restart.
-      if (keep) await window.neofit!.saveSession!(issued.token);
-      const saved = await window.neofit!.saveCloudConfig!(pendingCloud);
-      if (saved.ok) return setRestarting(true);
-    }
-    onSignedIn(issued, keep);
-  };
-
   if (restarting) return <RestartingScreen keep={keep} />;
-  if (resetDone) return <PasswordChangedScreen email={resetDone.email} onContinue={() => onSignedIn(resetDone, keep)} />;
+  if (resetDone) return <PasswordChangedScreen email={resetDone.email} onContinue={() => void finish(resetDone)} />;
 
   if (mode === 'email') {
     const asking = emailStep === 'ask';
@@ -200,7 +160,7 @@ export default function LoginView({ api, onSignedIn }: { api: Api; onSignedIn: (
               <label className="field">
                 <span>Confirm password</span>
                 <PasswordInput autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
-                <span className="hint">At least 8 characters.</span>
+                <span className="hint">At least 8 characters. This also becomes the owner’s password on the phone app.</span>
               </label>
               {canRemember && <KeepSignedIn checked={remember} onChange={setRemember} />}
             </>
@@ -209,74 +169,53 @@ export default function LoginView({ api, onSignedIn }: { api: Api; onSignedIn: (
           {emailStep === 'code' && (
             <button type="button" className="link" onClick={askForNewCode}>Send a new code</button>
           )}
-          <button type="button" className="link" onClick={() => goTo('forgot')}>Use the recovery key instead</button>
           <button type="button" className="link" onClick={() => goTo('signin')}>Back to sign in</button>
         </form>
       </LoginPage>
     );
   }
 
-  // A new recovery key was issued (first setup or a reset): show it before anything else.
-  if (issued) return <SaveKeyScreen recoveryKey={issued.recoveryKey} onDone={() => void finishSetup()} />;
-
-  const text = mode === 'setup' || mode === 'forgot' ? FORM_TEXT[mode] : FORM_TEXT.signin;
+  const setup = mode === 'setup';
+  let subtitle = 'Revenue Collection and Monitoring System';
+  if (setup) subtitle = 'This is the only account for this computer. Keep the password safe.';
+  else if (ownerSignIn) subtitle = 'Use the gym owner’s account: the same email and password as the phone app.';
 
   return (
     <LoginPage>
       <form className="card" onSubmit={submit}>
         <LoginLogo />
-        <CardHeading title={text.title}>{text.subtitle}</CardHeading>
+        <CardHeading title={setup ? 'Create the administrator account' : 'Sign in'}>{subtitle}</CardHeading>
         {error && <Notice kind="error">{error}</Notice>}
         <label className="field">
-          <span>Email</span>
+          <span>{ownerSignIn ? 'Owner email' : 'Email'}</span>
           <input className="input" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
         </label>
-        {mode === 'forgot' && (
-          <label className="field">
-            <span>Recovery key</span>
-            <input
-              className="input key-input"
-              value={recoveryKey}
-              onChange={(e) => setRecoveryKey(e.target.value)}
-              placeholder="XXXXX-XXXXX-XXXXX-XXXXX"
-              autoComplete="off"
-              spellCheck={false}
-              required
-            />
-          </label>
-        )}
         <label className="field">
-          <span>{mode === 'forgot' ? 'New password' : 'Password'}</span>
+          <span>Password</span>
           <PasswordInput
-            autoComplete={choosesPassword ? 'new-password' : 'current-password'}
+            autoComplete={setup ? 'new-password' : 'current-password'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            minLength={choosesPassword ? 8 : undefined}
+            minLength={setup ? 8 : undefined}
             required
           />
         </label>
-        {choosesPassword && (
+        {setup && (
           <label className="field">
             <span>Confirm password</span>
             <PasswordInput autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
             <span className="hint">At least 8 characters.</span>
           </label>
         )}
-        {mode === 'setup' && canConnect && (
-          <CloudLoginFields email={cloudEmail} password={cloudPassword} onEmail={setCloudEmail} onPassword={setCloudPassword} />
-        )}
         {canRemember && <KeepSignedIn checked={remember} onChange={setRemember} />}
         <button className="btn primary" disabled={busy}>
-          {busy ? 'Please wait…' : text.button}
+          {busy ? 'Please wait…' : setup ? 'Create account' : 'Sign in'}
         </button>
-        {mode === 'signin' && (
-          <button type="button" className="link" onClick={() => goTo('email')}>Forgot password?</button>
+        {ownerSignIn && (
+          <p className="hint">No internet? The password last used on this computer still works.</p>
         )}
-        {mode === 'forgot' && (
-          <>
-            <button type="button" className="link" onClick={() => goTo('email')}>No recovery key? Email a code to the owner</button>
-            <button type="button" className="link" onClick={() => goTo('signin')}>Back to sign in</button>
-          </>
+        {!setup && ownerSignIn && (
+          <button type="button" className="link" onClick={() => goTo('email')}>Forgot password?</button>
         )}
       </form>
     </LoginPage>
@@ -321,34 +260,14 @@ function KeepSignedIn({ checked, onChange }: { checked: boolean; onChange: (chec
   );
 }
 
-/** The optional owner login for the cloud, asked once at setup. */
-function CloudLoginFields({ email, password, onEmail, onPassword }: { email: string; password: string; onEmail: (v: string) => void; onPassword: (v: string) => void }) {
-  return (
-    <fieldset className="cloud-fields">
-      <legend>Cloud login (optional)</legend>
-      <p className="hint">
-        The owner account of the gym's online data, for the Logbook and Announcements. You can also add it later from the Logbook.
-      </p>
-      <label className="field">
-        <span>Owner email</span>
-        <input className="input" type="email" value={email} onChange={(e) => onEmail(e.target.value)} autoComplete="off" />
-      </label>
-      <label className="field">
-        <span>Owner password</span>
-        <PasswordInput value={password} onChange={(e) => onPassword(e.target.value)} autoComplete="off" />
-      </label>
-    </fieldset>
-  );
-}
-
-/** Shown after the cloud login is saved, while the desktop app restarts to connect. */
+/** Shown after the owner's login is saved for the cloud connection, while the desktop app restarts to connect. */
 function RestartingScreen({ keep }: { keep: boolean }) {
   return (
     <LoginPage>
       <div className="card">
         <LoginLogo />
         <Notice kind="ok">
-          Connected to the cloud. The app is restarting.{keep ? '' : ' Sign in with the account you just created.'}
+          Connected to the cloud. The app is restarting.{keep ? '' : ' Sign in again when it opens.'}
         </Notice>
       </div>
     </LoginPage>
@@ -361,28 +280,13 @@ function PasswordChangedScreen({ email, onContinue }: { email: string; onContinu
     <LoginPage>
       <div className="card">
         <LoginLogo />
-        <CardHeading title="Password changed">Next time, sign in on this computer with:</CardHeading>
+        <CardHeading title="Password changed">Next time, sign in on this computer and on the phone app with:</CardHeading>
         <Notice kind="ok">
           Email: <strong>{email}</strong>
           <br />
           Password: the one you just made
         </Notice>
         <button className="btn primary" onClick={onContinue}>Continue</button>
-      </div>
-    </LoginPage>
-  );
-}
-
-/** The new recovery key after setup or a reset. It is shown once, so the app opens only after it is saved. */
-function SaveKeyScreen({ recoveryKey, onDone }: { recoveryKey: string; onDone: () => void }) {
-  return (
-    <LoginPage>
-      <div className="card">
-        <LoginLogo />
-        <CardHeading title="Save your recovery key">
-          If you forget the password, this key lets you set a new one without the internet. With the internet, a code emailed to the gym owner also works.
-        </CardHeading>
-        <RecoveryKeyPanel recoveryKey={recoveryKey} doneLabel="Continue" onDone={onDone} />
       </div>
     </LoginPage>
   );

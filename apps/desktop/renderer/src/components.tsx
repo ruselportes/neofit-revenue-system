@@ -1,6 +1,5 @@
 import { useEffect, useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import type { MemberStatus } from './api/types';
-import { saveFile } from './download';
 import { formatPeso } from './format';
 import { messageOf } from './state';
 
@@ -35,47 +34,6 @@ export function PasswordInput(props: Omit<InputHTMLAttributes<HTMLInputElement>,
         </svg>
       </button>
     </div>
-  );
-}
-
-/**
- * Shows a recovery key once, with ways to keep it (copy, save as a file, print). `onDone` runs only after
- * the administrator ticks that the key is saved, because the key cannot be shown again.
- */
-export function RecoveryKeyPanel({ recoveryKey, doneLabel, onDone }: { recoveryKey: string; doneLabel: string; onDone: () => void }) {
-  const [saved, setSaved] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(recoveryKey);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // the clipboard can be blocked; the key is on screen and in the saved file
-    }
-  };
-  const download = () =>
-    saveFile(
-      new Blob([`NeoFit Revenue System - recovery key\r\n\r\n${recoveryKey}\r\n\r\nKeep this where only the owner can find it.\r\nIt lets you set a new administrator password if you forget it. Each key works once.\r\n`], { type: 'text/plain' }),
-      'neofit-recovery-key.txt',
-    );
-
-  return (
-    <>
-      <div className="recovery-key" aria-label="Recovery key">{recoveryKey}</div>
-      <div className="recovery-actions">
-        <button type="button" className="btn small" onClick={() => void copy()}>{copied ? 'Copied' : 'Copy'}</button>
-        <button type="button" className="btn small" onClick={download}>Save as file</button>
-        <button type="button" className="btn small" onClick={() => window.print()}>Print</button>
-      </div>
-      <Notice>Anyone with this key can reset the administrator password. Keep it safe. It is shown only once.</Notice>
-      <label className="check">
-        <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} />
-        <span>I saved my recovery key</span>
-      </label>
-      <button type="button" className="btn primary" disabled={!saved} onClick={onDone}>{doneLabel}</button>
-    </>
   );
 }
 

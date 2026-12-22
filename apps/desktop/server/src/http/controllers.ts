@@ -32,15 +32,12 @@ export class AuthController extends Controller {
     r.post('/login', async (req, res) => {
       res.json(await this.auth.login(req.body?.email, req.body?.password, req.body?.remember === true));
     });
-    r.get('/setup/status', (_req, res) => void res.json({ needsSetup: this.auth.needsSetup() }));
+    // ownerSignIn: the sign-in uses the gym owner's cloud account (the installed app).
+    r.get('/setup/status', (_req, res) => void res.json({ needsSetup: this.auth.needsSetup(), ownerSignIn: this.auth.ownerSignIn }));
     r.post('/setup', async (req, res) => {
       res.status(201).json(await this.auth.setup(req.body?.email, req.body?.password, req.body?.remember === true));
     });
-    // Forgot password: the email and the recovery key set a new password.
-    r.post('/reset-password', async (req, res) => {
-      res.json(await this.auth.resetPassword(req.body?.email, req.body?.recoveryKey, req.body?.newPassword, req.body?.remember === true));
-    });
-    // Forgot password, the other way: the gym owner gets an emailed code (needs the internet).
+    // Forgot password: the gym owner gets an emailed code (needs the internet).
     r.post('/email-reset/request', async (req, res) => {
       await this.emailReset.request(req.body?.email);
       res.status(204).end();
@@ -60,9 +57,6 @@ export class AccountController extends Controller {
 
   router(): Router {
     const r = Router();
-    r.post('/recovery-key', async (req: AuthedRequest, res) => {
-      res.status(201).json(await this.auth.issueRecoveryKey(req.user?.sub, req.body?.password));
-    });
     // The app opened with a saved login: answers who it is and hands back a renewed token.
     r.get('/session', (req: AuthedRequest, res) => {
       res.json(this.auth.renew({ sub: req.user!.sub, ver: req.user!.ver, rem: req.user!.rem }));

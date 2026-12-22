@@ -36,8 +36,11 @@ Needs Node 22. Docker is only needed for the SQL security tests.
 | Phone app | `cd apps/mobile`, copy `.env.example` to `.env`, then `npm start` |
 | Phone app preview in a browser (development only), with a fake Supabase | `node apps/mobile/dev/fake-supabase.mjs`, then in `apps/mobile`: `EXPO_PUBLIC_SUPABASE_URL=http://localhost:54321 EXPO_PUBLIC_SUPABASE_ANON_KEY=dev npx expo start --web` |
 
-The first time the desktop app opens it asks for the administrator's email and password. The fake Supabase accepts
-`owner@neofit.test`, `staff@neofit.test` and `member@neofit.test` with the password `test-pass-1234`.
+The installed desktop app signs in with the gym owner's Supabase account (the same email and password as the phone),
+checked online, with the last confirmed password working offline. A development run without the cloud keys asks once
+for a local administrator's email and password instead. The desktop fake cloud (`dev:fake-cloud`) and the phone's fake
+Supabase accept `owner@neofit.test`, `staff@neofit.test` and `member@neofit.test` with the password `test-pass-1234`;
+only the owner can sign in on the desktop.
 
 ## Connect the real cloud
 
@@ -60,7 +63,7 @@ npm run test:rls -w @neofit/supabase  # the SQL security rules, on a throwaway P
 | Suite | Tests | What it covers |
 |---|---|---|
 | `packages/core` | 87 | domain rules, OCR pipeline and fallback, review flags, revenue de-duplication and speed, offline queue, outbox, owner stats, receipts, CSV |
-| `apps/desktop/server` | 190 | API routes, sign-in, recovery key and emailed reset code, members and payments, entries staff make on the phone, members' own changes, logbook, publishing, the Word report, hardening, and one end-to-end story across phone, cloud and desktop |
+| `apps/desktop/server` | 201 | API routes, owner sign-in (online and offline) and emailed reset code, members and payments, entries staff make on the phone, members' own changes, logbook, publishing, the Word report, hardening, and one end-to-end story across phone, cloud and desktop |
 | `apps/desktop/renderer` | 25 | API client, formatting, chart axis, input validation |
 | `apps/mobile` | 119 | configuration, sign-in, email codes and passwords, member screens' logic, front-desk member work, history, profile rules |
 | `supabase` (functions) | 33 | the rules of the Edge Functions, reminder messages and dates |

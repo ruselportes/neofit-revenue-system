@@ -219,8 +219,9 @@ ipcMain.handle('install-update', () => {
 });
 
 /**
- * "Connect to the cloud" form: checks that the owner can sign in to the Supabase project, saves the
- * connection in the settings file (private to this user) and restarts the app so the local API picks it up.
+ * Saves the owner's cloud login after the sign-in screen confirmed it (first sign-in, or a changed password), or from
+ * the "Connect to the cloud" form: checks it with the Supabase project, saves the connection in the settings file
+ * (private to this user) and restarts the app so the local API picks it up.
  */
 ipcMain.handle('save-cloud-config', async (_event, input) => {
   const checked = await checkCloudLogin(input);
@@ -265,12 +266,6 @@ ipcMain.handle('session:clear', () => {
     // nothing saved
   }
   return { ok: true };
-});
-
-/** Checks an owner login against Supabase without saving anything (used by the first-run setup before it creates the account). */
-ipcMain.handle('check-cloud-login', async (_event, input) => {
-  const checked = await checkCloudLogin(input);
-  return checked.ok ? { ok: true } : checked;
 });
 
 /**

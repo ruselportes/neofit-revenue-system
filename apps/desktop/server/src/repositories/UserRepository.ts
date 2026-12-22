@@ -5,8 +5,8 @@ interface UserRow {
   id: number;
   email: string;
   password: string;
-  recovery_hash: string | null;
   session_version: number;
+  owner_verified: number;
   role: string;
 }
 
@@ -25,32 +25,36 @@ export class UserRepository extends Repository {
     return (this.db.prepare('SELECT COUNT(*) AS n FROM users').get() as { n: number }).n;
   }
 
-  insert(email: string, passwordHash: string, role: string, recoveryHash: string | null = null): void {
-    this.db
-      .prepare('INSERT INTO users (email, password, role, recovery_hash) VALUES (?, ?, ?, ?)')
-      .run(email, passwordHash, role, recoveryHash);
+  /** A local-only administrator (development runs without the cloud keys). Never marked as confirmed by the owner. */
+  insert(email: string, passwordHash: string, role: string): void {
+    this.db.prepare('INSERT INTO users (email, password, role) VALUES (?, ?, ?)').run(email, passwordHash, role);
   }
 
-  setRecoveryHash(id: number, recoveryHash: string): void {
-    this.db.prepare('UPDATE users SET recovery_hash = ? WHERE id = ?').run(recoveryHash, id);
+  /**
+   * Makes this computer's administrator account the gym owner's: the owner's email and the password the cloud just
+   * confirmed. The existing account is changed in place (its data stays), or one is made on a new computer. Every
+   * earlier login ends.
+   */
+  saveOwner(email: string, passwordHash: string): void {
+    const admin = this.findAdmin();
+    if (admin) {
+      this.db
+        .prepare('UPDATE users SET email = ?, password = ?, owner_verified = 1, recovery_hash = NULL, session_version = session_version + 1 WHERE id = ?')
+        .run(email, passwordHash, admin.id);
+    } else {
+      this.db.prepare("INSERT INTO users (email, password, role, owner_verified) VALUES (?, ?, 'admin', 1)").run(email, passwordHash);
+    }
   }
 
-  /** Saves a new password and the next recovery key together (a used key is never valid again). Every saved login ends. */
-  setPasswordAndRecovery(id: number, passwordHash: string, recoveryHash: string): void {
-    this.db
-      .prepare('UPDATE users SET password = ?, recovery_hash = ?, session_version = session_version + 1 WHERE id = ?')
-      .run(passwordHash, recoveryHash, id);
+  /** The saved password was just confirmed by the cloud as it is: mark it, without ending any login. */
+  markOwnerVerified(id: number): void {
+    this.db.prepare('UPDATE users SET owner_verified = 1 WHERE id = ?').run(id);
   }
 
   /** The administrator account (the desktop has one). */
   findAdmin(): UserRecord | undefined {
     const row = this.db.prepare("SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1").get() as { id: number } | undefined;
     return row ? this.findById(row.id) : undefined;
-  }
-
-  /** A new password; every earlier login ends. The recovery key stays. */
-  setPassword(id: number, passwordHash: string): void {
-    this.db.prepare('UPDATE users SET password = ?, session_version = session_version + 1 WHERE id = ?').run(passwordHash, id);
   }
 
   /** Ends every login this person has (used by Sign out and by a password reset). */
@@ -63,8 +67,8 @@ export class UserRepository extends Repository {
       id: row.id,
       email: row.email,
       passwordHash: row.password,
-      recoveryHash: row.recovery_hash,
       sessionVersion: row.session_version ?? 0,
+      ownerVerified: row.owner_verified === 1,
       role: row.role,
     };
   }

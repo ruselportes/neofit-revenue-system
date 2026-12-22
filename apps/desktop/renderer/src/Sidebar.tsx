@@ -23,15 +23,14 @@ interface SidebarProps {
   onToggleCollapsed: () => void;
   onNavigate: (view: ViewName) => void;
   onToggleTheme: () => void;
-  onRecoveryKey: () => void;
   onSignOut: () => void;
 }
 
 /**
- * The menu on the left: the logo (click it to collapse or expand the menu), one button per view, then the theme,
- * recovery key and sign out buttons. When collapsed only the icons show, so the names move to the tooltips.
+ * The menu on the left: the logo (click it to collapse or expand the menu), one button per view, then the theme and
+ * sign out buttons. When collapsed only the icons show, so the names move to the tooltips.
  */
-export default function Sidebar({ view, session, theme, collapsed, onToggleCollapsed, onNavigate, onToggleTheme, onRecoveryKey, onSignOut }: SidebarProps) {
+export default function Sidebar({ view, session, theme, collapsed, onToggleCollapsed, onNavigate, onToggleTheme, onSignOut }: SidebarProps) {
   // The theme button names the mode it switches to.
   const themeLabel = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
 
@@ -59,14 +58,6 @@ export default function Sidebar({ view, session, theme, collapsed, onToggleColla
         <button className="foot-btn" onClick={onToggleTheme} aria-pressed={theme === 'dark'} title={collapsed ? themeLabel : undefined}>
           <span className="nav-icon">{theme === 'dark' ? icons.sun : icons.moon}</span>
           <span className="nav-label">{themeLabel}</span>
-        </button>
-        <button
-          className={`foot-btn ${session.hasRecoveryKey ? '' : 'attention'}`}
-          onClick={onRecoveryKey}
-          title={session.hasRecoveryKey ? 'Make a new recovery key' : 'No recovery key yet: make one so a forgotten password can be reset'}
-        >
-          <span className="nav-icon">{icons.recoveryKey}</span>
-          <span className="nav-label">{session.hasRecoveryKey ? 'Recovery key' : 'Set recovery key'}</span>
         </button>
         <button className="foot-btn" onClick={onSignOut} title={collapsed ? `Sign out (${session.email})` : session.email}>
           <span className="nav-icon">{icons.signOut}</span>

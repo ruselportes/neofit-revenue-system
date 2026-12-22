@@ -49,8 +49,8 @@ export interface UserRecord {
   id: number;
   email: string;
   passwordHash: string;
-  /** Hash of the recovery key; null until the administrator has one. */
-  recoveryHash: string | null;
+  /** True once the gym owner's cloud account confirmed this password; only then does it work without the internet. */
+  ownerVerified: boolean;
   /** Goes up on sign-out and on a password reset; a login made before that stops working. */
   sessionVersion: number;
   role: string;

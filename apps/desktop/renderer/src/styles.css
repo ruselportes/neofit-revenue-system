@@ -205,9 +205,6 @@ td .actions { display: flex; gap: 6px; justify-content: flex-end; }
 .password-toggle { position: absolute; top: 0; right: 0; height: 100%; width: 2.8rem; display: grid; place-items: center; border: 0; background: transparent; color: var(--muted); cursor: pointer; border-radius: 0 8px 8px 0; }
 .password-toggle:hover { color: var(--text); }
 
-/* recovery key */
-.recovery-key { font-family: ui-monospace, Consolas, 'Courier New', monospace; font-size: 1.15rem; font-weight: 700; letter-spacing: 0.08em; text-align: center; padding: 1rem; border: 1px dashed var(--primary); border-radius: 8px; background: var(--primary-soft); user-select: all; word-break: break-all; }
-.recovery-actions { display: flex; gap: 8px; justify-content: center; }
 .check { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.9rem; }
 .check input { width: 18px; height: 18px; accent-color: var(--primary); }
 .key-input { font-family: ui-monospace, Consolas, 'Courier New', monospace; letter-spacing: 0.06em; text-transform: uppercase; }
@@ -223,8 +220,6 @@ td .actions { display: flex; gap: 6px; justify-content: flex-end; }
 .login-version { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; font-size: 0.75rem; color: var(--muted); opacity: 0.7; letter-spacing: 0.5px; pointer-events: none; }
 
 /* optional cloud login on the first-run setup */
-.cloud-fields { display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px 14px; margin: 0; }
-.cloud-fields legend { padding: 0 6px; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
 
 /* fixes from the screen review */
 /* cards side by side start on the same line (the stacking margin is only for cards one under another) */

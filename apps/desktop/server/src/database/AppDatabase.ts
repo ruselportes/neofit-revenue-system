@@ -97,13 +97,17 @@ export class AppDatabase {
       );
     `);
 
-    // Databases made before the recovery key existed get the new column.
+    // Older databases get the newer columns. recovery_hash is no longer used (the recovery key was removed).
     const userColumns = this.connection.prepare("SELECT name FROM pragma_table_info('users')").all() as Array<{ name: string }>;
     if (!userColumns.some((c) => c.name === 'recovery_hash')) {
       this.connection.exec('ALTER TABLE users ADD COLUMN recovery_hash TEXT');
     }
     if (!userColumns.some((c) => c.name === 'session_version')) {
       this.connection.exec('ALTER TABLE users ADD COLUMN session_version INTEGER NOT NULL DEFAULT 0');
+    }
+    // 1 once the password was confirmed by the gym owner's cloud account; only such a password works offline.
+    if (!userColumns.some((c) => c.name === 'owner_verified')) {
+      this.connection.exec('ALTER TABLE users ADD COLUMN owner_verified INTEGER NOT NULL DEFAULT 0');
     }
   }
 }

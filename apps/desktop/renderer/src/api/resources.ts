@@ -13,32 +13,29 @@ import type {
   Rate,
   RevenueReport,
   Session,
-  SessionWithKey,
 } from './types';
 
 /** One class per area of the API, so views never build URLs themselves. */
 export class AuthApi {
   constructor(private readonly http: ApiClient) {}
 
-  needsSetup(): Promise<{ needsSetup: boolean }> {
+  /** ownerSignIn: the sign-in uses the gym owner's cloud account (the installed app). */
+  needsSetup(): Promise<{ needsSetup: boolean; ownerSignIn: boolean }> {
     return this.http.get('/api/setup/status');
   }
   /** `remember` is "Keep me signed in": the login then lasts 30 days instead of 24 hours. */
   login(email: string, password: string, remember = false): Promise<Session> {
     return this.http.post('/api/login', { email, password, remember });
   }
-  setup(email: string, password: string, remember = false): Promise<SessionWithKey> {
+  /** First-run local account, development runs only (the installed app signs in with the owner's cloud account). */
+  setup(email: string, password: string, remember = false): Promise<Session> {
     return this.http.post('/api/setup', { email, password, remember });
   }
-  /** Forgot password: the recovery key sets a new password and is replaced by a new key. */
-  resetPassword(email: string, recoveryKey: string, newPassword: string, remember = false): Promise<SessionWithKey> {
-    return this.http.post('/api/reset-password', { email, recoveryKey, newPassword, remember });
-  }
-  /** Forgot password, by email: sends a code to the gym owner's email (needs the internet). */
+  /** Forgot password: sends a code to the gym owner's email (needs the internet). */
   requestEmailReset(email: string): Promise<void> {
     return this.http.post('/api/email-reset/request', { email });
   }
-  /** The owner's code sets a new password for this computer's administrator account and signs in. */
+  /** The owner's code sets the owner's new password (cloud and this computer) and signs in. */
   verifyEmailReset(email: string, code: string, newPassword: string, remember = false): Promise<Session> {
     return this.http.post('/api/email-reset/verify', { email, code, newPassword, remember });
   }
@@ -49,10 +46,6 @@ export class AuthApi {
   /** Sign out: every saved login of this person stops working. */
   logout(): Promise<void> {
     return this.http.post('/api/logout', {});
-  }
-  /** Makes a new recovery key for the signed-in administrator (the old one stops working). */
-  newRecoveryKey(password: string): Promise<{ recoveryKey: string }> {
-    return this.http.post('/api/recovery-key', { password });
   }
 }
 

@@ -1,29 +1,25 @@
 import { ValidationError } from '@neofit/core';
 import type { IOwnerVerifier } from '../cloud/OwnerVerifier';
 import { CloudNotConfiguredError, UnauthorizedError } from '../errors';
-import type { UserRepository } from '../repositories/UserRepository';
 import type { AuthService, LoginResult } from './AuthService';
-import type { IPasswordHasher } from './security';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_ATTEMPTS = 5;
 const LOCK_MS = 15 * 60 * 1000;
 
 /**
- * "Forgot password? Email me a code" on the desktop sign-in screen. The gym owner proves who they are with a code
- * emailed by the gym's Supabase project (the same code the phone uses). Only an active OWNER account passes: staff and
- * members, who can also get codes, are refused. Then the desktop's administrator account gets the new password.
+ * "Forgot password?" on the desktop sign-in screen. The gym owner proves who they are with a code emailed by the gym's
+ * Supabase project (the same code the phone uses) and chooses a new password. Only an active OWNER account passes:
+ * staff and members, who can also get codes, are refused.
  *
- * The desktop has one administrator account, so that is the one reset; its email may differ from the owner's cloud
- * email and is returned so the screen can show it. The recovery key is left as it is (it still works offline).
+ * The new password is the owner's cloud password, so it also changes on the phone. This computer saves it as its
+ * sign-in at the same time. It needs the internet.
  */
 export class EmailResetService {
   private readonly failures = new Map<string, { count: number; lockedUntil: number }>();
 
   constructor(
     private readonly verifier: IOwnerVerifier | undefined,
-    private readonly users: UserRepository,
-    private readonly hasher: IPasswordHasher,
     private readonly auth: AuthService,
     private readonly now: () => number = Date.now,
   ) {}
@@ -44,10 +40,7 @@ export class EmailResetService {
     const state = this.failures.get(address);
     if (state && state.lockedUntil > this.now()) throw new UnauthorizedError('Too many wrong codes. Try again in 15 minutes.');
 
-    const admin = this.users.findAdmin();
-    if (!admin) throw new ValidationError('There is no administrator account on this computer yet. Create it first.');
-
-    const result = await verifier.verifyOwner(address, token);
+    const result = await verifier.resetPassword(address, token, newPassword);
     if (result !== 'owner') {
       const lockEnded = state !== undefined && state.lockedUntil !== 0 && state.lockedUntil <= this.now();
       const count = (lockEnded ? 0 : (state?.count ?? 0)) + 1;
@@ -60,14 +53,13 @@ export class EmailResetService {
     }
 
     this.failures.delete(address);
-    // Raises the session version too, so every earlier login (including "Keep me signed in") stops working.
-    this.users.setPassword(admin.id, await this.hasher.hash(newPassword));
-    return this.auth.login(admin.email, newPassword, remember);
+    // The account's password changes, which ends every earlier login (including "Keep me signed in").
+    return this.auth.signInConfirmedOwner(address, newPassword, remember);
   }
 
   private need(): IOwnerVerifier {
     if (!this.verifier) {
-      throw new CloudNotConfiguredError('Resetting by email needs the installed app (with the gym\u2019s cloud settings) and the internet. Use the recovery key instead.');
+      throw new CloudNotConfiguredError('Resetting the password needs the installed app (with the gym\u2019s cloud settings) and the internet.');
     }
     return this.verifier;
   }

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiClient, ApiError } from './api/ApiClient';
 import { Api } from './api/resources';
 import type { Session } from './api/types';
-import RecoveryKeyDialog from './RecoveryKeyDialog';
 import Sidebar from './Sidebar';
 import UpdateBanner from './UpdateBanner';
 import { AppContext, applyTheme, loadTheme, messageOf, type Theme } from './state';
@@ -31,12 +30,6 @@ declare global {
       loadSession?: () => Promise<string | null>;
       clearSession?: () => Promise<{ ok: boolean }>;
       saveCloudConfig?: (config: {
-        url?: string;
-        anonKey?: string;
-        ownerEmail: string;
-        ownerPassword: string;
-      }) => Promise<{ ok: true } | { ok: false; error: string }>;
-      checkCloudLogin?: (config: {
         url?: string;
         anonKey?: string;
         ownerEmail: string;
@@ -80,7 +73,6 @@ export default function App() {
   const [view, setView] = useState<ViewName>('dashboard');
   const [openForm, setOpenForm] = useState(false);
   const [theme, setTheme] = useState<Theme>(loadTheme);
-  const [keyDialog, setKeyDialog] = useState(false);
   const [collapsed, setCollapsed] = useState<boolean>(loadCollapsed);
   const toggleCollapsed = () =>
     setCollapsed((c) => {
@@ -130,7 +122,7 @@ export default function App() {
         setSession(renewed);
       } catch (err) {
         client.setToken(null);
-        // A refusal means the saved login has ended (signed out, password reset, expired): forget it.
+        // A refusal means the saved login has ended (signed out, password changed, expired): forget it.
         // Any other failure (the local server was slow) keeps the file, and the admin can still sign in by hand.
         if (err instanceof ApiError && err.status === 401) void window.neofit!.clearSession!();
       } finally {
@@ -157,7 +149,7 @@ export default function App() {
   };
 
   if (checking) return <div className="center">Starting…</div>;
-  // The update notice shows on the sign-in screen too: a locked-out administrator gets the fix by updating.
+  // The update notice shows on the sign-in screen too, so an update can be installed before signing in.
   if (!session) {
     return (
       <>
@@ -178,7 +170,6 @@ export default function App() {
           onToggleCollapsed={toggleCollapsed}
           onNavigate={navigate}
           onToggleTheme={toggleTheme}
-          onRecoveryKey={() => setKeyDialog(true)}
           onSignOut={() => void signOutNow()}
         />
         <main className="main">
@@ -190,13 +181,6 @@ export default function App() {
           {view === 'staff' && <StaffView />}
         </main>
         <UpdateBanner />
-        {keyDialog && (
-          <RecoveryKeyDialog
-            api={api}
-            onClose={() => setKeyDialog(false)}
-            onIssued={() => setSession((s) => (s ? { ...s, hasRecoveryKey: true } : s))}
-          />
-        )}
       </div>
     </AppContext.Provider>
   );
