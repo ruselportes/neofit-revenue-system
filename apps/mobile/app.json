@@ -2,7 +2,7 @@
   "expo": {
     "name": "NeoFit",
     "slug": "neofit-revenue-system",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "neofit",
@@ -19,6 +19,8 @@
     },
     "android": {
       "package": "com.neofit.revenue",
+      "versionCode": 2,
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
@@ -61,6 +63,13 @@
         }
       ],
       "expo-sharing",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#0A0E1A"
+        }
+      ],
       [
         "expo-splash-screen",
         {

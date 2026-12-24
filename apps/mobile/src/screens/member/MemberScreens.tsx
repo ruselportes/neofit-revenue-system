@@ -50,7 +50,7 @@ export function MemberHomeScreen() {
 
   // Turn on reminders once, quietly: a refusal or an emulator only means the Home notice has to do.
   useEffect(() => {
-    notifications.enable(accountId).catch(() => false);
+    notifications.enable(accountId).catch((err) => console.warn('Reminders could not be turned on:', err));
   }, [notifications, accountId]);
 
   // The signed-in account is refreshed when the photo changes on the Account tab.
