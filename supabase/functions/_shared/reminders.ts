@@ -14,6 +14,10 @@ export interface PushMessage {
   title: string;
   body: string;
   sound: 'default';
+  /** Without it Android may hold the reminder back while the phone sleeps. */
+  priority: 'high';
+  /** The channel the app creates when reminders are turned on (NotificationService.enable). */
+  channelId: 'reminders';
   data: { screen: 'home' };
 }
 
@@ -47,7 +51,7 @@ export function buildReminder(account: DueAccount, today: string): PushMessage |
   if (!account.push_token || account.last_reminder_on === today) return null;
   const left = daysLeft(today, account.expiry_date);
   const date = dateText(account.expiry_date);
-  const base = { to: account.push_token, sound: 'default' as const, data: { screen: 'home' as const } };
+  const base = { to: account.push_token, sound: 'default' as const, priority: 'high' as const, channelId: 'reminders' as const, data: { screen: 'home' as const } };
 
   switch (left) {
     case 7:

@@ -46,6 +46,8 @@ describe('reminder messages (Table 26.0)', () => {
   const today = '2026-11-04';
   it('7 days', () => {
     expect(buildReminder(account({ expiry_date: '2026-11-11' }), today)).toMatchObject({
+      priority: 'high',
+      channelId: 'reminders',
       to: 'ExponentPushToken[abc]',
       title: 'Your membership expires in 7 days',
       body: 'Your plan ends on Nov 11, 2026. Renew at the front desk on your next visit.',
