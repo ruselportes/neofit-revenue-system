@@ -329,9 +329,9 @@ TC = [
     # ---- FR-14 Membership Renewal Reminders ----
     ("Renewal Reminders 7, 3 and 1 Days Before", "FR-14", "UC-14",
      "Members M1, M2 and M3 have allowed notifications; their plans end in 7, 3 and 1 days.",
-     ["Run the send-reminders function at 8:00 AM, or start it by hand.", "Tap one notification."],
+     ["Close the application and lock the phones.", "Run the send-reminders function at 8:00 AM, or start it by hand.", "Tap one notification."],
      "Members M1 to M3 with the dates given",
-     "Each member receives one notification with the message of their day, within 10 minutes after 8:00 AM, even with the application closed. Tapping it opens Home."),
+     "Each member receives one notification with the message of their day, within 10 minutes after 8:00 AM, shown on the phone even with the application closed and the phone locked. Tapping it opens Home."),
     ("Reminder Once per Day and Special Cases", "FR-14", "UC-14",
      "Reminders were sent today (Test Case #58).",
      ["Run the function again the same day.", "Renew M2 on the desktop and run it the next day.", "Deny notifications for member M4 whose plan ends in 3 days.", "Remove the application from M3's phone and run the function."],
@@ -349,17 +349,17 @@ TC = [
      "Member M1",
      "Every request returns no rows or is refused; members have no access to the logbook, the uploads, the staff profiles or the records of other members, and gym_info is unchanged, although M1 can read it."),
     # ---- Installation and updates (maintainability) ----
-    ("Install the Android Application from the Download Page", "FR-01, FR-12", "UC-01, UC-12",
+    ("Install the Android Application from the Download Page", "MAINTAINABILITY", "UC-01, UC-12",
      "An Android phone (Android 7.0 or later) without the application; the download page is published.",
      ["Open the download page on the phone and download the APK.", "Allow installation from this source and install it.", "Open the application."],
      "Test phones with an older and a newer Android version",
      "The APK downloads and installs, and the application opens on the Member Sign In screen."),
-    ("Over-the-Air Update of the Mobile Application", "FR-01", "UC-01",
+    ("Over-the-Air Update and New Version Alert of the Mobile Application", "MAINTAINABILITY", "UC-01",
      "The application is installed; a new over-the-air update has been published to its channel.",
-     ["Open the application with a connection.", "Repeat with no connection."],
-     "Test update with a visible text change",
-     "With a connection an “Updating” window shows while the update downloads, then the application restarts on the new version and the user stays signed in. Without a connection the current version opens."),
-    ("Automatic Desktop Update", "FR-01", "UC-01",
+     ["Open the application with a connection.", "Repeat with no connection.", "Publish a newer APK and its version number on the download page, and open the application with a connection.", "Tap Later and open the application again.", "Tap Download, and install the new APK over the old one."],
+     "Test update with a visible text change; an APK with a higher version number",
+     "With a connection an “Updating” window shows while the update downloads, then the application restarts on the new version and the user stays signed in. Without a connection a short “Update skipped” notice shows and the current version opens. When the download page offers a newer APK, a “New version available” window shows; Later closes it until the next opening, and Download opens the page. The new APK installs without removing the old one, and the window no longer shows."),
+    ("Automatic Desktop Update", "MAINTAINABILITY", "UC-01",
      "An older desktop version is installed; a newer version is published on GitHub Releases.",
      ["Open the desktop application and wait.", "Click Restart now."],
      "Older and newer installers",
@@ -496,13 +496,14 @@ add(tab("terms", "Definition of Terms", [2.0, 4.5], ["Terms", "Definition"], [
     ["APK", "Android Package. The installer file of the Android application, offered on the system's download page."],
     ["Over-the-Air Update", "A new version of the mobile application's screens and logic that the phone downloads by itself, without a new APK."],
     ["Push Notification", "A message sent to a phone that appears even when the application is closed."],
+    ["Firebase Cloud Messaging (FCM)", "The Google service through which the Expo Push Service delivers push notifications to Android phones."],
 ]))
 
 # ---------------- 2. Test Plan ----------------
 add(("h1", "Test Plan"))
 add(("p", "This section states the features that are tested and those that are not, the OCR accuracy and performance tests, and the tools and environment of the tests."))
 add(("h2", "Features to be Tested"))
-add(("p", "Every functional requirement of the SRS is tested through its use case. The table below lists the test cases of each requirement; some test cases check more than one requirement."))
+add(("p", "Every functional requirement of the SRS is tested through its use case. The table below lists the test cases of each requirement; some test cases check more than one requirement. The last row lists the test cases of installation and updates, which verify the maintainability requirement of the SRS."))
 trace = {}
 for n, t in enumerate(TC, 1):
     for fr in [x.strip() for x in t[1].split(",")]:
@@ -527,9 +528,16 @@ FR_NAMES = ["User Authentication and Role-Based Access", "Logbook Page Capture",
             "Offline Queue and Synchronization", "Owner Revenue Monitoring", "Staff Account Management", "Member Management",
             "Rates and Announcements Management", "Logbook Management", "Revenue Analytics and Reports",
             "Member Sign-In and Membership Status", "Member Payment History and Receipts", "Membership Renewal Reminders"]
+MAINTAINABILITY = "Maintainability (installation and updates)"  # a quality attribute of the SRS, not a function
+
+
+def requirement_name(key):
+    return MAINTAINABILITY if key == "MAINTAINABILITY" else FR_NAMES[int(key[3:]) - 1]
+
 add(tab("trace", "Requirements and Test Cases", [3.6, 2.9], ["Feature", "Test Case Numbers"],
-        [[name, ranges(sorted(set(trace[f"FR-{i:02d}"])))] for i, name in enumerate(FR_NAMES, 1)]))
-add(("p", "The quality attributes of the SRS are tested as well: reliability (no lost pages, no payment counted twice, input rules), availability (offline scanning, staying signed in without signal), security (roles, Row-Level Security, the owner-only desktop sign-in and the encrypted saved sign-in), maintainability (installation from the download page, over-the-air updates and desktop updates) and portability (Android 7.0 or later and Windows 10 or later)."))
+        [[name, ranges(sorted(set(trace[f"FR-{i:02d}"])))] for i, name in enumerate(FR_NAMES, 1)]
+        + [[MAINTAINABILITY, ranges(trace["MAINTAINABILITY"])]], keep_all=True))
+add(("p", "The quality attributes of the SRS are tested as well: reliability (no lost pages, no payment counted twice, input rules), availability (offline scanning, staying signed in without signal), security (roles, Row-Level Security, the owner-only desktop sign-in and the encrypted saved sign-in), maintainability (installation from the download page, over-the-air updates, the new version alert and desktop updates) and portability (Android 7.0 or later and Windows 10 or later)."))
 
 add(("h3", "OCR Accuracy Test"))
 add(("p", "The accuracy of the AI reading is measured on real NeoFit logbook pages, collected with the gym's consent. The test set has at least 30 pages from different days and staff handwriting, including crowded, rotated and two-column pages. For each page, two team members transcribe every line by hand and agree on the correct names and amounts; this transcription is the reference. Each page is then read once online with Gemini 2.5 Flash and once offline with ML Kit, and the entries are compared with the reference before anyone edits them."))
@@ -563,7 +571,7 @@ add(tab("perf", "Performance Targets", [3.6, 2.9], ["Operation", "Target"], [
 add(("h2", "Features not to be Tested"))
 add(("p", "The following are outside the tests of this document:"))
 add(("bullets", [
-    "The internal workings of the external services: the Gemini API, ML Kit, Supabase, the Expo Push Service, Expo EAS and GitHub Releases. Only the system's use of them is tested.",
+    "The internal workings of the external services: the Gemini API, ML Kit, Supabase, the Expo Push Service, Firebase Cloud Messaging, Expo EAS and GitHub Releases. Only the system's use of them is tested.",
     "Online payment, which the system does not offer: members pay and renew at the front desk.",
     "Other phone platforms: the mobile application is offered only for Android.",
     "Several gym branches: the system serves one branch.",
@@ -575,7 +583,7 @@ add(("p", "The tests run in the environment below. A separate Supabase project w
 add(tab("env", "Test Environment", [1.8, 4.7], ["Item", "Description"], [
     ["Android phones", ["At least two phones, one with Android 7.0 to 9 and one with a newer Android version", "Rear camera with autofocus; 3 GB RAM"]],
     ["Desktop computer", ["Windows 10 or later, 64-bit; 4 GB RAM; 1366 × 768 display", "The desktop application installed with its installer"]],
-    ["Cloud services", ["Supabase test project with the cloud tables, Row-Level Security and the Edge Functions", "Gemini API key; Expo Push Service; Expo EAS update channel"]],
+    ["Cloud services", ["Supabase test project with the cloud tables, Row-Level Security and the Edge Functions", "Gemini API key; Expo Push Service with Firebase Cloud Messaging; Expo EAS update channel"]],
     ["Network", "Gym Wi-Fi and mobile data; airplane mode for the offline tests"],
     ["Test data", ["Real NeoFit logbook pages (with consent) and prepared test pages P1 to P6", "Test accounts and members with known plans and payments"]],
 ]))
@@ -596,7 +604,7 @@ for n, (title, fr, uc, pre, steps, data, exp) in enumerate(TC, 1):
     add(("h2", f"Test Case #{n}"))
     add(tab(f"tc{n}", f"Test Case #{n} {title}", [1.6, 4.9], None, [
         ["Title", title],
-        ["Requirement", "; ".join(FR_NAMES[int(x.strip()[3:]) - 1] for x in fr.split(","))],
+        ["Requirement", "; ".join(requirement_name(x.strip()) for x in fr.split(","))],
         ["Preconditions", pre],
         ["Test Steps", [f"{i}. {s}" for i, s in enumerate(steps, 1)]],
         ["Test Data", data],

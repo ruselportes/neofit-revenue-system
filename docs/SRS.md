@@ -54,6 +54,7 @@ The table below defines the terms, acronyms and abbreviations used in this docum
 | Over-the-Air Update | A new version of the mobile application's screens and logic that the phone downloads by itself, without installing a new APK. |
 | Push Notification | A message sent to a phone that appears even when the application is closed. |
 | Expo Push Service | The notification service of the Expo platform, which delivers push notifications to Android phones. |
+| Firebase Cloud Messaging (FCM) | The Google service through which the Expo Push Service delivers push notifications to Android phones. |
 | Announcement | A short notice from the gym, posted by the administrator and shown in the member screens. |
 | Supabase | A cloud platform that provides the PostgreSQL database and user authentication of the system. |
 | Row-Level Security (RLS) | A database feature that restricts which records each user may read or change. |
@@ -86,11 +87,12 @@ The table below defines the terms, acronyms and abbreviations used in this docum
 [8] Supabase, “Row Level Security.” Web. https://supabase.com/docs/guides/database/postgres/row-level-security Accessed 2026.  
 [9] Supabase, “Passwordless email logins.” Web. https://supabase.com/docs/guides/auth/auth-email-passwordless Accessed 2026.  
 [10] Expo, “Push notifications overview.” Web. https://docs.expo.dev/push-notifications/overview/ Accessed 2026.  
-[11] Meta Platforms, Inc., “React Native Documentation.” Web. https://reactnative.dev/docs/getting-started Accessed 2026.  
-[12] OpenJS Foundation, “Electron Documentation.” Web. https://www.electronjs.org/docs Accessed 2026.  
-[13] OWASP Foundation, “OWASP Mobile Application Security Verification Standard (MASVS).” Web. https://mas.owasp.org/MASVS/ Accessed 2026.  
-[14] OWASP Foundation, “OWASP Top 10: The Ten Most Critical Web Application Security Risks.” Web. https://owasp.org/www-project-top-ten/ Accessed 2026.  
-[15] Republic of the Philippines, “Republic Act No. 10173: Data Privacy Act of 2012.” 2012.  
+[11] Google, “Firebase Cloud Messaging.” Web. https://firebase.google.com/docs/cloud-messaging Accessed 2026.  
+[12] Meta Platforms, Inc., “React Native Documentation.” Web. https://reactnative.dev/docs/getting-started Accessed 2026.  
+[13] OpenJS Foundation, “Electron Documentation.” Web. https://www.electronjs.org/docs Accessed 2026.  
+[14] OWASP Foundation, “OWASP Mobile Application Security Verification Standard (MASVS).” Web. https://mas.owasp.org/MASVS/ Accessed 2026.  
+[15] OWASP Foundation, “OWASP Top 10: The Ten Most Critical Web Application Security Risks.” Web. https://owasp.org/www-project-top-ten/ Accessed 2026.  
+[16] Republic of the Philippines, “Republic Act No. 10173: Data Privacy Act of 2012.” 2012.  
 
 
 ## 2. Overall Description
@@ -100,7 +102,7 @@ This section describes the system as a whole: its place among NeoFit's existing 
 
 ### 2.1. Product Perspective
 
-The system is new and self-contained. It does not replace NeoFit's paper logbook; it works alongside it, so the front desk keeps writing entries as it does today. The system connects to three cloud services: the Google Gemini API for online reading of pages, Supabase for the database and user authentication, and the Expo Push Service for the renewal reminders sent to members.
+The system is new and self-contained. It does not replace NeoFit's paper logbook; it works alongside it, so the front desk keeps writing entries as it does today. The system connects to three cloud services: the Google Gemini API for online reading of pages, Supabase for the database and user authentication, and the Expo Push Service, which delivers through Firebase Cloud Messaging, for the renewal reminders sent to members.
 
 ![Figure 1.0 System Overview](assets/srs/overview.png)
 
@@ -108,7 +110,7 @@ The system is new and self-contained. It does not replace NeoFit's paper logbook
 
 The mobile application captures and reads the pages. It uses the Gemini API when online and Google ML Kit on the phone when offline, and it uploads confirmed pages to Supabase or queues them until a connection is available. The desktop application runs on the gym's Windows computer. It keeps members, payments, rates and settings in a local SQLite database, reads the synchronized logbook data from Supabase, and combines both sources into revenue analytics and reports. It also publishes to Supabase copies of all members and their payments, the rates, the announcements and the gym information, so that staff can find and renew a member on the phone, and it takes in the members and renewals that staff enter there and the changes that members make to their own details. The member screens read only a member's own copies, so a member never sees the logbook or the records of other members.
 
-The applications are installed and kept up to date without technical help. Staff, the owner and members install the Android application from an APK file offered on the system's download page, a static web page; later changes to the application reach the phones as over-the-air updates. The desktop application is installed on the gym's computer with a Windows installer, checks for a new version when it starts, downloads it in the background and asks the administrator to restart it. The installer carries the address of the cloud database, so the administrator connects the desktop application by entering only the owner's email address and password once.
+The applications are installed and kept up to date without technical help. Staff, the owner and members install the Android application from an APK file offered on the system's download page, a static web page; later changes to the application reach the phones as over-the-air updates, and when a change needs a new APK, the application tells the user that a new version is on the download page. The desktop application is installed on the gym's computer with a Windows installer, checks for a new version when it starts, downloads it in the background and asks the administrator to restart it. The installer carries the address of the cloud database, so the administrator connects the desktop application by entering only the owner's email address and password once.
 
 
 ### 2.2. Product Functions
@@ -140,7 +142,7 @@ The users of the system are identified and described as follows:
 - **Administrator:** The gym owner, operating the desktop application at the gym with the owner's account. The administrator manages members, rates and logbook entries and views revenue analytics.
 - **Members:** NeoFit members invited by the administrator or the staff. They use the member screens of the mobile application to see their own membership, payments and receipts, the rates, the announcements and the gym's opening hours and contact details, and they receive renewal reminders. Their experience with smartphones varies, so the member screens show only a few large items and simple forms.
 
-Three external systems also act on the system: the **Google Gemini API**, which reads page images; **Supabase Cloud**, which stores records, verifies users and runs the daily reminder check; and the **Expo Push Service**, which delivers the reminders to the members' phones.
+Three external systems also act on the system: the **Google Gemini API**, which reads page images; **Supabase Cloud**, which stores records, verifies users and runs the daily reminder check; and the **Expo Push Service**, which delivers the reminders to the members' phones through Firebase Cloud Messaging.
 
 
 ### 2.4. Constraints
@@ -181,7 +183,7 @@ The following assumptions and dependencies apply to the requirements in this doc
 - **Devices:** The staff and the owner have Android smartphones with a working camera, and the gym has a Windows computer for the desktop application. Members who use the member screens have an Android phone and allow it to install the application from the system's download page.
 - **Member contact:** A member who wants the member screens gives the front desk an email address that they can open on their phone.
 - **Connectivity:** Internet access at the gym is available most of the time; online reading, synchronization and logbook editing on the desktop depend on it.
-- **Third-party services:** The Google Gemini API, Supabase and the Expo Push Service remain available under their current free tiers and terms of use.
+- **Third-party services:** The Google Gemini API, Supabase, the Expo Push Service and Firebase Cloud Messaging remain available under their current free tiers and terms of use.
 - **Accounts:** The first owner account is created in the cloud authentication service. The owner adds staff accounts from the applications and keeps them up to date. Member accounts are created only through invites.
 - **Correct rates:** The administrator keeps the rate table in the desktop application up to date, and the mobile rate check uses the same official rates.
 
@@ -221,7 +223,7 @@ The system is built from the software components and services listed below.
 | Cloud database and authentication | Supabase: PostgreSQL, Auth and Row-Level Security over HTTPS | Stores profiles, uploads, entries and the copies of member records; signs users in with passwords and with one-time email codes |
 | Cloud functions | Supabase Edge Functions; the reminders run daily by a schedule (pg_cron) | Manage member and staff sign-in accounts, add and renew members from the phone, and send the daily renewal reminders |
 | File storage | Supabase Storage, private bucket | Holds the profile photos |
-| Push notifications | Expo Notifications and the Expo Push Service | Deliver renewal reminders to the members' phones |
+| Push notifications | Expo Notifications, the Expo Push Service and Firebase Cloud Messaging | Deliver renewal reminders to the members' phones |
 | Receipt export | Expo Print and Expo Sharing | Save a receipt as a PDF file and share it |
 | Mobile local storage | AsyncStorage and Secure Store | Holds the offline queue, the session and the last signed-in user |
 | Desktop application | Electron, React, Vite | Application for the administrator |
@@ -743,7 +745,7 @@ The system shall produce correct and consistent records. No page shall be saved 
 
 #### 3.5.2. Availability
 
-Scanning shall remain available when the internet connection or the Gemini API is down, because the offline reader and the offline queue take over. The desktop application's member and rate functions shall work without internet access, since they use the local database; logbook editing and the logbook part of revenue analytics require access to the cloud database. A signed-in user shall not be signed out because the phone has no connection when the application opens: the application opens for the last signed-in user and confirms the sign-in once the connection returns. The member screens and the renewal reminders require an internet connection to show current data; member records changed while the desktop computer is offline shall be published when the connection returns. The system depends on the availability of Supabase, the Gemini API and the Expo Push Service under their service terms.
+Scanning shall remain available when the internet connection or the Gemini API is down, because the offline reader and the offline queue take over. The desktop application's member and rate functions shall work without internet access, since they use the local database; logbook editing and the logbook part of revenue analytics require access to the cloud database. A signed-in user shall not be signed out because the phone has no connection when the application opens: the application opens for the last signed-in user and confirms the sign-in once the connection returns. The member screens and the renewal reminders require an internet connection to show current data; member records changed while the desktop computer is offline shall be published when the connection returns. The system depends on the availability of Supabase, the Gemini API, the Expo Push Service and Firebase Cloud Messaging under their service terms.
 
 
 #### 3.5.3. Security
@@ -753,7 +755,7 @@ Every user shall sign in before using the system, and each role shall reach only
 
 #### 3.5.4. Maintainability
 
-The code shall be organized into separate screens, services and data-access modules, written in TypeScript where possible, and kept in a Git repository. The rate table shall be defined in one place for revenue computations. The Android application shall be installed once from an APK file on the system's download page, and later changes to it shall reach the phones as over-the-air updates through Expo EAS. The desktop application shall be installed with a Windows installer and shall update itself from GitHub Releases: it checks for a new version when it starts, downloads it in the background and offers “Restart now”. Fixes therefore reach NeoFit without manual reinstallation.
+The code shall be organized into separate screens, services and data-access modules, written in TypeScript where possible, and kept in a Git repository. The rate table shall be defined in one place for revenue computations. The Android application shall be installed once from an APK file on the system's download page, and later changes to it shall reach the phones as over-the-air updates through Expo EAS. When a change needs a new APK, the application shall show an alert that opens the download page, and the new APK shall install over the old one without removing it. The desktop application shall be installed with a Windows installer and shall update itself from GitHub Releases: it checks for a new version when it starts, downloads it in the background and offers “Restart now”. Most fixes therefore reach NeoFit without manual reinstallation.
 
 
 #### 3.5.5. Portability

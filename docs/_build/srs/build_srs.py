@@ -20,7 +20,7 @@ def build(pages):
     b.list_page("List of Figures", C.FIG_ENTRIES, "Figure No.")
     b.list_page("List of Tables", C.TAB_ENTRIES, "Table No.")
     b.start_body()
-    b.render_blocks(C.DOC, C.TABLES, C.FIGURES)
+    b.render_blocks(C.DOC, C.TABLES, C.FIGURES, new_page=C.NEW_PAGE)
     b.header_footer([C.DOC_TITLE] + C.TITLE_LINES)
     b.save(OUT, "Software Requirement Specification", C.SYSTEM)
 

@@ -28,7 +28,7 @@ This document covers the whole of the Revenue Collection and Monitoring System w
 - **Desktop application** (Electron, React, Vite, with a local Express API and a SQLite database) for the administrator at the gym's Windows computer. It manages members, their payments, rates, announcements, the gym information, staff accounts and logbook entries, publishes the member records to the cloud, takes in what the phones change, and computes revenue analytics and Word reports. It signs the administrator in with the gym owner's account, keeps the administrator signed in when asked, and updates itself.
 - **Supabase cloud database** (PostgreSQL, Auth, Row-Level Security and Edge Functions), the shared record that connects the two applications and the members. Its Edge Functions manage the member and staff sign-in accounts, record the members and payments that staff enter on the phone, and send the daily renewal reminders; private Storage holds the profile photos.
 
-The design addresses the functional requirements and the non-functional requirements of the SRS. It is limited to one gym branch and to the Android and Windows platforms. The external services it relies on, the Gemini API, ML Kit, Supabase and the Expo Push Service, are described only through the interfaces that the system uses.
+The design addresses the functional requirements and the non-functional requirements of the SRS. It is limited to one gym branch and to the Android and Windows platforms. The external services it relies on, the Gemini API, ML Kit, Supabase, the Expo Push Service and Firebase Cloud Messaging, are described only through the interfaces that the system uses.
 
 
 ### 1.3. Definitions, Acronyms, and Abbreviations
@@ -57,6 +57,7 @@ The table below defines the terms, acronyms and abbreviations used in this docum
 | Renewal Reminder | A push notification that tells a member that the plan expires in 7, 3 or 1 days. |
 | Push Token | The address of one phone in the Expo Push Service, used to send it push notifications. |
 | Expo Push Service | The notification service of the Expo platform, which delivers push notifications to Android phones. |
+| Firebase Cloud Messaging (FCM) | The Google service through which the Expo Push Service delivers push notifications to Android phones. |
 | Edge Function | A small program that runs inside Supabase, on request or on a schedule. The system uses four: member-access, member-desk, staff-access and send-reminders. |
 | pg_cron | The PostgreSQL job scheduler that Supabase uses to run the send-reminders function every day. |
 | Outbox | The sync_outbox table on the desktop, which lists the changes to members, payments and rates that still have to be published to the cloud database. |
@@ -89,12 +90,13 @@ The table below defines the terms, acronyms and abbreviations used in this docum
 [7] Supabase, “Supabase Documentation: Database, Auth and Row Level Security.” Web. https://supabase.com/docs Accessed 2026.  
 [8] Supabase, “Edge Functions” and “Scheduling Edge Functions.” Web. https://supabase.com/docs/guides/functions Accessed 2026.  
 [9] Expo, “Push notifications overview.” Web. https://docs.expo.dev/push-notifications/overview/ Accessed 2026.  
-[10] Meta Platforms, Inc., “React Native Documentation.” Web. https://reactnative.dev/docs/getting-started Accessed 2026.  
-[11] OpenJS Foundation, “Electron Documentation.” Web. https://www.electronjs.org/docs Accessed 2026.  
-[12] OpenJS Foundation, “Express 5.x API Reference.” Web. https://expressjs.com/en/5x/api.html Accessed 2026.  
-[13] SQLite Consortium, “SQLite Documentation.” Web. https://www.sqlite.org/docs.html Accessed 2026.  
-[14] OWASP Foundation, “OWASP Mobile Application Security Verification Standard (MASVS).” Web. https://mas.owasp.org/MASVS/ Accessed 2026.  
-[15] Republic of the Philippines, “Republic Act No. 10173: Data Privacy Act of 2012.” 2012.  
+[10] Google, “Firebase Cloud Messaging.” Web. https://firebase.google.com/docs/cloud-messaging Accessed 2026.  
+[11] Meta Platforms, Inc., “React Native Documentation.” Web. https://reactnative.dev/docs/getting-started Accessed 2026.  
+[12] OpenJS Foundation, “Electron Documentation.” Web. https://www.electronjs.org/docs Accessed 2026.  
+[13] OpenJS Foundation, “Express 5.x API Reference.” Web. https://expressjs.com/en/5x/api.html Accessed 2026.  
+[14] SQLite Consortium, “SQLite Documentation.” Web. https://www.sqlite.org/docs.html Accessed 2026.  
+[15] OWASP Foundation, “OWASP Mobile Application Security Verification Standard (MASVS).” Web. https://mas.owasp.org/MASVS/ Accessed 2026.  
+[16] Republic of the Philippines, “Republic Act No. 10173: Data Privacy Act of 2012.” 2012.  
 
 
 ## 2. System Architecture
@@ -110,7 +112,7 @@ The layers in the figure have the following responsibilities:
 - **Presentation layer:** the screens of the mobile application, including the member screens, and the views of the desktop application. They show data, accept input and pass every request to the application logic layer; they never access a database directly.
 - **Application logic layer:** the services of the mobile application (authentication, OCR, parsing, rate validation, scan limit, offline queue, data access, member data and notifications) and the local API of the desktop application (authentication, members, rates, logbook synchronization, revenue engine, report export and member data publishing).
 - **Data layer:** the Supabase cloud database, which holds the profiles, uploads and entries shared by both applications and the copies of the member records, with Storage for the profile photos and four Edge Functions; the phone's local storage, which holds the offline queue, the scan counter, the session and the last signed-in user; and the desktop's SQLite database, which holds members, their payments, rates, settings, the desktop account and the outbox of changes to publish.
-- **External services:** the Gemini API for online reading, ML Kit for offline reading on the phone, the Expo Push Service for renewal reminders, Expo EAS for Android builds and over-the-air updates, a static download page that offers the Android APK, and GitHub Releases for the desktop installer and its updates.
+- **External services:** the Gemini API for online reading, ML Kit for offline reading on the phone, the Expo Push Service, which delivers through Firebase Cloud Messaging, for renewal reminders, Expo EAS for Android builds and over-the-air updates, a static download page that offers the Android APK, and GitHub Releases for the desktop installer and its updates.
 
 
 ### 2.1. Components and Deployment
@@ -125,7 +127,7 @@ The table below lists the deployable components of the system, the technology of
 | Cloud database | Supabase: PostgreSQL, Auth, Row-Level Security | Supabase Cloud | Shared record of profiles, uploads and entries; member copies; sign-in |
 | Cloud functions | Supabase Edge Functions (TypeScript), pg_cron schedule | Supabase Cloud | member-access: invites and removes member accounts; member-desk: adds and renews members; staff-access: adds staff accounts; send-reminders: daily renewal reminders |
 | Photo storage | Supabase Storage, private avatars bucket | Supabase Cloud | Profile photos of members, staff and the owner |
-| Push notifications | Expo Notifications, Expo Push Service | Expo cloud and members' phones | Delivers renewal reminders |
+| Push notifications | Expo Notifications, Expo Push Service, Firebase Cloud Messaging | Expo and Google clouds, members' phones | Delivers renewal reminders |
 | Desktop application | Electron, React, Vite | Gym's Windows computer | Member, rate, logbook and staff views; revenue analytics; member invites and announcements |
 | Desktop main process | Electron main process, safeStorage, electron-updater | Gym's Windows computer | Starts the local API; keeps the saved sign-in encrypted; saves the cloud connection; installs updates |
 | Local API | Node.js, Express, JWT, bcrypt | Gym's Windows computer, 127.0.0.1 on a free port | Business rules of the desktop application |
@@ -135,7 +137,7 @@ The table below lists the deployable components of the system, the technology of
 
 *Table 2.0 System Components*
 
-The applications reach NeoFit's devices as follows. The Android application is built with Expo EAS as an APK file, which the staff, the owner and members download from the system's download page, a static web page, and install once. Later changes to the screens and logic are published as over-the-air updates: when the application opens, it checks for an update, shows an “Updating” window while a new update downloads, and then restarts on the new version; without a connection it keeps the current version and checks again at the next start. Only a change to the native part of the application, such as a new device permission, needs a new APK. The desktop application is installed with a Windows installer for the signed-in Windows user, where the administrator may choose the folder, with desktop and Start menu shortcuts. When it starts, it checks GitHub Releases for a newer version, downloads it in the background with a progress notice, and offers “Restart now”; the update is also installed when the application is closed. The installer carries the address and public key of the Supabase project, but never the owner's password.
+The applications reach NeoFit's devices as follows. The Android application is built with Expo EAS as an APK file, which the staff, the owner and members download from the system's download page, a static web page, and install once. Later changes to the screens and logic are published as over-the-air updates: when the application opens, it checks for an update, shows an “Updating” window while a new update downloads, and then restarts on the new version; without a connection it shows a short “Update skipped” notice, keeps the current version and checks again at the next start. Only a change to the native part of the application, such as a new device permission, needs a new APK. For that case, when the check finds no over-the-air update, the application reads a small version file on the download page and compares it with the installed version. If the page offers a newer one, a “New version available” window offers Download, which opens the download page, and Later, which closes the window until the application is opened again; the new APK is installed over the old one, without removing it first. If the version file cannot be read within 5 seconds, the application opens as usual without the window. The desktop application is installed with a Windows installer for the signed-in Windows user, where the administrator may choose the folder, with desktop and Start menu shortcuts. When it starts, it checks GitHub Releases for a newer version, downloads it in the background with a progress notice, and offers “Restart now”; the update is also installed when the application is closed. The installer carries the address and public key of the Supabase project, but never the owner's password.
 
 
 ### 2.2. Design Decisions
@@ -231,7 +233,7 @@ LogbookView reads and changes the synchronized logbook through the logbook route
 
 *Figure 9.0 Member Screens Class Diagram*
 
-MemberLoginScreen signs the member in with an email address and a password, or, for the first sign-in and a forgotten password, asks AuthContext to email a code and verifies the code that the member types. SetPasswordScreen then saves the member's new password, and MemberAccountScreen shows the member's details, changes the photo, the contact number, the email address and, after checking the current one, the password, and signs the member out. After sign-in, MemberTabs shows four tabs. MemberHomeScreen, NotificationsScreen, MemberPaymentsScreen and MemberRatesScreen read their data through MemberService, which selects only the member's own rows; Row-Level Security in the database enforces the same limit. MemberHomeScreen counts the unread notifications for its bell and opens NotificationsScreen, which records on the phone the time the member last opened it. ReceiptScreen shows one MemberPayment, saves it as a PDF file with Expo Print and shares it with Expo Sharing. NotificationService asks for permission to show notifications after sign-in, gets the phone's push token from Expo Notifications and saves it in the member's row, and opens the Home screen when the member taps a reminder.
+MemberLoginScreen signs the member in with an email address and a password, or, for the first sign-in and a forgotten password, asks AuthContext to email a code and verifies the code that the member types. SetPasswordScreen then saves the member's new password, and MemberAccountScreen shows the member's details, changes the photo, the contact number, the email address and, after checking the current one, the password, and signs the member out. After sign-in, MemberTabs shows four tabs. MemberHomeScreen, NotificationsScreen, MemberPaymentsScreen and MemberRatesScreen read their data through MemberService, which selects only the member's own rows; Row-Level Security in the database enforces the same limit. MemberHomeScreen counts the unread notifications for its bell and opens NotificationsScreen, which records on the phone the time the member last opened it. ReceiptScreen shows one MemberPayment, saves it as a PDF file with Expo Print and shares it with Expo Sharing. NotificationService creates the “Renewal reminders” notification channel and asks for permission to show notifications after sign-in, gets the phone's push token from Expo Notifications and saves it in the member's row, and opens the Home screen when the member taps a reminder.
 
 
 #### 2.3.9. Member Access on the Desktop and in the Cloud
@@ -878,7 +880,7 @@ The days left are counted from today to the expiry date. The bar on Home shows t
 
 *Figure 21.0 Renewal Reminder Sequence Diagram*
 
-Every day at 8:00 AM, Philippine time, pg_cron starts the send-reminders Edge Function. The function selects the member accounts that have a push token and whose expiry date is exactly 7, 3 or 1 day away, skips any account whose last_reminder_on is already today, and sends each remaining member one push notification through the Expo Push Service, with the messages below. It then sets last_reminder_on to today. When the member taps the notification, NotificationService opens the Home screen, which loads the current membership.
+Every day at 8:00 AM, Philippine time, pg_cron starts the send-reminders Edge Function. The function selects the member accounts that have a push token and whose expiry date is exactly 7, 3 or 1 day away, skips any account whose last_reminder_on is already today, and sends each remaining member one push notification through the Expo Push Service, with the messages below. The Expo Push Service passes the notification to Firebase Cloud Messaging, which delivers it to the phone. Each reminder is sent with high priority on the application's “Renewal reminders” notification channel, so that Android is less likely to delay it while the phone is idle. The function then sets last_reminder_on to today. When the member taps the notification, NotificationService opens the Home screen, which loads the current membership.
 
 | Days Left | Title | Message |
 |---|---|---|

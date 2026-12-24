@@ -91,6 +91,7 @@ The table below defines the terms, acronyms and abbreviations used in this docum
 | APK | Android Package. The installer file of the Android application, offered on the system's download page. |
 | Over-the-Air Update | A new version of the mobile application's screens and logic that the phone downloads by itself, without a new APK. |
 | Push Notification | A message sent to a phone that appears even when the application is closed. |
+| Firebase Cloud Messaging (FCM) | The Google service through which the Expo Push Service delivers push notifications to Android phones. |
 
 *Table 2.0 Definition of Terms*
 
@@ -102,11 +103,11 @@ This section states the features that are tested and those that are not, the OCR
 
 ### 2.1. Features to be Tested
 
-Every functional requirement of the SRS is tested through its use case. The table below lists the test cases of each requirement; some test cases check more than one requirement.
+Every functional requirement of the SRS is tested through its use case. The table below lists the test cases of each requirement; some test cases check more than one requirement. The last row lists the test cases of installation and updates, which verify the maintainability requirement of the SRS.
 
 | Feature | Test Case Numbers |
 |---|---|
-| User Authentication and Role-Based Access | 1 to 12, 50, 61 to 65, 67, 68, 75 |
+| User Authentication and Role-Based Access | 1 to 12, 50, 61, 65, 67, 68, 75 |
 | Logbook Page Capture | 13 to 15 |
 | Hybrid AI OCR Extraction | 15 to 18 |
 | Entry Validation and Review | 19 to 21 |
@@ -117,13 +118,14 @@ Every functional requirement of the SRS is tested through its use case. The tabl
 | Rates and Announcements Management | 36 to 39, 54, 55 |
 | Logbook Management | 40 to 43 |
 | Revenue Analytics and Reports | 44 to 46 |
-| Member Sign-In and Membership Status | 11, 47 to 55, 60 to 62, 68, 69, 74 |
+| Member Sign-In and Membership Status | 11, 47 to 55, 60, 61, 68, 69, 74 |
 | Member Payment History and Receipts | 56, 57, 60 |
 | Membership Renewal Reminders | 52, 53, 58, 59 |
+| Maintainability (installation and updates) | 62 to 64 |
 
 *Table 3.0 Requirements and Test Cases*
 
-The quality attributes of the SRS are tested as well: reliability (no lost pages, no payment counted twice, input rules), availability (offline scanning, staying signed in without signal), security (roles, Row-Level Security, the owner-only desktop sign-in and the encrypted saved sign-in), maintainability (installation from the download page, over-the-air updates and desktop updates) and portability (Android 7.0 or later and Windows 10 or later).
+The quality attributes of the SRS are tested as well: reliability (no lost pages, no payment counted twice, input rules), availability (offline scanning, staying signed in without signal), security (roles, Row-Level Security, the owner-only desktop sign-in and the encrypted saved sign-in), maintainability (installation from the download page, over-the-air updates, the new version alert and desktop updates) and portability (Android 7.0 or later and Windows 10 or later).
 
 
 #### 2.1.1. OCR Accuracy Test
@@ -170,7 +172,7 @@ The times below are the performance requirements of the SRS. Each is measured at
 
 The following are outside the tests of this document:
 
-- The internal workings of the external services: the Gemini API, ML Kit, Supabase, the Expo Push Service, Expo EAS and GitHub Releases. Only the system's use of them is tested.
+- The internal workings of the external services: the Gemini API, ML Kit, Supabase, the Expo Push Service, Firebase Cloud Messaging, Expo EAS and GitHub Releases. Only the system's use of them is tested.
 - Online payment, which the system does not offer: members pay and renew at the front desk.
 - Other phone platforms: the mobile application is offered only for Android.
 - Several gym branches: the system serves one branch.
@@ -185,7 +187,7 @@ The tests run in the environment below. A separate Supabase project with test ac
 |---|---|
 | Android phones | At least two phones, one with Android 7.0 to 9 and one with a newer Android version<br>Rear camera with autofocus; 3 GB RAM |
 | Desktop computer | Windows 10 or later, 64-bit; 4 GB RAM; 1366 × 768 display<br>The desktop application installed with its installer |
-| Cloud services | Supabase test project with the cloud tables, Row-Level Security and the Edge Functions<br>Gemini API key; Expo Push Service; Expo EAS update channel |
+| Cloud services | Supabase test project with the cloud tables, Row-Level Security and the Edge Functions<br>Gemini API key; Expo Push Service with Firebase Cloud Messaging; Expo EAS update channel |
 | Network | Gym Wi-Fi and mobile data; airplane mode for the offline tests |
 | Test data | Real NeoFit logbook pages (with consent) and prepared test pages P1 to P6<br>Test accounts and members with known plans and payments |
 
@@ -1128,9 +1130,9 @@ Each test case below gives its title, the requirement it verifies, the precondit
 | Title | Renewal Reminders 7, 3 and 1 Days Before |
 | Requirement | Membership Renewal Reminders |
 | Preconditions | Members M1, M2 and M3 have allowed notifications; their plans end in 7, 3 and 1 days. |
-| Test Steps | 1. Run the send-reminders function at 8:00 AM, or start it by hand.<br>2. Tap one notification. |
+| Test Steps | 1. Close the application and lock the phones.<br>2. Run the send-reminders function at 8:00 AM, or start it by hand.<br>3. Tap one notification. |
 | Test Data | Members M1 to M3 with the dates given |
-| Expected Result | Each member receives one notification with the message of their day, within 10 minutes after 8:00 AM, even with the application closed. Tapping it opens Home. |
+| Expected Result | Each member receives one notification with the message of their day, within 10 minutes after 8:00 AM, shown on the phone even with the application closed and the phone locked. Tapping it opens Home. |
 | Actual Result |  |
 | Status |  |
 
@@ -1190,7 +1192,7 @@ Each test case below gives its title, the requirement it verifies, the precondit
 | Item | Details |
 |---|---|
 | Title | Install the Android Application from the Download Page |
-| Requirement | User Authentication and Role-Based Access; Member Sign-In and Membership Status |
+| Requirement | Maintainability (installation and updates) |
 | Preconditions | An Android phone (Android 7.0 or later) without the application; the download page is published. |
 | Test Steps | 1. Open the download page on the phone and download the APK.<br>2. Allow installation from this source and install it.<br>3. Open the application. |
 | Test Data | Test phones with an older and a newer Android version |
@@ -1205,16 +1207,16 @@ Each test case below gives its title, the requirement it verifies, the precondit
 
 | Item | Details |
 |---|---|
-| Title | Over-the-Air Update of the Mobile Application |
-| Requirement | User Authentication and Role-Based Access |
+| Title | Over-the-Air Update and New Version Alert of the Mobile Application |
+| Requirement | Maintainability (installation and updates) |
 | Preconditions | The application is installed; a new over-the-air update has been published to its channel. |
-| Test Steps | 1. Open the application with a connection.<br>2. Repeat with no connection. |
-| Test Data | Test update with a visible text change |
-| Expected Result | With a connection an “Updating” window shows while the update downloads, then the application restarts on the new version and the user stays signed in. Without a connection the current version opens. |
+| Test Steps | 1. Open the application with a connection.<br>2. Repeat with no connection.<br>3. Publish a newer APK and its version number on the download page, and open the application with a connection.<br>4. Tap Later and open the application again.<br>5. Tap Download, and install the new APK over the old one. |
+| Test Data | Test update with a visible text change; an APK with a higher version number |
+| Expected Result | With a connection an “Updating” window shows while the update downloads, then the application restarts on the new version and the user stays signed in. Without a connection a short “Update skipped” notice shows and the current version opens. When the download page offers a newer APK, a “New version available” window shows; Later closes it until the next opening, and Download opens the page. The new APK installs without removing the old one, and the window no longer shows. |
 | Actual Result |  |
 | Status |  |
 
-*Table 70.0 Test Case #63 Over-the-Air Update of the Mobile Application*
+*Table 70.0 Test Case #63 Over-the-Air Update and New Version Alert of the Mobile Application*
 
 
 ### 3.64. Test Case #64
@@ -1222,7 +1224,7 @@ Each test case below gives its title, the requirement it verifies, the precondit
 | Item | Details |
 |---|---|
 | Title | Automatic Desktop Update |
-| Requirement | User Authentication and Role-Based Access |
+| Requirement | Maintainability (installation and updates) |
 | Preconditions | An older desktop version is installed; a newer version is published on GitHub Releases. |
 | Test Steps | 1. Open the desktop application and wait.<br>2. Click Restart now. |
 | Test Data | Older and newer installers |

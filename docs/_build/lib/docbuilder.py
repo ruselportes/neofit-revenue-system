@@ -230,6 +230,14 @@ class DocBuilder:
                 for cp in c.paragraphs: cp.paragraph_format.keep_with_next = True
         return row
 
+    def long_row(self, t, widths, r):
+        """A row too long for one page: it fills the page, and its last three items follow in a "(continued)" row, so that
+        the row below never stands alone on the next page."""
+        first = self.add_row(t, widths, [r[0], r[1][:-3]], label_col=True)
+        trpr = first._tr.get_or_add_trPr()
+        trpr.remove(trpr.find(qn("w:cantSplit")))
+        self.add_row(t, widths, [f"{r[0]} (continued)", r[1][-3:]], label_col=True, keep=True)
+
     def table(self, spec):
         """spec: dict(label, name, widths, header, rows, kv=False, bold_last=False)
         With meta=[(label, value)], it becomes a data dictionary: the meta rows span the table, then
@@ -244,6 +252,11 @@ class DocBuilder:
             # short tables stay on one page; long ones and use-case descriptions may split
             keep_all = spec.get("keep_all", not spec.get("kv") and len(rows) <= 12)
             keep = keep_all or i == len(rows) - 1  # the last row always stays with the caption below it
+            if spec.get("kv"):  # a description that splits keeps its first four rows together, and its last two
+                keep = keep or i < 3 or i == len(rows) - 2
+            if spec.get("long_row") == r[0]:
+                self.long_row(t, widths, r)
+                continue
             self.add_row(t, widths, r, bold=last, fill="F2F2F2" if last else None, label_col=spec.get("kv", False), keep=keep)
         self.caption(spec["label"], spec["name"], where="below")
         return t
@@ -328,7 +341,8 @@ class DocBuilder:
         for s in self.doc.sections:
             s.left_margin = s.right_margin = s.top_margin = s.bottom_margin = Inches(1)
 
-    def render_blocks(self, blocks, tables, figures):
+    def render_blocks(self, blocks, tables, figures, new_page=()):
+        """new_page: the headings that start on a new page."""
         bullets = lambda: self._add_abstract([("bullet", "", "Symbol", 720, 360), ("bullet", "o", "Courier New", 1440, 360)])
         arrows = lambda: self._add_abstract([("bullet", "Ø", "Wingdings", 720, 360), ("bullet", "", "Symbol", 1440, 360)])
         numbered = lambda: self._add_abstract([("decimal", "%1.", None, 720, 360)])
@@ -337,7 +351,8 @@ class DocBuilder:
             if kind == "p" and nxt in ("table", "figure"):
                 kind = "pk"
             if kind in ("h1", "h2", "h3", "h4"):
-                self.heading(int(kind[1]), payload)
+                h = self.heading(int(kind[1]), payload)
+                if payload in new_page: h.paragraph_format.page_break_before = True
             elif kind == "p":
                 self.para(payload)
             elif kind == "pk":  # paragraph kept on the same page as the next block (e.g. a figure)

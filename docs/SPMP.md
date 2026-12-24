@@ -83,6 +83,7 @@ The system will provide the following features to its target users:
 - **Installation and Updates Functionalities**
   - **Android Download Page:** Offers the Android application as an APK file on a static download page.
   - **Over-the-Air Updates:** Delivers later changes of the mobile application to the phones without a new installation.
+  - **New Version Alert:** Tells the user when a new APK is on the download page and opens the page.
   - **Desktop Installer and Updates:** Installs the desktop application with a Windows installer; the application downloads new versions by itself and offers to restart.
 
 The general objective of the project is to develop the Revenue Collection and Monitoring System with AI-Integrated Logbook Scanning, a system that scans NeoFit Fitness Gym's handwritten logbook with AI and turns it into accurate, searchable revenue records and analytics. Specifically, the project aims to:
@@ -117,7 +118,7 @@ The system is designed as a mobile and desktop system connected through a cloud 
 - **Local Desktop Database:** SQLite
 - **Online OCR:** Google Gemini 2.5 Flash API
 - **Offline OCR:** Google ML Kit Text Recognition
-- **Push Notifications:** Expo Notifications and the Expo Push Service
+- **Push Notifications:** Expo Notifications, the Expo Push Service and Firebase Cloud Messaging
 
 The project is also subject to the following constraints:
 
@@ -220,6 +221,7 @@ The table below defines the terms, acronyms and abbreviations used in this docum
 | React Native | A framework for building mobile applications with JavaScript or TypeScript. |
 | Expo / EAS | A platform and build service for React Native, used to build the Android installer and publish updates. |
 | Expo Push Service | The notification service of the Expo platform, used to deliver the renewal reminders. |
+| Firebase Cloud Messaging (FCM) | The Google service through which the Expo Push Service delivers push notifications to Android phones. |
 | Edge Function | A small program that runs inside Supabase on request or on a schedule, used for member and staff sign-in accounts, front-desk member work and the daily reminders. |
 | Electron | A framework for building desktop applications with web technologies. |
 | Express | A Node.js web framework used for the local API of the desktop application. |
@@ -558,7 +560,7 @@ The project will mainly use the existing devices and development tools of the pr
 | Google Gemini API | 0 | Free tier; the app limits online scans to five per day |
 | Expo EAS builds and updates | 0 | Free tier |
 | Download page hosting (Vercel) | 0 | Free tier |
-| Expo push notifications | 0 | Free |
+| Expo push notifications and Firebase Cloud Messaging | 0 | Free |
 | GitHub repository and releases | 0 | Free |
 | Mobile data and internet for testing | 1,000 – 2,000 | Shared by the team |
 | Transportation to NeoFit | 500 – 1,500 | Interviews, UAT and deployment |
@@ -644,7 +646,7 @@ During regular meetings, members will report newly identified risks, technical p
 | Mobile and desktop rate tables differ | Medium | Medium | Use one source of rates for both applications; test revenue totals after every rate change. |
 | Privacy of member names and payments | Low | High | Collect only what the logbook holds; enforce row-level security; obtain NeoFit's consent; follow RA 10173. |
 | Member data exposed through the member screens | Low | High | Invite-only accounts; row-level security on every member table; staff write member records only through checked functions; private photo storage; test access with two member accounts. |
-| Renewal reminders not delivered | Medium | Low | Keep the same warning in the notification bell on the member's Home screen; test on several Android phones; clear invalid push tokens. |
+| Renewal reminders not delivered | Medium | Low | Keep the same warning in the notification bell on the member's Home screen; send reminders with high priority; test on several Android phones, also while locked; clear invalid push tokens. |
 | Team member unavailability | Medium | High | Shared repository and documentation; cross-training on adjacent tasks. |
 | Android device compatibility | Low | Medium | Test on at least two Android devices of different versions before deployment. |
 
@@ -721,7 +723,7 @@ The following tools will be used to develop, test and document the system.
 | Desktop Framework | Electron, React, Vite |
 | Local API | Express (Node.js) |
 | Cloud Database and Authentication | Supabase (PostgreSQL, Auth, Edge Functions) |
-| Push Notifications | Expo Notifications, Expo Push Service |
+| Push Notifications | Expo Notifications, Expo Push Service, Firebase Cloud Messaging |
 | Local Database | SQLite |
 | AI and OCR | Google Gemini 2.5 Flash API, Google ML Kit Text Recognition |
 | Build and Distribution | Expo EAS (APK builds and over-the-air updates), electron-builder, GitHub Releases, Vercel (download page) |
@@ -738,9 +740,9 @@ The following tools will be used to develop, test and document the system.
 
 The project infrastructure consists of the development computers, Android test phones, the cloud database, the AI services, the development environments, internet connectivity and the version control repository.
 
-The team will use computers capable of running the React Native, Electron, Node.js and SQLite development environments. Android phones and the Android Emulator will be used to test the mobile application, including camera capture and offline behavior. The cloud database, authentication and scheduled functions will run on a Supabase project, the online OCR will use the Google Gemini API, and the renewal reminders will be delivered through the Expo Push Service.
+The team will use computers capable of running the React Native, Electron, Node.js and SQLite development environments. Android phones and the Android Emulator will be used to test the mobile application, including camera capture and offline behavior. The cloud database, authentication and scheduled functions will run on a Supabase project, the online OCR will use the Google Gemini API, and the renewal reminders will be delivered through the Expo Push Service and Firebase Cloud Messaging.
 
-A central Git repository on GitHub will hold the source code. The Android application will be built with Expo EAS as an APK file and offered on a static download page hosted on Vercel; later changes will be published to the phones as over-the-air updates through Expo EAS. The Windows installer will be built with electron-builder and published through GitHub Releases, from which the desktop application updates itself. The installer will carry the public address of the cloud database, while the owner's cloud password is entered once at the gym and never included in it. Internet connectivity is required for development, package installation, AI requests, synchronization and repository updates.
+A central Git repository on GitHub will hold the source code. The Android application will be built with Expo EAS as an APK file and offered on a static download page hosted on Vercel; later changes will be published to the phones as over-the-air updates through Expo EAS, and an alert in the application will tell users when a new APK must be installed from the download page. The Windows installer will be built with electron-builder and published through GitHub Releases, from which the desktop application updates itself. The installer will carry the public address of the cloud database, while the owner's cloud password is entered once at the gym and never included in it. Internet connectivity is required for development, package installation, AI requests, synchronization and repository updates.
 
 The infrastructure may be adjusted based on technical requirements identified during development and deployment.
 
